@@ -322,8 +322,14 @@ const norm=d=>{
  if(!d.titles.notas)d.titles={notas:'Notas dos titulares',dicas:'Dicas de Administração',...d.titles};
  if(!d.salMult)d.salMult=12;
  if(d.limit==null)d.limit=9;
- if(d.minMins==null)d.minMins=270;
- if(d.mRef==null)d.mRef=450;
+ if(d._impRev==null)d._impRev=0;
+ if(!d.schemaVer||d.schemaVer<6){
+  if(d.mRef===450)d.mRef=390;
+  if(d.minMins===270)d.minMins=390;
+  d.schemaVer=6;
+ }
+ if(d.minMins==null)d.minMins=390;
+ if(d.mRef==null)d.mRef=390;
  if(!d.idxMethod)d.idxMethod='weighted';
  if(d.myClub===undefined)d.myClub='';
  if(!d.impMode)d.impMode='auto';
@@ -399,7 +405,7 @@ function Nota({v}){
 const sl=(n='',r='',t=null,id='')=>({n,r,t,f:false,id});
 const row=(pos,a=[],r=[])=>({pos,s:[0,1,2].map(i=>sl(a[i]||'',i==0?r[0]||'':'',r[i+1]||null))});
 const initial=()=>({
- id:uid(),club:'Novo clube',myClub:'',impMode:'auto',homeNat:'BRA',season:String(new Date().getFullYear()),cur:'€',salMult:12,rate:6,limit:9,limSet:1,minMins:270,mRef:450,idxMethod:'weighted',pct:35,vT:0,vS:0,cid:'',ccust:'',tips:[],
+ id:uid(),schemaVer:6,_impRev:0,club:'Novo clube',myClub:'',impMode:'auto',homeNat:'BRA',season:String(new Date().getFullYear()),cur:'€',salMult:12,rate:6,limit:9,limSet:1,minMins:390,mRef:390,idxMethod:'weighted',pct:35,vT:0,vS:0,cid:'',ccust:'',tips:[],
  cats:CATS(),colors:{p:'#d0d0d0',bg:'#0b0f0b',hd:'#1b2a1b'},
  titles:{form:'Formação do clube',sell:'Jogadores para Venda / Dispensa',loan:'Jogadores para Empréstimo',fut:'Contratações futuras / Observar',buy:'Compras Planejadas',fin:'Resumo Financeiro & Orçamento',fo:'Estrangeiros'},
  heads:['Titular','Reservas','Jovens e/ou Substitutos'],fheads:['Observar','Contratados Reservas','Contratados Substitutos'],
@@ -815,41 +821,46 @@ const OVR_WEIGHTS={
  g:{REF:0.28,XGP:0.28,SEG:0.16,JOG:0.08,AER:0.06,CON:0.14}
 };
 
-// External anchor scaler retained for legacy reference (no silent 73 fallback)
-const extScale=(val,floorRef,avgRef,eliteRef)=>{
- if(val===null||val===undefined||isNaN(val))return null;
- if(val<=avgRef){
-  const t=(val-floorRef)/Math.max(1e-6,avgRef-floorRef);
-  return clamp(52+Math.max(-0.35,t)*21,45,73);
- }
- const t=(val-avgRef)/Math.max(1e-6,eliteRef-avgRef);
- return clamp(73+Math.min(1.18,t)*22,73,99);
-};
-
-// Management tier badge for Idx Geral (0-100) — R4 will update 42->48
+// Management tier badge for Idx Geral (0-100) — R4 unified v6 cuts (75 / 58 / 48)
 const getMgmtTier=ger=>{
- if(ger>=75)return{label:'Pilar',cls:'bdg bdg-pilar',desc:'Peça estrutural inegociável do elenco (75–100)'};
- if(ger>=58)return{label:'Titular / Rotação',cls:'bdg bdg-tit',desc:'Rendimento competitivo confiável (58–74)'};
- if(ger>=42)return{label:'Observação',cls:'bdg bdg-obs',desc:'Amostra curta ou oscilação de rendimento (42–57)'};
- return{label:'Negociável',cls:'bdg bdg-neg',desc:'Abaixo do patamar competitivo esperado (<42)'};
+ if(ger===null||ger===undefined||!Number.isFinite(ger))return{label:'Sem Dados',cls:'bdg bdg-obs',key:'nodata',desc:'Sem sub-indicadores válidos'};
+ if(ger>=75)return{label:'Pilar',cls:'bdg bdg-pilar',key:'pilar',desc:'Peça estrutural inegociável do elenco (75–100)'};
+ if(ger>=58)return{label:'Titular / Competitivo',cls:'bdg bdg-tit',key:'tit',desc:'Rendimento competitivo confiável (58–74)'};
+ if(ger>=48)return{label:'Observação',cls:'bdg bdg-obs',key:'obs',desc:'Amostra curta ou oscilação de rendimento (48–57)'};
+ return{label:'Substituir',cls:'bdg bdg-neg',key:'sub',desc:'Abaixo do patamar competitivo esperado (<48)'};
 };
 
-const getOvrClass=ovr=>ovr>=88?'fifa-ovr fifa-ovr-elite':ovr>=75?'fifa-ovr fifa-ovr-gold':ovr>=65?'fifa-ovr fifa-ovr-silv':'fifa-ovr fifa-ovr-brz';
+const getOvrClass=ovr=>ovr==null?'fifa-ovr fifa-ovr-brz':ovr>=88?'fifa-ovr fifa-ovr-elite':ovr>=75?'fifa-ovr fifa-ovr-gold':ovr>=65?'fifa-ovr fifa-ovr-silv':'fifa-ovr fifa-ovr-brz';
 
-// 3-Layer Synchronized Statistical Engine (R3: SERIE_A_REF + standardized axes + renorm + GK fallback; R4 keeps formulas unchanged)
-const calcScores=(imp,minThr=270,method='weighted',mRef=450,myClub='',impMode='auto',clubTitle='')=>{
+// 3-Layer Synchronized Statistical Engine v6 (R4: Idx Liga + Idx Pos + Idx Geral 45/25/20/10 + OVR 93-96 + Market isolation)
+const OVR_ANCHOR=73;
+const calcScores=(imp,minThr=390,method='weighted',mRef=390,myClub='',impMode='auto',clubTitle='')=>{
  const allImp=imp||[];
- const act=activeImp(allImp,myClub,impMode,clubTitle);
- const M_REF=Math.max(45,Number(mRef)||450);
+ const squadPoolRaw=getSquadPool(allImp,myClub,impMode,clubTitle);
+ const marketPoolRaw=getMarketPool(allImp,myClub,impMode,clubTitle);
+ const isLeague=isMultiClubLeague(allImp,impMode);
+ const minMins=Math.max(0,Number(minThr??390));
+ const M_REF=Math.max(60,Number(mRef)||390);
  const emptyMeta={
-  datasetFlags:{hasProg:false,hasBlq:false,hasGkAdv:false,hasPoss:false,hasSprints:false},
-  leagueDist:computeLeagueDistribution([],minThr,impMode),
+  datasetFlags:{hasProg:false,hasBlq:false,hasGkAdv:false,hasPoss:false,hasSprints:false,gkAdvPresent:[]},
+  leagueDist:computeLeagueDistribution([],minMins,impMode,false),
   sectorCounts:{},
+  sectorCountsClub:{},
+  sectorCountsLeague:{},
   sigmaSourceSummary:{empirical:0,fallback:0,mode:'estimated-fallback'},
   gkFallbackCount:0,
-  avgCoverage:0
+  avgCoverage:0,
+  isEarlySeason:false,
+  minBenchSquad:270,
+  minBenchLeague:270,
+  mRef:M_REF,
+  minMins,
+  idxMethod:method||'weighted',
+  ovrAnchor:OVR_ANCHOR
  };
- if(!act.length)return{map:new Map(),posMap:new Map(),gerMap:new Map(),ovrMap:new Map(),details:new Map(),thr:minThr,mRef:M_REF,metaV6:emptyMeta};
+ if(!squadPoolRaw.length&&!marketPoolRaw.length){
+  return{map:new Map(),posMap:new Map(),gerMap:new Map(),ovrMap:new Map(),details:new Map(),byId:new Map(),squadScores:new Map(),marketScores:new Map(),thr:minMins,mRef:M_REF,metaV6:emptyMeta};
+ }
 
  const getOptNum=(r,res)=>{
   const raw=DG(r,res);
@@ -1013,19 +1024,36 @@ const calcScores=(imp,minThr=270,method='weighted',mRef=450,myClub='',impMode='a
   };
  };
 
- const isLeague=isMultiClubLeague(allImp,impMode);
- const allImpRows=allImp.filter(r=>parseMins(r.min)>0).map(extract);
- const allRows=act.filter(r=>parseMins(r.min)>0).map(extract);
- const maxMin=Math.max(...allRows.map(o=>o.mins),0);
- const effThr=maxMin>0?Math.min(minThr,Math.max(60,Math.round(maxMin*0.25))):minThr;
- const minBench=Math.max(maxMin,900);
+ // Extract once per player object reference (zero double extraction across pools)
+ const extMap=new Map();
+ const getExt=r=>{
+  if(extMap.has(r))return extMap.get(r);
+  const o=extract(r);
+  extMap.set(r,o);
+  return o;
+ };
+
+ const squadRows=squadPoolRaw.filter(r=>parseMins(r.min)>0).map(getExt);
+ const marketRows=marketPoolRaw.filter(r=>parseMins(r.min)>0).map(getExt);
+ const allImpRows=isLeague?allImp.filter(r=>parseMins(r.min)>0).map(getExt):squadRows;
+ const evalRows=[];
+ const evalSeen=new Set();
+ squadRows.forEach(o=>{if(!evalSeen.has(o.r)){evalSeen.add(o.r);evalRows.push({...o,isMarket:false})}});
+ marketRows.forEach(o=>{if(!evalSeen.has(o.r)){evalSeen.add(o.r);evalRows.push({...o,isMarket:true})}});
+
+ // Adaptive Score_Min benchmark (early season: rawMaxMin < 900 -> max(rawMaxMin, 270))
+ const rawMaxMinSquad=Math.max(0,...squadRows.map(o=>o.mins));
+ const rawMaxMinLeague=Math.max(0,...allImpRows.map(o=>o.mins));
+ const isEarlySeason=rawMaxMinSquad>0?rawMaxMinSquad<900:rawMaxMinLeague<900;
+ const minBenchSquad=rawMaxMinSquad>=900?rawMaxMinSquad:Math.max(rawMaxMinSquad,270);
+ const minBenchLeague=rawMaxMinLeague>=900?rawMaxMinLeague:Math.max(rawMaxMinLeague,270);
 
  // Compute league distribution (uses full multi-club pool when available, else labeled estimated-fallback)
- const distPool=isLeague?allImpRows:allRows;
- const leagueDist=computeLeagueDistribution(distPool,minThr,impMode,isLeague);
+ const distPool=isLeague?allImpRows:squadRows;
+ const leagueDist=computeLeagueDistribution(distPool,minMins,impMode,isLeague);
 
  // Dataset-level capability flags (evaluated on eligible pool, fallback to all mins>0)
- const flagPool=distPool.filter(o=>o.mins>=effThr).length?distPool.filter(o=>o.mins>=effThr):distPool;
+ const flagPool=distPool.filter(o=>o.mins>=minMins).length?distPool.filter(o=>o.mins>=minMins):distPool;
  const outPool=flagPool.filter(o=>o.c!=='g');
  const gkPool=flagPool.filter(o=>o.c==='g');
  const hasProg=outPool.length>0&&(outPool.filter(o=>o.vals.prog90!==null).length/outPool.length)>=0.50;
@@ -1036,8 +1064,8 @@ const calcScores=(imp,minThr=270,method='weighted',mRef=450,myClub='',impMode='a
  const hasGkAdv=gkPool.length>0&&gkAdvCols.length>=2;
  const datasetFlags={hasProg,hasBlq,hasGkAdv,hasPoss,hasSprints,gkAdvPresent:gkAdvCols};
 
- // Populate standardized composite CON pillar (z-scale for Idx Pos / con90)
- const getDist=(sec,metric)=>leagueDist.bySector[sec]?.metrics[metric]||{mu:null,sd:1,sigmaSource:'estimated-fallback',percentiles:null};
+ // Standardized composite CON pillar (z-scale anchored strictly on SERIE_A_REF + leagueDist)
+ const getDist=(sec,metric)=>leagueDist.bySector[sec]?.metrics[metric]||{mu:null,sd:MIN_SD[metric]||1,sigmaSource:'estimated-fallback',percentiles:null};
  const fillCon=o=>{
   const v=o.vals,c=o.c;
   const dPsc=getDist(c,'psc90'),dPas=getDist(c,'passPct'),dRet=getDist(c,'possRetPct');
@@ -1049,16 +1077,17 @@ const calcScores=(imp,minThr=270,method='weighted',mRef=450,myClub='',impMode='a
   v.con90=res.score;
   o.conCov=res.cov;
  };
- allRows.forEach(fillCon);
+ evalRows.forEach(fillCon);
 
- const refRows=allRows.filter(o=>o.mins>=effThr);
  const map=new Map(),posMap=new Map(),gerMap=new Map(),ovrMap=new Map(),details=new Map();
+ const byId=new Map(),squadScores=new Map(),marketScores=new Map();
 
- // Compute 6 FIFA Radar Pillars & External OVR (45-99) using standardized sub-metrics & renormalization (NO silent 73)
- const computeFifaProfile=(o,spec)=>{
+ // Layer 3: FIFA Radar Pillars & External OVR (45-99) — R4 calibrated: cOvr 0.25/0.55, anchor 73, float rawOvr, compOvr 86/0.85
+ const computeFifaProfile=o=>{
   const v=o.vals,c=o.c;
-  const cOvr=(o.mins+0.35*M_REF)/(o.mins+M_REF);
-  const damp=raw=>raw===null||!Number.isFinite(raw)?null:Math.round(clamp(67+cOvr*(raw-67),45,99));
+  const cOvr=clamp((o.mins+0.25*M_REF)/(o.mins+0.55*M_REF),0.45,1.0);
+  const dampFloat=raw=>(raw===null||!Number.isFinite(raw))?null:clamp(OVR_ANCHOR+cOvr*(raw-OVR_ANCHOR),45,99);
+  const compOvr=x=>x>86?86+(x-86)*0.85:x;
   const subRadar=(metric,val)=>{
    const dm=getDist(c,metric);
    return scaleSubToRadar(val,dm.mu,dm.sd,11.5);
@@ -1075,32 +1104,25 @@ const calcScores=(imp,minThr=270,method='weighted',mRef=450,myClub='',impMode='a
    const rAer=subRadar('airPct',v.airPct);
    const rCon=subRadar('med',v.med);
    const rawP={REF:rRef,XGP:rXgp,SEG:rSeg,JOG:rJog,AER:rAer,CON:rCon};
+   const axesRaw={},axesDamped={},axesDisplay={};
    const pillars=HEX_AXES_GK.map(ax=>{
     const rv=rawP[ax.k];
-    return{...ax,val:damp(rv),raw:rv!==null&&Number.isFinite(rv)?Math.round(rv):null,missing:rv===null};
+    const df=dampFloat(rv);
+    axesRaw[ax.k]=rv;
+    axesDamped[ax.k]=df;
+    axesDisplay[ax.k]=df!==null?Math.round(df):null;
+    return{...ax,val:axesDisplay[ax.k],raw:rv!==null&&Number.isFinite(rv)?Math.round(rv):null,dampedFloat:df,missing:rv===null};
    });
-   let rawOvr=67,ovrCov={usedW:0,totalW:1,ratio:0,missing:[],status:'no-data'};
-   if(isFb){
-    const fbRes=combineWeightedWithRenorm([
-     {key:'med',value:subRadar('med',v.med),weight:0.50},
-     {key:'passPct',value:subRadar('passPct',v.passPct),weight:0.30},
-     {key:'possRetPct',value:subRadar('possRetPct',v.possRetPct),weight:0.20}
-    ]);
-    rawOvr=fbRes.score!==null?fbRes.score:67;
-    ovrCov=fbRes.cov;
-    axisFlags.push('gk-fallback');
-   }else{
-    const w=OVR_WEIGHTS.g;
-    const ovrRes=combineWeightedWithRenorm(pillars.map(p=>({key:p.k,value:p.raw,weight:w[p.k]||0})));
-    rawOvr=ovrRes.score!==null?ovrRes.score:67;
-    ovrCov=ovrRes.cov;
-   }
-   const compOvr=rawOvr>85?85+(rawOvr-85)*0.72:rawOvr;
-   const ovr=Math.round(clamp(67+cOvr*(compOvr-67),45,99));
-   return{axes:HEX_AXES_GK,pillars,ovr,cov:ovrCov,axisCov,flags:axisFlags,gkFallback:isFb,gkNote:isFb?SECTOR_SPEC_GK_FALLBACK.gkNote:''};
+   if(isFb)axisFlags.push('gk-fallback');
+   const w=OVR_WEIGHTS.g;
+   // Renormalize over damped FLOATS (for !hasGkAdv, REF/XGP/SEG are null so only available axes contribute)
+   const ovrRes=combineWeightedWithRenorm(HEX_AXES_GK.map(ax=>({key:ax.k,value:axesDamped[ax.k],weight:w[ax.k]||0})));
+   const ovrRaw=ovrRes.score;
+   const ovr=ovrRaw!==null?Math.round(clamp(compOvr(ovrRaw),45,99)):null;
+   return{axes:HEX_AXES_GK,pillars,ovr,ovrRaw,cOvr,axesRaw,axesDamped,axesDisplay,axesCov:axisCov,cov:ovrRes.cov,axisCov,flags:axisFlags,gkFallback:isFb,gkNote:isFb?SECTOR_SPEC_GK_FALLBACK.gkNote:''};
   }
 
-  // Outfield 6 axes (HEX_AXES_OUT_V6) — each sub-metric standardized individually before weighted sum + renorm
+  // Outfield 6 axes (HEX_AXES_OUT_V6) — standardized sub-metrics before weighted sum + renorm
   const finRes=combineWeightedWithRenorm([
    {key:'npga90',value:subRadar('npga90',v.npga90),weight:0.45},
    {key:'xgxa90',value:subRadar('xgxa90',v.xgxa90),weight:0.35},
@@ -1135,131 +1157,201 @@ const calcScores=(imp,minThr=270,method='weighted',mRef=450,myClub='',impMode='a
   axisCov.DRI=driRes.cov;axisCov.DEF=defRes.cov;axisCov.INT=intRes.cov;
 
   const rawP={FIN:finRes.score,CRI:criRes.score,CON:conRes.score,DRI:driRes.score,DEF:defRes.score,INT:intRes.score};
+  const axesRaw={},axesDamped={},axesDisplay={};
   const pillars=HEX_AXES_OUT_V6.map(ax=>{
    const rv=rawP[ax.k];
-   return{...ax,val:damp(rv),raw:rv!==null&&Number.isFinite(rv)?Math.round(rv):null,missing:rv===null,cov:axisCov[ax.k]};
+   const df=dampFloat(rv);
+   axesRaw[ax.k]=rv;
+   axesDamped[ax.k]=df;
+   axesDisplay[ax.k]=df!==null?Math.round(df):null;
+   return{...ax,val:axesDisplay[ax.k],raw:rv!==null&&Number.isFinite(rv)?Math.round(rv):null,dampedFloat:df,missing:rv===null,cov:axisCov[ax.k]};
   });
   const w=OVR_WEIGHTS[c]||OVR_WEIGHTS.mei;
-  const ovrRes=combineWeightedWithRenorm(pillars.map(p=>({key:p.k,value:p.raw,weight:w[p.k]||0})));
-  const rawOvr=ovrRes.score!==null?ovrRes.score:67;
-  const compOvr=rawOvr>85?85+(rawOvr-85)*0.72:rawOvr;
-  const ovr=Math.round(clamp(67+cOvr*(compOvr-67),45,99));
+  // Unrounded damped floats directly into OVR -> 1:1 synchronized with radar display
+  const ovrRes=combineWeightedWithRenorm(HEX_AXES_OUT_V6.map(ax=>({key:ax.k,value:axesDamped[ax.k],weight:w[ax.k]||0})));
+  const ovrRaw=ovrRes.score;
+  const ovr=ovrRaw!==null?Math.round(clamp(compOvr(ovrRaw),45,99)):null;
   const avgCov=Object.values(axisCov).reduce((a,cv)=>a+cv.ratio,0)/6;
-  return{axes:HEX_AXES_OUT_V6,pillars,ovr,cov:{...ovrRes.cov,axisAvgRatio:avgCov},axisCov,flags:axisFlags,gkFallback:false,gkNote:''};
+  return{axes:HEX_AXES_OUT_V6,pillars,ovr,ovrRaw,cOvr,axesRaw,axesDamped,axesDisplay,axesCov:axisCov,cov:{...ovrRes.cov,axisAvgRatio:avgCov},axisCov,flags:axisFlags,gkFallback:false,gkNote:''};
  };
 
- const sectorCounts={};
+ // Aggregate Z-vector [-2.0, +2.0] into 0-100 raw score (returns null when 0 valid pillars)
+ const aggZVec=(zVec,spec,mth)=>{
+  const items=[];
+  spec.pillars.forEach((p,i)=>{
+   const z=zVec[i];
+   if(z!==null&&z!==undefined&&Number.isFinite(z)&&p.w>0)items.push({k:p.k,z,w:p.w});
+  });
+  if(!items.length)return null;
+  const sumW=items.reduce((a,x)=>a+x.w,0);
+  if(sumW<=0)return null;
+  if(mth==='topsis'){
+   let dp=0,dm=0;
+   items.forEach(x=>{
+    const wn=x.w/sumW;
+    const v=wn*x.z;
+    const vPlus=2.0*wn,vMinus=-2.0*wn;
+    dp+=(v-vPlus)**2;
+    dm+=(v-vMinus)**2;
+   });
+   const dPlus=Math.sqrt(dp),dMinus=Math.sqrt(dm);
+   return(dPlus+dMinus)>1e-9?clamp((100*dMinus)/(dPlus+dMinus),0,100):50;
+  }
+  if(mth==='euclidean'){
+   let dp=0,md=0;
+   items.forEach(x=>{
+    const wn=x.w/sumW;
+    const v=wn*x.z;
+    const vPlus=2.0*wn;
+    dp+=(v-vPlus)**2;
+    md+=(4.0*wn)**2;
+   });
+   const dPlus=Math.sqrt(dp),maxDist=Math.sqrt(md);
+   return maxDist>1e-9?clamp(100*(1-dPlus/maxDist),0,100):50;
+  }
+  // 'weighted' default
+  const res=combineWeightedWithRenorm(items.map(x=>({key:x.k,value:clamp(50+22*x.z,0,100),weight:x.w})));
+  return res.score!==null?clamp(res.score,0,100):null;
+ };
+
+ const sectorCounts={},sectorCountsClub={},sectorCountsLeague={};
  let gkFallbackCount=0,covSum=0,covCnt=0;
 
  SECTORS_ORDER.forEach(sec=>{
   const spec=getSectorSpec(sec,datasetFlags);
-  const subAll=allRows.filter(o=>o.c===sec);
-  const subRef=refRows.filter(o=>o.c===sec);
-  const refPool=subRef.length>=2?subRef:subAll;
-  sectorCounts[sec]=subAll.length;
-  if(!subAll.length)return;
+  const subClubAll=squadRows.filter(o=>o.c===sec);
+  const subClubRef=subClubAll.filter(o=>o.mins>=minMins);
+  const subSecEval=evalRows.filter(o=>o.c===sec);
+  sectorCounts[sec]=subClubAll.length;
+  sectorCountsClub[sec]=subClubAll.length;
+  sectorCountsLeague[sec]=distPool.filter(o=>o.c===sec).length;
+  if(!subSecEval.length)return;
 
-  // Intra-sector mean & std ONLY on non-null values inside eligible sample (refPool)
-  const stats={};
+  // League reference stats (mu fixed at SERIE_A_REF when present; sd floored at MIN_SD)
+  const leagueStats={};
   spec.pillars.forEach(p=>{
-   const arr=refPool.map(o=>o.vals[p.k]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(v));
-   if(!arr.length){stats[p.k]={mu:null,sd:0,n:0};return}
+   if(p.k==='con90'){
+    leagueStats[p.k]={mu:0,sd:1.0,n:sectorCountsLeague[sec],sigmaSource:leagueDist.bySector[sec]?.metrics?.psc90?.sigmaSource||'estimated-fallback'};
+    return;
+   }
+   const dm=getDist(sec,p.k);
+   const floorSd=MIN_SD[p.k]||1e-3;
+   const sd=dm.sd!==null&&Number.isFinite(dm.sd)?Math.max(dm.sd,floorSd):floorSd;
+   leagueStats[p.k]={mu:dm.mu,sd,n:dm.n||0,sigmaSource:dm.sigmaSource||'estimated-fallback',muSource:dm.muSource||'unavailable'};
+  });
+
+  // Club internal stats ONLY on squadPool eligible peers (subClubRef >= 2), with anti-explosion sd_eff >= 0.50 * sd_liga
+  const hasClubRef=subClubRef.length>=2;
+  const clubStats={};
+  spec.pillars.forEach(p=>{
+   if(!hasClubRef){clubStats[p.k]={mu:null,sd:0,sdEff:leagueStats[p.k].sd*0.5,n:0};return}
+   const arr=subClubRef.map(o=>o.vals[p.k]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(v));
+   if(arr.length<2){clubStats[p.k]={mu:null,sd:0,sdEff:leagueStats[p.k].sd*0.5,n:arr.length};return}
    const mu=arr.reduce((a,b)=>a+b,0)/arr.length;
-   const sd=Math.sqrt(arr.reduce((a,b)=>a+(b-mu)**2,0)/arr.length);
-   stats[p.k]={mu,sd,n:arr.length};
+   const sd=Math.sqrt(arr.reduce((a,b)=>a+(b-mu)**2,0)/(arr.length-1));
+   const sdEff=Math.max(sd,0.50*leagueStats[p.k].sd);
+   clubStats[p.k]={mu,sd,sdEff,n:arr.length};
   });
 
-  // Clamped Z-Score [-2.0, +2.0] on Base 50 (returns null when metric missing for player/pool)
-  const zBaseVec=o=>spec.pillars.map(p=>{
-   const st=stats[p.k],raw=o.vals[p.k];
+  const zLigaOf=o=>spec.pillars.map(p=>{
+   const raw=o.vals[p.k];
    if(raw===null||raw===undefined||!Number.isFinite(raw))return null;
-   if(p.k==='con90'&&st.n<2)return clamp(50+22*clamp(raw,-2.0,2.0),0,100);
-   if(st.n<2||st.sd<1e-6)return null;
-   const z=clamp((raw-st.mu)/st.sd,-2.0,2.0);
-   return clamp(50+22*z,0,100);
+   if(p.k==='con90')return clamp(raw,-2.0,2.0);
+   const st=leagueStats[p.k];
+   return scaleSubToZ(raw,st.mu,st.sd,2.0);
   });
 
-  // Aggregate raw sector score [0..100] via chosen method with renormalization on nulls
-  let rawSectorScores=[];
-  if(method==='topsis'){
-   const refVecs=refPool.map(o=>zBaseVec(o));
-   const vPlus=spec.pillars.map((_,i)=>{
-    const col=refVecs.map(v=>v[i]).filter(x=>x!==null);
-    return col.length?Math.max(...col)*spec.pillars[i].w/100:null;
-   });
-   const vMinus=spec.pillars.map((_,i)=>{
-    const col=refVecs.map(v=>v[i]).filter(x=>x!==null);
-    return col.length?Math.min(...col)*spec.pillars[i].w/100:null;
-   });
-   rawSectorScores=subAll.map(o=>{
-    const zv=zBaseVec(o);
-    let dp=0,dm=0,used=0;
-    spec.pillars.forEach((p,i)=>{
-     if(zv[i]===null||vPlus[i]===null||vMinus[i]===null)return;
-     const wv=(zv[i]/100)*p.w;
-     dp+=(wv-vPlus[i])**2;
-     dm+=(wv-vMinus[i])**2;
-     used+=p.w;
-    });
-    if(used<=0)return 50;
-    const dPlus=Math.sqrt(dp),dMinus=Math.sqrt(dm);
-    const cStar=(dPlus+dMinus)>1e-9?dMinus/(dPlus+dMinus):0.5;
-    return clamp(cStar*100,0,100);
-   });
-  }else if(method==='euclidean'){
-   rawSectorScores=subAll.map(o=>{
-    const zv=zBaseVec(o);
-    let sumW=0,sumD=0;
-    spec.pillars.forEach((p,i)=>{
-     if(zv[i]===null)return;
-     sumW+=p.w;
-     sumD+=p.w*((1-zv[i]/100)**2);
-    });
-    if(sumW<=0)return 50;
-    return clamp((1-Math.sqrt(sumD)/Math.sqrt(sumW))*100,0,100);
-   });
-  }else{
-   rawSectorScores=subAll.map(o=>{
-    const zv=zBaseVec(o);
-    const res=combineWeightedWithRenorm(spec.pillars.map((p,i)=>({key:p.k,value:zv[i],weight:p.w})));
-    return res.score!==null?clamp(res.score,0,100):50;
-   });
-  }
+  const zClubOf=o=>spec.pillars.map(p=>{
+   if(!hasClubRef||o.isMarket)return null;
+   const raw=o.vals[p.k];
+   const st=clubStats[p.k];
+   if(raw===null||raw===undefined||!Number.isFinite(raw)||st.mu===null||st.sdEff<=0)return null;
+   return scaleSubToZ(raw,st.mu,st.sdEff,2.0);
+  });
 
-  subAll.forEach((o,idx)=>{
-   const zv=zBaseVec(o);
-   const idxRaw=rawSectorScores[idx];
-   const sectorCov=combineWeightedWithRenorm(spec.pillars.map((p,i)=>({key:p.k,value:zv[i],weight:p.w}))).cov;
-   // Layer 1: Idx Pos (0-100) — v5 formula preserved for R4
-   const cMin=o.mins/(o.mins+M_REF);
-   const idxPos=Math.round(clamp(48+cMin*(idxRaw-48),0,100));
+  const muNota=(SERIE_A_REF[sec]&&SERIE_A_REF[sec].med!==null&&SERIE_A_REF[sec].med!==undefined)?SERIE_A_REF[sec].med:6.95;
 
-   // Layer 2: Idx Geral (0-100) — v5 formula preserved for R4
-   const scNota=o.hasMed?clamp(55+((o.vals.med-6.80)/0.60)*35,0,100):50;
-   const scMin=clamp((o.mins/minBench)*100,0,100);
-   const idxGeral=Math.round(clamp(0.45*idxPos+0.30*scNota+0.25*scMin,0,100));
+  subSecEval.forEach(o=>{
+   const zLigaVec=zLigaOf(o);
+   const zClubVec=zClubOf(o);
+   const zLigaBase=zLigaVec.map(z=>z!==null?clamp(50+22*z,0,100):null);
+   const zClubBase=zClubVec.map(z=>z!==null?clamp(50+22*z,0,100):null);
+   const activeBase=(!o.isMarket&&hasClubRef)?zClubBase:zLigaBase;
+   const sectorCov=combineWeightedWithRenorm(spec.pillars.map((p,i)=>({key:p.k,value:zLigaBase[i],weight:p.w}))).cov;
+
+   // Layer 1: Idx Liga & Idx Time -> Idx Pos (no 50/50 blend pulling toward 50)
+   const cMin=o.mins>0?o.mins/(o.mins+M_REF):0;
+   const idxLigaRaw=aggZVec(zLigaVec,spec,method);
+   const idxLiga=idxLigaRaw!==null?Math.round(clamp(48+cMin*(idxLigaRaw-48),0,100)):null;
+
+   const idxTimeRaw=(!o.isMarket&&hasClubRef)?aggZVec(zClubVec,spec,method):null;
+   const idxTime=idxTimeRaw!==null?clamp(48+cMin*(idxTimeRaw-48),0,100):null;
+
+   let idxPos=null,idxPosSource='no-data';
+   if(o.isMarket){
+    idxPos=idxLiga;
+    idxPosSource=idxLiga!==null?'market-league':'no-data';
+   }else if(hasClubRef&&idxTime!==null){
+    idxPos=Math.round(idxTime);
+    idxPosSource='club';
+   }else{
+    idxPos=idxLiga;
+    idxPosSource=idxLiga!==null?'league-fallback-n1':'no-data';
+   }
+   const idxStatus=idxLiga===null?'no-data':'ok';
+
+   // Layer 2: Idx Geral (0.45*Idx_Liga + 0.25*Idx_Pos + 0.20*Score_Nota + 0.10*Score_Min, renorm on nulls)
+   const scoreNotaRaw=o.vals.med!==null?clamp(50+((o.vals.med-muNota)/0.65)*45,0,100):null;
+   const minBench=o.isMarket?minBenchLeague:minBenchSquad;
+   const scoreMinRaw=minBench>0?clamp((o.mins/minBench)*100,0,100):0;
+
+   let idxGeral=null;
+   if(idxLiga!==null||idxPos!==null||scoreNotaRaw!==null){
+    const gerRes=combineWeightedWithRenorm([
+     {key:'idxLiga',value:idxLiga,weight:0.45},
+     {key:'idxPos',value:idxPos,weight:0.25},
+     {key:'scoreNota',value:scoreNotaRaw,weight:0.20},
+     {key:'scoreMin',value:scoreMinRaw,weight:0.10}
+    ]);
+    idxGeral=gerRes.score!==null?Math.round(clamp(gerRes.score,0,100)):null;
+   }
    const mgmt=getMgmtTier(idxGeral);
 
-   // Layer 3: OVR FIFA (45-99) + 6 Standardized Hexagonal Pillars
-   const fifa=computeFifaProfile(o,spec);
+   // Layer 3: OVR FIFA (45-99) + 6 Standardized Hexagonal Pillars (unrounded floats -> 1:1 sync)
+   const fifa=computeFifaProfile(o);
    if(fifa.gkFallback)gkFallbackCount++;
    covSum+=fifa.cov.axisAvgRatio!==undefined?fifa.cov.axisAvgRatio:fifa.cov.ratio;
    covCnt++;
+
+   const det={
+    sec:spec.n,secShort:spec.short,cat:o.c,isMarket:o.isMarket,
+    pillars:spec.pillars,vals:o.vals,
+    norms:activeBase.map(v=>v!==null?v/100:null),
+    zScores:activeBase,
+    zLiga:zLigaVec,zClub:zClubVec,
+    stats:(!o.isMarket&&hasClubRef)?clubStats:leagueStats,
+    leagueStats,clubStats,
+    idxRaw:idxLigaRaw!==null?Math.round(idxLigaRaw):null,
+    idxLigaRaw,idxLiga,idxTime,idxPos,idxPosSource,idxStatus,
+    idxGeral,ovr:fifa.ovr,ovrRaw:fifa.ovrRaw,cOvr:fifa.cOvr,sc:idxGeral,
+    cMin,scNota:scoreNotaRaw!==null?Math.round(scoreNotaRaw):null,scoreNotaRaw,
+    scMin:Math.round(scoreMinRaw),scoreMinRaw,
+    mgmt,
+    hexAxes:fifa.axes,hexPillars:fifa.pillars,
+    axesRaw:fifa.axesRaw,axesDamped:fifa.axesDamped,axesDisplay:fifa.axesDisplay,
+    cov:fifa.cov,sectorCov,axisCov:fifa.axisCov,flags:fifa.flags,
+    gkFallback:fifa.gkFallback,gkNote:fifa.gkNote,
+    lowMin:o.mins<M_REF,belowThr:o.mins<minMins,mins:o.mins
+   };
 
    map.set(o.r,idxGeral);
    posMap.set(o.r,idxPos);
    gerMap.set(o.r,idxGeral);
    ovrMap.set(o.r,fifa.ovr);
-   details.set(o.r,{
-    sec:spec.n,secShort:spec.short,cat:o.c,
-    pillars:spec.pillars,vals:o.vals,norms:zv.map(v=>v!==null?v/100:null),zScores:zv,stats,
-    idxRaw:Math.round(idxRaw),idxPos,idxGeral,ovr:fifa.ovr,sc:idxGeral,
-    cMin,scNota:Math.round(scNota),scMin:Math.round(scMin),mgmt,
-    hexAxes:fifa.axes,hexPillars:fifa.pillars,
-    cov:fifa.cov,sectorCov,axisCov:fifa.axisCov,flags:fifa.flags,
-    gkFallback:fifa.gkFallback,gkNote:fifa.gkNote,
-    lowMin:o.mins<M_REF,belowThr:o.mins<effThr,mins:o.mins
-   });
+   details.set(o.r,det);
+   if(o.r.id)byId.set(String(o.r.id),det);
+   if(o.isMarket)marketScores.set(o.r,det);
+   else squadScores.set(o.r,det);
   });
  });
 
@@ -1273,11 +1365,20 @@ const calcScores=(imp,minThr=270,method='weighted',mRef=450,myClub='',impMode='a
   datasetFlags,
   leagueDist,
   sectorCounts,
+  sectorCountsClub,
+  sectorCountsLeague,
   sigmaSourceSummary:{empirical:empM,fallback:estM,mode:leagueDist.mode},
   gkFallbackCount,
-  avgCoverage:covCnt>0?covSum/covCnt:0
+  avgCoverage:covCnt>0?covSum/covCnt:0,
+  isEarlySeason,
+  minBenchSquad,
+  minBenchLeague,
+  mRef:M_REF,
+  minMins,
+  idxMethod:method||'weighted',
+  ovrAnchor:OVR_ANCHOR
  };
- return{map,posMap,gerMap,ovrMap,details,thr:effThr,mRef:M_REF,metaV6};
+ return{map,posMap,gerMap,ovrMap,details,byId,squadScores,marketScores,thr:minMins,mRef:M_REF,metaV6};
 };
 
 /* --- NATIVE SVG HEXAGONAL RADAR COMPONENTS (SINGLE & DUAL OVERLAY, NULL-SAFE R3) --- */
@@ -1703,12 +1804,12 @@ function OverviewBento({d,u,scoresObj,ageFilter,setAgeFilter,posFilter,setPosFil
      <div style=${{maxHeight:185,overflow:'auto',border:'1px solid #232b23',borderRadius:6}}>
       <table class="mv-tbl"><thead><tr><th>Jogador</th><th>Pos</th><th class="c">OVR</th><th class="c">Ger</th><th>Salário</th><th>Contrato</th><th></th></tr></thead><tbody>
        ${impForeigners.map((p,i)=>{
-        const det=scoresObj.details.get(p),sc=scores.get(p),ey=expYear(p.exp),isWarn=(ey&&ey<=baseYear)||p.exp==='-'||(sc!=null&&sc<42);
+        const det=scoresObj.details.get(p),sc=scores.get(p),ey=expYear(p.exp),isWarn=(ey&&ey<=baseYear)||p.exp==='-'||(sc!=null&&sc<48);
         return html`<tr key=${i} style=${{background:isWarn?'#291d0e':'transparent'}}>
          <td style=${{fontWeight:700,cursor:'pointer'}} onClick=${()=>onInspect(p)} title="Abrir Carta FIFA">${p.n}</td>
          <td style=${{fontSize:11}}>${p.pos||'—'}</td>
-         <td class="c tnum">${det?html`<b style=${{color:'#ffe600'}}>${det.ovr}</b>`:'—'}</td>
-         <td class="c tnum">${sc!=null?html`<span class=${sc>=75?'bdg bdg-pilar':sc<42?'bdg bdg-neg':'bdg bdg-sc'}>${sc}</span>`:'—'}</td>
+         <td class="c tnum">${det&&det.ovr!=null?html`<b style=${{color:'#ffe600'}}>${det.ovr}</b>`:'—'}</td>
+         <td class="c tnum">${sc!=null?html`<span class=${getMgmtTier(sc).cls}>${sc}</span>`:'—'}</td>
          <td class="tnum" style=${{fontSize:11.5}}>${p.sal?fCompact(parseSal(p.sal),cur):'—'}</td>
          <td class="tnum" style=${{fontSize:11.5}}>${ey&&ey<=baseYear?html`<span class="bdg bdg-ctr">${p.exp}</span>`:(p.exp||'—')}</td>
          <td class="c"><button onClick=${()=>sendForeignerToSell(p)} title="Adicionar à lista de Vendas para liberar vaga" style=${{fontSize:10,padding:'2px 5px'}}>Vender</button></td>
@@ -1767,7 +1868,7 @@ function MovementSection({d,u,scoresObj,onInspect}){
   const sc=scores.get(p),ey=expYear(p.exp);
   if((ey&&ey<=baseYear)||p.exp==='-')return 'Fim de Contrato';
   if(computeIsFor(p,d.homeNat)&&sc!=null&&sc<55)return 'Vaga Est. / Baixo Idx';
-  if(sc!=null&&sc<45)return 'Baixo Rendimento';
+  if(sc!=null&&sc<48)return 'Baixo Rendimento';
   return 'Oportunidade Caixa';
  };
 
@@ -2461,6 +2562,7 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
    onImportDiag(parts.join(' • '));
    u(x=>{
     x.imp=out;
+    x._impRev=(x._impRev||0)+1;
     x.salMult=nextSalMult;
     if(!isMulti){
      const mc=getMainClub(out);
@@ -2480,8 +2582,8 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
  return html`<${Sec} d=${d} u=${u} k="imp"><div class="pad">
   <div class="tools" style=${{marginBottom:6}}>
    <label style=${{flexDirection:'row',cursor:'pointer'}}><span class="tb" style=${{fontSize:12,border:'1px solid #60a5fa',borderRadius:5,background:'#1d6fe0',color:'#fff',fontWeight:700,padding:'5px 10px'}}>📥 Importar HTML (FM)</span><input type="file" accept=".html,.htm" style=${{display:'none'}} onChange=${imp}/></label>
-   <button onClick=${()=>u(x=>{(x.imp=x.imp||[]).push({n:'',id:'',num:'',sal:'',pos:'',min:'',med:'',esc:''})})}>+ linha</button>
-   <button onClick=${()=>{if(L.length&&confirm('Limpar toda a lista importada?'))u(x=>{x.imp=[];x.myClub=''})}}>Limpar</button>
+   <button onClick=${()=>u(x=>{(x.imp=x.imp||[]).push({n:'',id:'',num:'',sal:'',pos:'',min:'',med:'',esc:''});x._impRev=(x._impRev||0)+1})}>+ linha</button>
+   <button onClick=${()=>{if(L.length&&confirm('Limpar toda a lista importada?'))u(x=>{x.imp=[];x.myClub='';x._impRev=(x._impRev||0)+1})}}>Limpar</button>
    ${S&&html`<button title="Voltar à ordem original" onClick=${()=>u(x=>{x.impSort=null})}>↺ Ordem</button>`}
   </div>
   ${clubCounts.length>=2&&html`<div style=${{display:'flex',gap:6,marginBottom:6,alignItems:'center',flexWrap:'wrap'}}>
@@ -2527,15 +2629,15 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
   <th class="sh" style=${{width:40}} title="OVR FIFA Externo (45–99 · Série A: 77–84)" onClick=${()=>sortBy('ovr')}>OVR${ar('ovr')}</th>
   <th class="sh" style=${{width:40}} title="Idx Pos (0–100 · Disputa intra-setor com suavização bayesiana)" onClick=${()=>sortBy('pos')}>Pos${ar('pos')}</th>
   <th class="sh" style=${{width:42}} title="Idx Geral (0–100 · Ranking transversal + Selo de Gestão)" onClick=${()=>sortBy('ger')}>Ger${ar('ger')}</th>
-  <th class="sh" style=${{width:44}} title="Minutos Jogados (M_ref bayesiano: ${scoresObj.mRef||450}')" onClick=${()=>sortBy('min')}>Min${ar('min')}</th>
+  <th class="sh" style=${{width:44}} title="Minutos Jogados (M_ref bayesiano: ${scoresObj.mRef||390}')" onClick=${()=>sortBy('min')}>Min${ar('min')}</th>
   <th class="sh" style=${{width:82}} title="Salário (${d.salMult===52?'Semanal':'Mensal'})" onClick=${()=>sortBy('sal')}>Salário${ar('sal')}</th>
   <th></th>
  </tr></thead><tbody>
  ${ord.map(i=>{
   const r=L[i],det=scoresObj.details.get(r),ey=expYear(r.exp),isOtherClub=resolvedClub&&r.club&&r.club!=='-'&&nz(r.club)!==nz(resolvedClub);
-  const mins=parseMins(r.min),mRef=scoresObj.mRef||450,isLowMin=mins>0&&mins<mRef;
-  const ovrCol=det?(det.ovr>=84?'#38bdf8':det.ovr>=77?'#ffe600':det.ovr>=70?'#4ade80':'#9ca3af'):'#9ca3af';
-  const posCls=det?(det.idxPos>=72?'bdg bdg-sc-hi':det.idxPos<42?'bdg bdg-sc-lo':'bdg bdg-sc'):'';
+  const mins=parseMins(r.min),mRef=scoresObj.mRef||390,isLowMin=mins>0&&mins<mRef;
+  const ovrCol=det&&det.ovr!=null?(det.ovr>=84?'#38bdf8':det.ovr>=77?'#ffe600':det.ovr>=70?'#4ade80':'#9ca3af'):'#9ca3af';
+  const posCls=det&&det.idxPos!=null?(det.idxPos>=72?'bdg bdg-sc-hi':det.idxPos<48?'bdg bdg-sc-lo':'bdg bdg-sc'):'';
   const gerCls=det?det.mgmt.cls:'';
   const isForRow=computeIsFor(r,d.homeNat);
   return html`<tr key=${r.id||i}>
@@ -2554,12 +2656,12 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
     </div>
    </td>
    <td class="imp c tnum" style=${{fontWeight:700,fontSize:11.5}}>${r.med||'—'}</td>
-   <td class="imp c tnum" style=${{background:'#121812'}} title=${det?`OVR Externo: ${det.ovr} (${det.secShort})`:''}>${det?html`<b style=${{color:ovrCol,fontSize:12}}>${det.ovr}</b>`:'—'}</td>
-   <td class="imp c tnum" title=${det?`Idx Posicional (${det.secShort}): ${det.idxPos}/100`:''}>${det?html`<span class=${posCls} style=${{padding:'1px 5px'}}>${det.idxPos}</span>`:'—'}</td>
-   <td class="imp c tnum" title=${det?`Idx Geral: ${det.idxGeral}/100 · ${det.mgmt.label}`:''}>${det?html`<span class=${gerCls} style=${{padding:'1px 5px'}}>${det.idxGeral}</span>`:'—'}</td>
+   <td class="imp c tnum" style=${{background:'#121812'}} title=${det?`OVR Externo: ${det.ovr??'—'} (${det.secShort})`:''}>${det&&det.ovr!=null?html`<b style=${{color:ovrCol,fontSize:12}}>${det.ovr}</b>`:'—'}</td>
+   <td class="imp c tnum" title=${det?`Idx Posicional (${det.secShort}): ${det.idxPos??'—'}/100`:''}>${det&&det.idxPos!=null?html`<span class=${posCls} style=${{padding:'1px 5px'}}>${det.idxPos}</span>`:'—'}</td>
+   <td class="imp c tnum" title=${det?`Idx Geral: ${det.idxGeral??'—'}/100 · ${det.mgmt.label}`:''}>${det&&det.idxGeral!=null?html`<span class=${gerCls} style=${{padding:'1px 5px'}}>${det.idxGeral}</span>`:'—'}</td>
    <td class="imp c tnum" style=${{fontSize:11}}>${mins?mins+"'":'—'}</td>
    <td class="imp"><input class="tnum" value=${r.sal||''} onChange=${e=>u(x=>{x.imp[i].sal=e.target.value})}/></td>
-   <td class="act" style=${{width:56}}><button title="Colocar no elenco: clique aqui e depois no 🔁 do espaço" style=${{background:sel&&sel.imp===i?'#f59e0b':'',color:'#fff'}} onClick=${()=>setSel(sel&&sel.imp===i?null:{imp:i})}>➕</button><button style=${{color:'#fff'}} onClick=${()=>{setSel(null);u(x=>{x.imp.splice(i,1)})}}>×</button></td>
+   <td class="act" style=${{width:56}}><button title="Colocar no elenco: clique aqui e depois no 🔁 do espaço" style=${{background:sel&&sel.imp===i?'#f59e0b':'',color:'#fff'}} onClick=${()=>setSel(sel&&sel.imp===i?null:{imp:i})}>➕</button><button style=${{color:'#fff'}} onClick=${()=>{setSel(null);u(x=>{x.imp.splice(i,1);x._impRev=(x._impRev||0)+1})}}>×</button></td>
   </tr>`;
  })}</tbody></table></div>`}
  <div class="pad" style=${{opacity:.8,fontSize:11}}><b>Legenda v5:</b> <b>OVR</b> (Escala FIFA 45–99) · <b>Pos</b> (Intra-setor bayesiano) · <b>Ger</b> (Ranking geral + Selo de gestão). Clique no atleta para abrir a <b>Carta FIFA</b>.</div>
@@ -2906,7 +3008,21 @@ function App(){
  const root=document.documentElement.style,C=d.colors;
  root.setProperty('--bg',C.bg);root.setProperty('--p',C.p);root.setProperty('--hd',C.hd);
 
- const scoresObj=useMemo(()=>calcScores(d.imp,d.minMins||270,d.idxMethod||'weighted',d.mRef??450,d.myClub,d.impMode,d.club),[d.imp,d.minMins,d.idxMethod,d.mRef,d.myClub,d.impMode,d.club]);
+ const coreScoresObj=useMemo(()=>calcScores(d.imp,d.minMins??390,d.idxMethod||'weighted',d.mRef??390,d.myClub,d.impMode,d.club),[d._impRev,d.imp?.length,d.minMins,d.idxMethod,d.mRef,d.myClub,d.impMode,d.club,d.homeNat]);
+ const scoresObj=useMemo(()=>{
+  const L=d.imp||[];
+  if(!L.length||!coreScoresObj.byId)return coreScoresObj;
+  const probe=L.find(r=>r&&r.id&&coreScoresObj.byId.has(String(r.id)));
+  if(!probe||coreScoresObj.details.has(probe))return coreScoresObj;
+  const map=new Map(),posMap=new Map(),gerMap=new Map(),ovrMap=new Map(),details=new Map(),squadScores=new Map(),marketScores=new Map();
+  for(let i=0;i<L.length;i++){
+   const r=L[i],det=r&&r.id?coreScoresObj.byId.get(String(r.id)):null;
+   if(!det)continue;
+   map.set(r,det.idxGeral);posMap.set(r,det.idxPos);gerMap.set(r,det.idxGeral);ovrMap.set(r,det.ovr);details.set(r,det);
+   if(det.isMarket)marketScores.set(r,det);else squadScores.set(r,det);
+  }
+  return{...coreScoresObj,map,posMap,gerMap,ovrMap,details,squadScores,marketScores};
+ },[coreScoresObj,d.imp]);
 
  const cur=d.cur,mult=d.salMult||12,fm=x=>cur+' '+Math.round(x).toLocaleString('pt-BR');
  const simSells=d.sell.filter(r=>r.n.trim()&&r.sim!==false);
@@ -2943,7 +3059,7 @@ function App(){
  const newPlan=(src)=>{const n=src?structuredClone(src):initial();n.id=uid();if(src)n.club+=' (cópia)';else{n.club='Novo clube';n.myClub='';n.impMode='auto';n.homeNat=d.homeNat||'BRA';n.season=String(new Date().getFullYear());n.form=d.form.map(r=>row(r.pos));n.sell=n.sell.map(()=>({n:'',id:'',s:'',v:'',sim:true,reason:''}));n.loan=n.loan.map(()=>({n:'',id:'',s:'',u:'',m:'12',sim:true,pctSal:100}));n.buy=n.buy.map(()=>({n:'',id:'',s:'',c:''}))}
   setPlans(p=>[...p,n]);setCid(n.id)};
  const exp=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download=`${d.club}-${d.season}.json`;a.click()};
- const imp=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const n=JSON.parse(t),k=x=>String(x.club||'').trim().toLowerCase()+'|'+String(x.season||'').trim(),ex=plans.find(x=>k(x)===k(n));n.id=ex?ex.id:uid();setPlans(p=>ex?p.map(x=>x.id===ex.id?n:x):[...p,n]);setCid(n.id)}catch(x){alert('Arquivo inválido')}});e.target.value=''};
+ const imp=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const n=JSON.parse(t),k=x=>String(x.club||'').trim().toLowerCase()+'|'+String(x.season||'').trim(),ex=plans.find(x=>k(x)===k(n));n.id=ex?ex.id:uid();n._impRev=(n._impRev||0)+1;setPlans(p=>ex?p.map(x=>x.id===ex.id?n:x):[...p,n]);setCid(n.id)}catch(x){alert('Arquivo inválido')}});e.target.value=''};
  const col=(k,l)=>html`<label>${l}<input type="color" value=${C[k]} onChange=${e=>u(x=>{x.colors[k]=e.target.value})}/></label>`;
 
  return html`<div>
@@ -2987,10 +3103,10 @@ function App(){
     </div>
    </label>
    <label>Corte Mín. Minutos (Z-Score)
-    <input type="number" min="0" step="45" style=${{width:76,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4}} value=${d.minMins??270} onChange=${e=>u(x=>{x.minMins=num(e.target.value)})}/>
+    <input type="number" min="0" step="45" style=${{width:76,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4}} value=${d.minMins??390} onChange=${e=>u(x=>{x.minMins=num(e.target.value)})}/>
    </label>
    <label title="Minutos de referência para a suavização bayesiana C_min = Min / (Min + M_ref)">Referência Bayesiana (M_ref)
-    <input type="number" min="45" step="45" style=${{width:76,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4}} value=${d.mRef??450} onChange=${e=>u(x=>{x.mRef=Math.max(45,num(e.target.value))})}/>
+    <input type="number" min="60" step="45" style=${{width:76,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4}} value=${d.mRef??390} onChange=${e=>u(x=>{x.mRef=Math.max(60,num(e.target.value))})}/>
    </label>
    <label title="Códigos de nacionalidade doméstica de 3 letras separados por vírgula (ex: BRA ou POR,ESP). Vazio = confia apenas em Est/Fgn.">Nac. Doméstica
     <input style=${{width:84,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4,textTransform:'uppercase'}} placeholder="BRA" value=${d.homeNat??'BRA'} onChange=${e=>u(x=>{x.homeNat=e.target.value.toUpperCase()})}/>

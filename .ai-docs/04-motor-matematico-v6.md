@@ -1,8 +1,8 @@
-# 04 — Motor Matemático (Baseline `v5` → Proposta `v6`)
+# 04 — Motor Matemático (`v5` Histórico → `v6` ATIVO NA RODADA 4)
 
 ---
 
-## A) Baseline Vigente na `v5` (EM EXECUÇÃO AGORA)
+## A) Baseline Histórico `v5` (SUBSTITUÍDO NAS RODADAS 3–4 — mantido apenas como referência)
 
 ### 1. `SECTOR_SPEC` (Pilares e Pesos Intra-Setor para `Idx Pos`)
 Extraído literalmente de `index.html`:
@@ -103,7 +103,7 @@ Amostra de referência: **`N = 337`**, corte **`≥ 392'`**, mediana **`1.126'`*
 
 ---
 
-## C) Status da Proposta `v6` (Rodada 3 Implementada vs. Rodada 4 Pendente)
+## C) Status do Motor `v6` (Rodadas 2, 3 e 4 — ATIVO EM `/index.html`)
 
 ### Status de Parser & Colunas Preparadas na Rodada 2 (`P1`)
 - `'rem %'` (e aliases de pontaria) isolado exclusivamente em `rempct` (removido de `remon`).
@@ -111,7 +111,7 @@ Amostra de referência: **`N = 337`**, corte **`≥ 392'`**, mediana **`1.126'`*
 - `gms` sem fallback `|| 1`: `csPct100` e `Dados.gk_cs` retornam `null` quando `gms <= 0`.
 - Novas chaves mapeadas e retidas pela whitelist: `possCon` / `possCon90`, `possPerd` / `possPerd90`, `blq` / `blq90`, `sprints` / `sprints90`, além de `psc90` e demais `/90` paralelas.
 
-### IMPLEMENTADOS NA RODADA 3 (`P2 parte 1` + `P4`)
+### ATIVOS DESDE A RODADA 3 (`P2 parte 1` + `P4`)
 1. **`SERIE_A_META` & `SERIE_A_REF`:** médias empíricas fixas no código (`N = 337`, corte `≥ 392'`, mediana `1.126'`, escala `0–100`); métricas ausentes em `overall serie a.html` (`remPct`, `xa90`, `crzPct`, `prog90`, `dfPct`, `xgp90`, `csPct`) ficam explicitamente `null`.
 2. **`LEGACY_V5_ANCHORS` (`source: 'v5-anchor'`):** isoladas exclusivamente para métricas ausentes quando exportadas por HTMLs futuros.
 3. **`SERIE_A_EST_SD` (`source: 'estimated-fallback'`) & `MIN_SD`:** dispersões heurísticas por setor usadas apenas quando não há pool multi-clube `N_setor >= 15` — nunca rotuladas como empíricas.
@@ -137,17 +137,51 @@ Amostra de referência: **`N = 337`**, corte **`≥ 392'`**, mediana **`1.126'`*
    - **`DEF`**: `0.45 * def90 + 0.30 * tkPct + 0.25 * airPct`.
    - **`INT`**: `0.45 * prc90 + 0.55 * med` (flag `'int-med-only'` sem `prc90`).
 9. **Fallback dinâmico `GOL` (`!hasGkAdv`):** `SECTOR_SPEC_GK_FALLBACK` (`0.50 * med + 0.30 * passPct + 0.20 * possRetPct`), `gkFallback: true`, `gkNote` explícito; eixos `REF`/`XGP`/`SEG` ficam `null` sem quebrar `RadarHexSVG`, `DualRadarHexSVG` ou `OVR`. Quando `hasGkAdv === true`, mantém `SECTOR_SPEC.g` da `v5` (`xgp90 0.40`, `dfPct 0.30`, `csPct 0.20`, `med 0.10`) com renormalização.
-10. **`metaV6` exposto por `calcScores`:** `{ datasetFlags, leagueDist, sectorCounts, sigmaSourceSummary, gkFallbackCount, avgCoverage }`.
 
-### PENDENTES DA RODADA 4 (`P2 parte 2` + `P3` — NÃO ALTERADOS NA R3)
-- `Idx_Liga` separado e regra `N_setor_time < 2` → `100% Idx_Liga`.
-- Piso mínimo de `σ` intra-elenco quando `N = 2` (evitar `100 vs. 0` no `TOPSIS`).
-- Nova fórmula de `Idx_Geral`: `0.45 * IdxLiga + 0.25 * IdxPos + 0.20 * Score_Nota + 0.10 * Score_Min`.
-- Recalibração de `Score_Nota` (`6.95 → 50` vs. `6.80 → 55`) e `Score_Min` de início de temporada (`maxMin < 900'`).
-- `M_ref` default: manter `450` até R4 → **`390`**.
-- Novos cortes `getMgmtTier`: manter `75 / 58 / 42` até R4 → **`75 / 58 / 48`**.
-- Recalibração da compressão `OVR` acima de `85` (hoje `85 + (rawOvr - 85) * 0.72` impede atingir `96`) e sincronização de arredondamento radar/carta.
-- Isolamento de `useMemo` de `calcScores` e alinhamento final dos rótulos da tabela de benchmark.
+### ATIVOS NA RODADA 4 (`P2 parte 2` + `P3`)
+1. **Defaults unificados + migração `schemaVer = 6`:** `minMins = 390`, `mRef = 390`, `_impRev = 0`. Em `norm(d)`, quando `!d.schemaVer || d.schemaVer < 6`, migra apenas `mRef === 450 → 390` e `minMins === 270 → 390`, preservando valores customizados (ex.: `600`).
+2. **Isolamento de 3 pools em `calcScores`:** `squadPool` (`isMarket: false`), `marketPool` (`isMarket: true`, **nunca** contamina `mu_club` / `sd_eff_club`) e `leaguePool` (`SERIE_A_REF` + `leagueDist`). Retorno inclui `byId`, `squadScores`, `marketScores` e `metaV6` expandido.
+3. **Piso anti-explosão para `N = 2`:** `std` amostral (`n - 1`) com `sd_eff = Math.max(sd_club, 0.50 * sd_liga)`.
+4. **Âncoras ideais fixas no espaço Z (`±2.0 * w_norm`):** `topsis` e `euclidean` usam `vPlus = 2.0 * wn` e `vMinus = -2.0 * wn` (sem colapsar para `100 vs. 0` quando `N = 2`).
+5. **Camada 1 — `Idx_Liga` & `Idx_Pos` (sem blend 50/50):**
+   ```js
+   cMin = mins > 0 ? mins / (mins + M_REF) : 0
+   idxLiga = idxLigaRaw !== null ? Math.round(clamp(48 + cMin * (idxLigaRaw - 48), 0, 100)) : null
+   idxTime = (!isMarket && hasClubRef && idxTimeRaw !== null) ? clamp(48 + cMin * (idxTimeRaw - 48), 0, 100) : null
+   ```
+   - `isMarket` → `idxPos = idxLiga` (`idxPosSource: 'market-league'`).
+   - `squadPool` com `subClubRef >= 2` → `idxPos = Math.round(idxTime)` (`'club'`).
+   - `squadPool` com `subClubRef < 2` → `idxPos = idxLiga` (`'league-fallback-n1'`).
+   - `0` pilares válidos → `null` (`'no-data'`).
+6. **Camada 2 — `Score_Nota`, `Score_Min` adaptativo & `Idx_Geral`:**
+   ```js
+   muNota = SERIE_A_REF[sec]?.med ?? 6.95
+   scoreNotaRaw = hasMed ? clamp(50 + ((med - muNota) / 0.65) * 45, 0, 100) : null
+   isEarlySeason = rawMaxMinSquad > 0 ? rawMaxMinSquad < 900 : rawMaxMinLeague < 900
+   minBench = rawMaxMin >= 900 ? rawMaxMin : Math.max(rawMaxMin, 270)
+   scoreMinRaw = minBench > 0 ? clamp((mins / minBench) * 100, 0, 100) : 0
+   // combineWeightedWithRenorm (null se idxLiga, idxPos e scoreNotaRaw forem todos null)
+   Idx_Geral = 0.45 * Idx_Liga + 0.25 * Idx_Pos + 0.20 * Score_Nota + 0.10 * Score_Min
+   ```
+7. **Cortes `getMgmtTier(ger)` unificados (`75 / 58 / 48`):**
+   - `ger === null` → `Sem Dados`
+   - `ger >= 75` → `Pilar` (`bdg bdg-pilar`)
+   - `ger >= 58` → `Titular / Competitivo` (`bdg bdg-tit`)
+   - `ger >= 48` → `Observação` (`bdg bdg-obs`)
+   - `ger < 48` → `Substituir` (`bdg bdg-neg`)
+   - Thresholds `<42`/`<45` antigos em `OverviewBento`, `MovementSection.detectSellTag` e `Imp` (`posCls`) alinhados para `<48`.
+8. **Camada 3 — `OVR FIFA` recalibrado & sincronizado 1:1:**
+   ```js
+   OVR_ANCHOR = 73
+   cOvr = clamp((mins + 0.25 * M_REF) / (mins + 0.55 * M_REF), 0.45, 1.0)
+   dampFloat(raw) = clamp(73 + cOvr * (raw - 73), 45, 99)
+   // floats não-arredondados entram diretamente em combineWeightedWithRenorm(OVR_WEIGHTS[sec])
+   compOvr(x) = x > 86 ? 86 + (x - 86) * 0.85 : x
+   ovr = Math.round(clamp(compOvr(ovrRaw), 45, 99))
+   ```
+   - Fallback `GOL` (`!hasGkAdv`) renormaliza apenas sobre eixos não-`null` em float (`gkFallback: true`).
+   - Código morto `extScale` removido.
+9. **Performance (`_impRev`):** `useMemo` de `calcScores` em `App` depende de `[d._impRev, d.imp?.length, d.minMins, d.idxMethod, d.mRef, d.myClub, d.impMode, d.club, d.homeNat]`, eliminando recálculos em digitação fora de `d.imp`.
 
 ---
 
@@ -160,8 +194,8 @@ Amostra de referência: **`N = 337`**, corte **`≥ 392'`**, mediana **`1.126'`*
 | Guilherme Arana | LAT | 1.680' | 7,62 | 137k € | 78 | 82 | 80 | Pilar |
 | Guga | LAT | 1.499' | 7,56 | 62k € | 74 | 79 | 78 | Pilar / Custo-Benefício |
 | Martinelli | VOL | 1.750' | 7,22 | 67,5k € | 73 | 78 | 78 | Pilar |
-| Tomás Conechny | PON | 1.315' | 7,36 | 53k € | 69 | 75 | 77 | *Pendente alinhar rótulo ("Titular Competitivo" vs. corte `>=75` Pilar)* |
-| S. Ramos Mingo | ZAG | 1.775' | 6,97 | 54,5k € | 72 | 72 | 76 | *Pendente alinhar rótulo ("Pilar Defensivo" vs. corte `58–74`)* |
+| Tomás Conechny | PON | 1.315' | 7,36 | 53k € | 69 | 75 | 77 | **Pilar** (alinhado ao corte `>= 75`) |
+| S. Ramos Mingo | ZAG | 1.775' | 6,97 | 54,5k € | 72 | 72 | 76 | **Titular / Competitivo** (alinhado ao corte `58–74`) |
 | Hércules | VOL | 1.350' | 7,12 | 59k € | 58 | 68 | 75 | Rotação de Luxo |
 | Mateo Coronel | ATA | 419' | 7,39 | 65,5k € | 56 | 64 | 76 | Observação Positiva |
 | Santiago Núñez | ZAG | 1.363' | 7,01 | 141k € | 55 | 62 | 74 | Alerta Salarial |

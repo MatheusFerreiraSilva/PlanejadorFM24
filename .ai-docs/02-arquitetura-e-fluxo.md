@@ -22,16 +22,18 @@
 └── .ai-docs/                                                   # Fonte Única da Verdade (governança v5 → v6+)
     ├── 01-filosofia-e-regras.md
     ├── 02-arquitetura-e-fluxo.md
-    ├── 03-design-system-congelado.md
+    ├── 03-design-system-congelado.md                           # CONGELADO (não editar até R6)
     ├── 04-motor-matematico-v6.md
-    └── 05-roadmap-e-changelog.md
+    ├── 05-roadmap-e-changelog.md
+    ├── 06-protocolo-design-v2.md                               # ESPECIFICAÇÃO CONGELADA (R6–R7: Obsidian Club OS)
+    └── 07-protocolo-graficos-v7.md                             # ESPECIFICAÇÃO CONGELADA (R8–R9: Telemetry Studio)
 ```
 
 ### Resultado do Passo 0 (Auditoria Pós-Rodada 0/1)
 - **Ponto de entrada real:** `/index.html` (single-file HTML clássico carregando React `18.3.1`, ReactDOM `18.3.1` e `htm` `3.1.1` via jsDelivr, sem `<script type="module">` e sem bundler).
 - **Duplicata em `public/assets/aistudio/`:** `Planejador_de_Elenco_FM24_v5__1__ff0fe906.html` (176.063 bytes) possui SHA-256 idêntico ao `v5` original (`ff0fe9069fd09712d6ac25f925c269fc32dfee4306e97b8870e5f1a95d4870b5`). Mantido intocado como **backup congelado somente-leitura** do anexo da plataforma; **apenas `/index.html`** é editado e executado.
 - **Scaffold residual (`src/`, `package.json`, `vite.config.ts`, `.env.example`):**
-  - `src/index.css` (23 bytes) contém `@import "tailwindcss";`, `src/App.tsx` (116 bytes) retorna `<div></div>` e `src/main.tsx` (159 bytes) monta `App`. **Nenhum deles é importado por `/index.html`**, portanto **Tailwind/PostCSS estão 100% inativos em runtime**.
+  - `src/index.css` (**23 bytes**, literal: `"@import \"tailwindcss\";\n"`), `src/App.tsx` (116 bytes) retorna `<div></div>` e `src/main.tsx` (159 bytes) monta `App`. **Nenhum deles é importado por `/index.html`**, portanto **Tailwind/PostCSS estão 100% inativos em runtime**.
   - `package.json` e `vite.config.ts` são o boilerplate padrão do workspace AI Studio (mantidos para que `npm run dev`, `npm run build` e `npm run lint` continuem operando).
   - `.env.example` é apenas boilerplate de variáveis (`GEMINI_API_KEY`, `APP_URL`), sem uso pelo aplicativo offline.
 
@@ -89,8 +91,8 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
 | `posCat(p)` | 358–371 | Classificação em 7 setores (`g`, `zag`, `lat`, `vol`, `mei`, `pon`, `ata`) e lado (`s`) |
 | `SECTOR_SPEC` | 374–423 | Pilares e pesos intra-setoriais para `Idx Pos` |
 | `HEX_AXES_OUT`, `HEX_AXES_GK`, `OVR_WEIGHTS` | 426–450 | Eixos hexagonais e pesos do `OVR FIFA` |
-| `extScale`, `getMgmtTier`, `getOvrClass` | 453–471 | Escala externa, selos de gestão e classes visuais de carta FIFA |
-| `calcScores(imp, minThr, method, mRef)` | 474–706 | Motor de 3 camadas (`map`, `posMap`, `gerMap`, `ovrMap`, `details`, `thr`, `mRef`) |
+| `OVR_ANCHOR`, `getMgmtTier`, `getOvrClass` | 825–845 | Âncora `OVR` (`73`), selos unificados `75/58/48` (+ `null → Sem Dados`) e classes visuais `null`-safe *(código morto `extScale` removido na R4)* |
+| `calcScores(imp, minThr, method, mRef, myClub, impMode, clubTitle)` | 847–1382 | Motor `v6` em 3 camadas isoladas (`map`, `posMap`, `gerMap`, `ovrMap`, `details`, `byId`, `squadScores`, `marketScores`, `thr`, `mRef`, `metaV6`) |
 | `RadarHexSVG`, `DualRadarHexSVG` | 709–777 | Radars hexagonais nativos SVG (individual e comparativo duplo) |
 
 ### Componentes de UI (Abas 1 e 2)
@@ -124,8 +126,10 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
   rate: 6,              // câmbio R$
   limit: 9,             // limite estrangeiros (99 = ilimitado)
   limSet: 1,
-  minMins: 270,         // corte mínimo de minutos para Z-score
-  mRef: 450,            // referência bayesiana M_ref
+  schemaVer: 6,         // migração única em norm(d) para saves v5 (<6)
+  _impRev: 0,           // revisão de d.imp para isolar useMemo de calcScores
+  minMins: 390,         // corte mínimo de minutos (unificado na R4)
+  mRef: 390,            // referência bayesiana M_ref (unificada na R4)
   idxMethod: 'weighted',// 'weighted' | 'topsis' | 'euclidean'
   pct: 35,              // % retenção diretoria em vendas
   vT: 0,                // orçamento de transferências atual
@@ -145,8 +149,9 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
   buy: [/* 4 linhas {n,s,c} */]
 }
 ```
-### Defaults Garantidos por `norm(d)` (atualizado na Rodada 2)
-- `salMult = 12` (quando falsy), `limit = 9`, `minMins = 270`, `mRef = 450`, `idxMethod = 'weighted'`.
+### Defaults Garantidos por `norm(d)` (atualizado na Rodada 4)
+- `salMult = 12` (quando falsy), `limit = 9`, `minMins = 390`, `mRef = 390`, `idxMethod = 'weighted'`, **`schemaVer = 6`**, **`_impRev = 0`**.
+- **Migração única retrocompatível (`!d.schemaVer || d.schemaVer < 6`):** atualiza apenas os antigos defaults `mRef === 450 → 390` e `minMins === 270 → 390`, preservando valores customizados pelo usuário (ex.: `600`).
 - **`myClub = ''`**, **`impMode = 'auto'`** (`'auto' | 'league' | 'squad'`), **`homeNat = 'BRA'`** (códigos 3 letras separados por vírgula; vazio confia apenas em `Est`/`Fgn`).
 - `bm3 = 1`, `ballMode = 'crest' | 'det'`, `tips = []`, `draw = []`, `tac = TAC(d)`, `tacv = 3`, `tacs = [{name:'Tática 1', tac, draw}]`, `tacI = 0`.
 - `titles.campo`, `titles.bolas`, `titles.desenho`, `titles.taticas`, `titles.imp`, `titles.notas`, `titles.dicas`.
@@ -168,9 +173,16 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
 - **Diagnóstico exposto por `calcScores`:** `metaV6 = { datasetFlags, leagueDist, sectorCounts, sigmaSourceSummary, gkFallbackCount, avgCoverage }`.
 - **Segurança visual contra `null`:** `RadarHexSVG`, `DualRadarHexSVG`, `PlayerModal` e `MethodologyDrawer` tratam eixos/valores `null` sem `NaN` (desenhando no anel central `25` com rótulo `'—'`).
 
+### Atualizações da Rodada 4 (`P2 parte 2` + `P3`)
+- **Remoção de código morto:** `extScale` removido (`0` chamadores).
+- **Retorno estendido de `calcScores`:** `{ map, posMap, gerMap, ovrMap, details, byId, squadScores, marketScores, thr, mRef, metaV6 }`, onde `byId` é indexado por `String(r.id)` e os demais `Map`s por referência `r`.
+- **`metaV6` expandido:** `{ datasetFlags, leagueDist, sectorCounts, sectorCountsClub, sectorCountsLeague, sigmaSourceSummary, gkFallbackCount, avgCoverage, isEarlySeason, minBenchSquad, minBenchLeague, mRef, minMins, idxMethod, ovrAnchor }`.
+- **Isolamento de `useMemo` em `App`:** `coreScoresObj` (`calcScores` pesado) depende de `[d._impRev, d.imp?.length, d.minMins, d.idxMethod, d.mRef, d.myClub, d.impMode, d.club, d.homeNat]` (não mais da referência bruta `d.imp`). Quando `u()` executa `structuredClone(p)` e recria as referências dos objetos em `d.imp`, um `useMemo` leve O(N) (`scoresObj`) rebinda `map`/`posMap`/`gerMap`/`ovrMap`/`details`/`squadScores`/`marketScores` via `coreScoresObj.byId.get(String(r.id))` sem recalcular a estatística. `_impRev` é incrementado em importação HTML, `+ linha`, `Limpar`, exclusão de linha (`×`) e importação JSON.
+- **Cortes unificados:** `getMgmtTier(ger)` usa `75 / 58 / 48` (e `null → Sem Dados`); thresholds hardcoded antigos `<42`/`<45` em `OverviewBento`, `MovementSection.detectSellTag` e `Imp` (`posCls`) foram alinhados para `<48`.
+
 ## Contrato de Pools (`v5 → v6`)
-1. **`squadPool`** *(isolamento ativo desde a Rodada 2)* — atletas do clube do usuário (`d.myClub`), usado em KPIs financeiros, pirâmide etária, estrangeiros, alertas, `buildXI`/`Mini`, `Auto-XI` e `calcScores`.
-2. **`marketPool`** *(pool pronto desde a Rodada 2; wiring completo de UI na Rodada 5)* — atletas de outros clubes quando `isMultiClubLeague` é `true` (ou emprestados em modo clube único).
-3. **`leaguePool`** *(ativo desde a Rodada 3)* — constantes empíricas fixas `SERIE_A_REF` (`μ`) + `computeLeagueDistribution` (`σ`/percentis reais quando multi-clube `N_setor >= 15`, ou `SERIE_A_EST_SD` rotulado `'estimated-fallback'`).
-4. **Propagação de `r.id`** *(concluída na Rodada 2)* — `sell`, `loan`, `buy`, `form`, `fut`, `findIdx`, `findPlayer`, `datalist#imp-names`, `OverviewBento`, `MovementSection`, `PlayerModal`, `Face`, `Mini` e `Campo` propagam e respeitam `r.id` (sem `.replace(/\D/g, '')` sobre `syn-...` nem colisão `r-123` × `123`).
+1. **`squadPool`** *(isolamento ativo desde R2 + reforçado na R4)* — atletas do clube do usuário (`d.myClub`), usado em KPIs financeiros, pirâmide etária, estrangeiros, alertas, `buildXI`/`Mini`, `Auto-XI`, estatísticas intra-clube `clubStats` e `squadScores`.
+2. **`marketPool`** *(pool pronto desde R2 + pontuado isoladamente desde R4; wiring completo de UI na R5)* — atletas de outros clubes avaliados em `marketScores` / `byId` usando `idxPosSource: 'market-league'` (**nunca** contaminam `mu_club` / `sd_eff_club`).
+3. **`leaguePool`** *(ativo desde R3)* — constantes empíricas fixas `SERIE_A_REF` (`μ`) + `computeLeagueDistribution` (`σ`/percentis reais quando multi-clube `N_setor >= 15`, ou `SERIE_A_EST_SD` rotulado `'estimated-fallback'`).
+4. **Propagação de `r.id`** *(concluída na R2)* — `sell`, `loan`, `buy`, `form`, `fut`, `findIdx`, `findPlayer`, `datalist#imp-names`, `OverviewBento`, `MovementSection`, `PlayerModal`, `Face`, `Mini` e `Campo` propagam e respeitam `r.id` (sem `.replace(/\D/g, '')` sobre `syn-...` nem colisão `r-123` × `123`).
 
