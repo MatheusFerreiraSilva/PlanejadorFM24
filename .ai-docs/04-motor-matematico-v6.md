@@ -105,6 +105,15 @@ Amostra de referência: **`N = 337`**, corte **`≥ 392'`**, mediana **`1.126'`*
 
 ## C) Proposta Alvo `v6` (AINDA NÃO IMPLEMENTADA) & Pendências Matemáticas Abertas
 
+### Status de Parser & Colunas Preparadas na Rodada 2 (Fórmulas `v6` AINDA NÃO ATIVAS)
+- **Já corrigido/retido no parser (`HAL` / `DRES` / whitelist `r.x`) para a Rodada 3:**
+  - `'rem %'` (e aliases de pontaria) isolado exclusivamente em `rempct` (removido de `remon`).
+  - `xgp90` (estritamente `/90`) separado de `xgp` (acumulado); `getMetricPer90` aplicado em `calcScores.extract` e `Dados.gk_xgp` (sem dupla divisão por `mins/90`).
+  - `gms` sem fallback `|| 1`: `csPct100` e `Dados.gk_cs` (`p90`) retornam `null` quando `gms <= 0`.
+  - Novas chaves mapeadas e retidas pela whitelist: `possCon` / `possCon90`, `possPerd` / `possPerd90`, `blq` / `blq90`, `sprints` / `sprints90`.
+  - Chaves `/90` paralelas retidas pela whitelist: `psc90`, `gls90raw`, `npg90raw`, `xg90raw`, `ast90raw`, `xa90raw`, `fnt90raw`, `tk90raw`, `crt90raw`, `prc90raw`, `pch90raw`, `ocg90raw`.
+- **Ainda inalterado (entra nas Rodadas 3 e 4):** `SECTOR_SPEC`, `OVR_WEIGHTS`, `extScale`, `getMgmtTier` (`75/58/42`), `M_ref` (`450`), `minMins` (`270`), `posCat()`, `SERIE_A_REF`, `con90`, `Idx Liga` e `Idx Geral (45/25/20/10)`.
+
 ### Mudanças Planejadas para a `v6`
 - `M_ref` default: **`390`**.
 - `con90` (posse conquistada/90) substituindo `prog90` quando `!hasProg`.

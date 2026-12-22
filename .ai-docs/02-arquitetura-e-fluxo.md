@@ -18,7 +18,7 @@
 │   ├── index.css
 │   └── main.tsx
 ├── public/assets/aistudio/
-│   └── Planejador_de_Elenco_FM24_v5__1__ff0fe906.html          # Anexo original preservado
+│   └── Planejador_de_Elenco_FM24_v5__1__ff0fe906.html          # Backup congelado SOMENTE-LEITURA do anexo v5 (SHA-256 idêntico; nunca editar)
 └── .ai-docs/                                                   # Fonte Única da Verdade (governança v5 → v6+)
     ├── 01-filosofia-e-regras.md
     ├── 02-arquitetura-e-fluxo.md
@@ -26,6 +26,14 @@
     ├── 04-motor-matematico-v6.md
     └── 05-roadmap-e-changelog.md
 ```
+
+### Resultado do Passo 0 (Auditoria Pós-Rodada 0/1)
+- **Ponto de entrada real:** `/index.html` (single-file HTML clássico carregando React `18.3.1`, ReactDOM `18.3.1` e `htm` `3.1.1` via jsDelivr, sem `<script type="module">` e sem bundler).
+- **Duplicata em `public/assets/aistudio/`:** `Planejador_de_Elenco_FM24_v5__1__ff0fe906.html` (176.063 bytes) possui SHA-256 idêntico ao `v5` original (`ff0fe9069fd09712d6ac25f925c269fc32dfee4306e97b8870e5f1a95d4870b5`). Mantido intocado como **backup congelado somente-leitura** do anexo da plataforma; **apenas `/index.html`** é editado e executado.
+- **Scaffold residual (`src/`, `package.json`, `vite.config.ts`, `.env.example`):**
+  - `src/index.css` (23 bytes) contém `@import "tailwindcss";`, `src/App.tsx` (116 bytes) retorna `<div></div>` e `src/main.tsx` (159 bytes) monta `App`. **Nenhum deles é importado por `/index.html`**, portanto **Tailwind/PostCSS estão 100% inativos em runtime**.
+  - `package.json` e `vite.config.ts` são o boilerplate padrão do workspace AI Studio (mantidos para que `npm run dev`, `npm run build` e `npm run lint` continuem operando).
+  - `.env.example` é apenas boilerplate de variáveis (`GEMINI_API_KEY`, `APP_URL`), sem uso pelo aplicativo offline.
 
 ## Mapa das 2 Abas
 Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
@@ -137,16 +145,23 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
   buy: [/* 4 linhas {n,s,c} */]
 }
 ```
-### Defaults Garantidos por `norm(d)`
+### Defaults Garantidos por `norm(d)` (atualizado na Rodada 2)
 - `salMult = 12` (quando falsy), `limit = 9`, `minMins = 270`, `mRef = 450`, `idxMethod = 'weighted'`.
+- **`myClub = ''`**, **`impMode = 'auto'`** (`'auto' | 'league' | 'squad'`), **`homeNat = 'BRA'`** (códigos 3 letras separados por vírgula; vazio confia apenas em `Est`/`Fgn`).
 - `bm3 = 1`, `ballMode = 'crest' | 'det'`, `tips = []`, `draw = []`, `tac = TAC(d)`, `tacv = 3`, `tacs = [{name:'Tática 1', tac, draw}]`, `tacI = 0`.
 - `titles.campo`, `titles.bolas`, `titles.desenho`, `titles.taticas`, `titles.imp`, `titles.notas`, `titles.dicas`.
-- `sell` normalizado com `{sim:true, reason:'', ...r}`; `loan` normalizado com `{sim:true, pctSal:100, ...r}`.
-- Campos opcionais criados em tempo de uso: `imp` (lista de atletas importados), `impSort`, `impFlt`, `salBase`, `nh`, `avgL`, `pitch`, `pcol`, `pstyle`, `miniPitch`, `titles.escudo`.
+- `sell` normalizado com `{sim:true, reason:'', id:'', ...r}`; `loan` normalizado com `{sim:true, pctSal:100, id:'', ...r}`; `buy` normalizado com `{id:'', ...r}`.
+- Cada registro de `d.imp[i]` inclui `syn` (`true` quando ID sintético `syn-...`), `ng` (`true` quando `r-...`) e `isForTag` (`true` quando `Inf`/`Estado` contém `Est`/`Fgn`).
+- Campos opcionais criados em tempo de uso: `imp`, `impSort`, `impFlt`, `salBase`, `nh`, `avgL`, `pitch`, `pcol`, `pstyle`, `miniPitch`, `titles.escudo`.
 
-## Contrato Planejado para a `v6` (NÃO implementado na `v5`)
-Na `v6`, a lista importada e as referências serão explicitamente separadas em 3 pools:
-1. **`squadPool`** — atletas do clube do usuário (`d.myClub`), usado em KPIs financeiros, pirâmide etária, estrangeiros, alertas, `buildXI`/`Mini`, `Auto-XI` e rankings internos do clube.
-2. **`marketPool`** — atletas de outros clubes quando o HTML importado contiver múltiplos clubes (ex.: liga inteira), habilitando scouting externo, comparação cruzada no `CompareModal` e envio direto do `PlayerModal` para `Compras Planejadas`.
-3. **`leaguePool`** — constantes empíricas fixas `SERIE_A_REF` (Seção B de `04-motor-matematico-v6.md`), garantindo a mesma régua externa independentemente de o HTML conter 1 clube ou 20 clubes.
-4. **Propagação de `r.id`** — tabelas de `sell`, `loan`, `buy`, `form`, `fut`, `findIdx` e `PlayerModal` devem propagar e priorizar `r.id` (inclusive `syn-...`) para eliminar colisões de homônimos.
+### Helpers Adicionados na Rodada 2 (`P1`)
+- **Identidade sintética:** `fnv1a(str)`, `isSynId(id)`, `isNgId(id)`, `isRealFmId(id)`, `makeSynId(name, club, age)` (com sufixo de desempate `-2`, `-3` na importação), `buildNameCounts`, `buildImpOptionLabel`, `parsePickedName`, `samePlayerRef`.
+- **Detecção multi-clube & pools:** `getClubCounts(imp)`, `isMultiClubLeague(imp, impMode)` (`distinct >= 4 && maxShare < 0.50` em `'auto'`), `resolveMyClub(imp, myClub, clubTitle, impMode)`, `getSquadPool(...)`, `getMarketPool(...)`, `activeImp(...)` (wrapper de `getSquadPool`).
+- **Parser & regras dinâmicas:** `computeIsFor(r, homeNat)`, `getBaseYear(d)` (`expYear(d.season) || ano atual`), `isAllowedStatKey(k)` (whitelist `ALL_DRES` em `r.x` sem sobrescrever valores válidos), `getMetricPer90(r, totalRes, per90Res, mins)`.
+- **Persistência resiliente:** `storageWarn` exibe `.toast-banner` visível em caso de `QuotaExceededError`.
+
+## Contrato de Pools (`v5 → v6`)
+1. **`squadPool`** *(isolamento ativo desde a Rodada 2)* — atletas do clube do usuário (`d.myClub`), usado em KPIs financeiros, pirâmide etária, estrangeiros, alertas, `buildXI`/`Mini`, `Auto-XI` e `calcScores`.
+2. **`marketPool`** *(pool pronto desde a Rodada 2; wiring completo de UI na Rodada 5)* — atletas de outros clubes quando `isMultiClubLeague` é `true` (ou emprestados em modo clube único).
+3. **`leaguePool`** *(Rodada 3)* — constantes empíricas fixas `SERIE_A_REF` (Seção B de `04-motor-matematico-v6.md`).
+4. **Propagação de `r.id`** *(concluída na Rodada 2)* — `sell`, `loan`, `buy`, `form`, `fut`, `findIdx`, `findPlayer`, `datalist#imp-names`, `OverviewBento`, `MovementSection`, `PlayerModal`, `Face`, `Mini` e `Campo` propagam e respeitam `r.id` (sem `.replace(/\D/g, '')` sobre `syn-...` nem colisão `r-123` × `123`).
