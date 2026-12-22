@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Planejador de Elenco FM 2024 — v5</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Planejador de Elenco FM 2024 — v6.0</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{
@@ -662,7 +662,7 @@ const DIST_METRICS=['npga90','xgxa90','cre90','psc90','passPct','possRetPct','fn
 const SECTORS_ORDER=['g','zag','lat','vol','mei','pon','ata'];
 
 // Computes real sigma & percentiles when multi-club league pool has N_setor >= 15; otherwise labeled 'estimated-fallback'
-const computeLeagueDistribution=(leaguePool,minMins=270,impMode='auto',isLeagueOverride=null)=>{
+const computeLeagueDistribution=(leaguePool,minMins=390,impMode='auto',isLeagueOverride=null)=>{
  const pool=leaguePool||[];
  const isLeague=typeof isLeagueOverride==='boolean'?isLeagueOverride:isMultiClubLeague(pool.map(o=>o&&o.r?o.r:o),impMode);
  const eligible=pool.filter(o=>o.mins>=minMins);
@@ -1577,10 +1577,10 @@ function Tbl({d,u,k,cols,dlId}){
  ${d[k].map((r,i)=>{
   const impP=(k==='sell'||k==='buy')?findPlayer(d,r.n,r.id):null;
   const valKey=k==='sell'?'v':'c';
-  return html`<tr key=${i}>${cols.map(c=>html`<td class=${c[2]}>${c[3]?html`<div style=${{display:'flex',alignItems:'center'}}><${Money} v=${r[c[0]]} cur=${cur} on=${v=>u(x=>{x[k][i][c[0]]=v})}/>${(k==='sell'||k==='buy')&&c[0]===valKey&&impP&&impP.valMax>0&&html`<div style=${{display:'flex',gap:2,paddingRight:3,flex:'none'}}><button class="vbtn" title="Valor Mínimo Estimado" onClick=${()=>u(x=>{x[k][i][valKey]=impP.valMin})}>Mín</button><button class="vbtn" title="Valor Médio Estimado" onClick=${()=>u(x=>{x[k][i][valKey]=impP.valMid})}>Méd</button><button class="vbtn" title="Valor Máximo Estimado" onClick=${()=>u(x=>{x[k][i][valKey]=impP.valMax})}>Máx</button></div>`}</div>`:html`<input list=${c[0]==='n'&&dlId?dlId:''} value=${r[c[0]]} onChange=${e=>c[0]==='n'?onNameChange(i,e.target.value):u(x=>{x[k][i][c[0]]=e.target.value})}/>`}</td>`)}
+  return html`<tr key=${i}>${cols.map(c=>html`<td class=${c[2]}>${c[3]?html`<div style=${{display:'flex',alignItems:'center'}}><${Money} v=${r[c[0]]} cur=${cur} on=${v=>u(x=>{x[k][i][c[0]]=v})}/>${(k==='sell'||k==='buy')&&c[0]===valKey&&impP&&impP.valMax>0&&html`<div style=${{display:'flex',gap:2,paddingRight:3,flex:'none'}}><button class="vbtn" title="Valor Mínimo Estimado" onClick=${()=>u(x=>{x[k][i][valKey]=impP.valMin})}>Mín</button><button class="vbtn" title="Valor Médio Estimado" onClick=${()=>u(x=>{x[k][i][valKey]=impP.valMid})}>Méd</button><button class="vbtn" title="Valor Máximo Estimado" onClick=${()=>u(x=>{x[k][i][valKey]=impP.valMax})}>Máx</button></div>`}</div>`:html`<div><input list=${c[0]==='n'&&dlId?dlId:''} value=${r[c[0]]} onChange=${e=>c[0]==='n'?onNameChange(i,e.target.value):u(x=>{x[k][i][c[0]]=e.target.value})}/>${k==='buy'&&c[0]==='n'&&(r.clubOrigin||r.pos||r.mktValRef)&&html`<div style=${{fontSize:10,color:'#4b5563',padding:'1px 4px',display:'flex',flexWrap:'wrap',gap:4}}>${r.clubOrigin&&html`<span>${r.clubOrigin}</span>`}${r.pos&&html`<span>· ${r.pos}</span>`}${r.est&&html`<span style=${{color:'#1d4ed8',fontWeight:700}}>EST</span>`}${r.mktValRef&&html`<span>· Ref: ${r.mktValRef}</span>`}</div>`}</div>`}</td>`)}
   <${Acts} i=${i} list=${x=>x[k]} u=${u}/></tr>`;
  })}</tbody></table>
- <button class="add" onClick=${()=>u(x=>{x[k].push(Object.fromEntries(Object.keys(x[k][0]||{n:1,id:1}).map(q=>[q,''])))})}>+ linha</button>`;
+ <button class="add" onClick=${()=>u(x=>{if(k==='buy')x[k].push({n:'',id:'',s:'',c:''});else x[k].push(Object.fromEntries(Object.keys(x[k][0]||{n:1,id:1}).map(q=>[q,''])))})}>+ linha</button>`;
 }
 
 function Escudo({d,u}){
@@ -1594,15 +1594,168 @@ function Escudo({d,u}){
   ${st!=='ok'&&html`<div class="cmsg">${!id&&!d.ccust?'Digite o Club ID (ou clique para colar URL)':st==='err'?'Escudo indisponível. Confira o ID ou clique para colar URL.':'Carregando…'}</div>`}</div></div></div>`;
 }
 
-/* --- MODULE A: OVERVIEW BENTO (FINANCIALS, TOP 3 SALARIES, AGE PYRAMID, FOREIGNERS) --- */
-function OverviewBento({d,u,scoresObj,ageFilter,setAgeFilter,posFilter,setPosFilter,onInspect}){
- const cur=d.cur,mult=d.salMult||12,perTxt=mult===52?'por semana':'por mês';
- const act=useMemo(()=>activeImp(d.imp,d.myClub,d.impMode,d.club),[d.imp,d.myClub,d.impMode,d.club]);
- const scores=scoresObj.map;
- const baseYear=getBaseYear(d);
+/* --- ROUND 5 HELPERS: FORMATAÇÃO MONETÁRIA, LOOKUP POR ID, COMPRAS & BUDGET SUMMARY --- */
+const clampPct=v=>{const n=Number(v);return Number.isFinite(n)?Math.min(100,Math.max(0,n)):0};
+const fmtMoney=(val,cur='€',dec=0)=>{
+ if(val===null||val===undefined||val==='')return'—';
+ let v=Number(val);
+ if(!Number.isFinite(v))return'—';
+ if(Math.abs(v)<0.005)v=0;
+ const sg=v<0?'-':'';
+ const pre=cur?cur+' ':'';
+ return sg+pre+Math.abs(v).toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
+};
+const fmtMoneyCompact=(val,cur='€')=>{
+ if(val===null||val===undefined||val==='')return'—';
+ let v=Number(val);
+ if(!Number.isFinite(v))return'—';
+ if(Math.abs(v)<0.005)v=0;
+ const sg=v<0?'-':'';
+ const pre=cur?cur+' ':'';
+ const n=Math.abs(v);
+ if(n>=1e6)return sg+pre+(n/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'M';
+ if(n>=1e3)return sg+pre+(n/1e3).toLocaleString('pt-BR',{minimumFractionDigits:n>=1e5?0:1,maximumFractionDigits:1})+'k';
+ return sg+pre+Math.round(n).toLocaleString('pt-BR');
+};
+const $$=fmtMoneyCompact;
 
- // Filter active squad if posFilter is active
- const filteredAct=useMemo(()=>{
+const getDet=(scoresObj,r)=>{
+ if(!scoresObj||!r)return null;
+ if(r.id&&scoresObj.byId&&scoresObj.byId.has(String(r.id)))return scoresObj.byId.get(String(r.id));
+ return scoresObj.details?.get(r)||null;
+};
+
+const isInBuy=(buyList,p)=>{
+ if(!p||!Array.isArray(buyList))return false;
+ const pid=String(p.id||'').trim().toLowerCase();
+ return buyList.some(b=>{
+  if(!b||(!String(b.n||'').trim()&&!String(b.id||'').trim()))return false;
+  const bid=String(b.id||'').trim().toLowerCase();
+  if(pid&&bid)return pid===bid;
+  if(pid||bid)return false;
+  return !!nz(p.n)&&nz(b.n)===nz(p.n)&&(!b.clubOrigin||!p.club||nz(b.clubOrigin)===nz(p.club));
+ });
+};
+
+const buildBuyRowFromPlayer=(p,det,d)=>{
+ if(!p)return null;
+ const salNum=parseSal(p.sal);
+ return{
+  n:p.n||'',
+  id:String(p.id||''),
+  s:salNum>0?salNum:'',
+  c:'',
+  pos:p.pos||'',
+  clubOrigin:p.club||'',
+  age:p.age||'',
+  nat:p.nat||'',
+  est:computeIsFor(p,d?.homeNat),
+  mktValRef:p.valStr||'',
+  note:det?`OVR ${det.ovr??'—'} · Liga ${det.idxLiga??'—'} · Ger ${det.idxGeral??'—'}`:''
+ };
+};
+
+const addPlayerToBuy=(p,det,x)=>{
+ if(!p||!x)return false;
+ x.buy=Array.isArray(x.buy)?x.buy:[];
+ if(isInBuy(x.buy,p))return false;
+ const rowObj=buildBuyRowFromPlayer(p,det,x);
+ if(!rowObj)return false;
+ const empty=x.buy.findIndex(r=>!String(r?.n||'').trim()&&!String(r?.id||'').trim());
+ if(empty>=0)x.buy[empty]=rowObj;else x.buy.push(rowObj);
+ return true;
+};
+
+const idxPosSourceLabel=src=>{
+ if(src==='club')return'Clube';
+ if(src==='league-fallback-n1')return'N=1 → Liga';
+ if(src==='market-league')return'Mercado';
+ return'Sem dados';
+};
+
+const computeBudgetSummary=(d,scoresObj)=>{
+ const cur=d.cur||'€',mult=d.salMult||12;
+ const act=getSquadPool(d.imp,d.myClub,d.impMode,d.club);
+ const salBase=d.salBase==='form'?'form':'imp';
+ const salRows=salBase==='form'?[...new Set((d.form||[]).map(r=>findIdx(d,r.s[0].n,r.s[0].id)).filter(i=>i>=0))].map(i=>d.imp[i]):act;
+ const salList=salRows.map(r=>({r,n:r.n,pos:r.pos,v:parseSal(r.sal)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+ const payrollAct=salList.reduce((a,b)=>a+b.v,0);
+ const payrollCap=Math.max(0,num(d.vS));
+ const pctCap=payrollCap>0&&Number.isFinite(payrollAct)?(payrollAct/payrollCap)*100:null;
+
+ const sellArr=d.sell||[],loanArr=d.loan||[],buyArr=d.buy||[];
+ const simSells=sellArr.filter(r=>r&&String(r.n||'').trim()&&r.sim!==false);
+ const simLoansAll=loanArr.filter(r=>r&&String(r.n||'').trim()&&r.sim!==false);
+ const conflictLoanIdx=new Set();
+ const conflictKeys=new Set();
+ const simLoans=[];
+ loanArr.forEach((r,idx)=>{
+  if(!r||!String(r.n||'').trim()||r.sim===false)return;
+  if(simSells.some(s=>samePlayerRef(s,r))){
+   conflictLoanIdx.add(idx);
+   const k=String(r.id||'').trim().toLowerCase()||nz(r.n);
+   if(k)conflictKeys.add(k);
+  }else{
+   simLoans.push(r);
+  }
+ });
+
+ const sellSalSave=simSells.reduce((a,r)=>a+Math.max(0,num(r.s)),0);
+ const loanSalSave=simLoans.reduce((a,r)=>a+Math.max(0,num(r.s))*(clampPct(r.pctSal??100)/100),0);
+ const totEcoPeriod=sellSalSave+loanSalSave;
+ const totEcoAnnual=totEcoPeriod*mult;
+
+ const pctRet=clampPct(d.pct??0);
+ const sellFeeRaw=simSells.reduce((a,r)=>a+Math.max(0,num(r.v)),0);
+ const verbaVendasRetida=sellFeeRaw*(pctRet/100);
+ const loanFeeTotal=simLoans.reduce((a,r)=>a+Math.max(0,num(r.u)),0);
+
+ const activeBuys=buyArr.filter(r=>r&&(String(r.n||'').trim()||num(r.c)>0||num(r.s)>0));
+ const buySalCost=activeBuys.reduce((a,r)=>a+Math.max(0,num(r.s)),0);
+ const buyFeeTotal=activeBuys.reduce((a,r)=>a+Math.max(0,num(r.c)),0);
+
+ const verbaTransfAtual=num(d.vT);
+ const folhaProjetada=payrollAct-totEcoPeriod+buySalCost;
+ const saldoFolha=payrollCap>0?(payrollCap-folhaProjetada):null;
+ const caixaTransferenciasProjetado=verbaTransfAtual+verbaVendasRetida+loanFeeTotal-buyFeeTotal;
+ const netTransfDelta=verbaVendasRetida+loanFeeTotal-buyFeeTotal;
+
+ const seenForKey=new Set();
+ let vagasEstLiberadas=0;
+ [...simSells,...simLoans].forEach(r=>{
+  const k=String(r.id||'').trim().toLowerCase()||nz(r.n);
+  if(!k||seenForKey.has(k))return;
+  seenForKey.add(k);
+  const p=findPlayer(d,r.n,r.id);
+  if(p&&computeIsFor(p,d.homeNat))vagasEstLiberadas++;
+ });
+
+ return{
+  cur,mult,act,salBase,salList,
+  payrollAct,payrollCap,pctCap,
+  simSells,simLoans,simLoansAll,conflictLoanIdx,conflictKeys,
+  sellSalSave,loanSalSave,totEcoPeriod,totEcoAnnual,
+  pctRet,sellFeeRaw,verbaVendasRetida,loanFeeTotal,
+  activeBuys,buySalCost,buyFeeTotal,
+  verbaTransfAtual,folhaProjetada,saldoFolha,
+  caixaTransferenciasProjetado,netTransfDelta,
+  vagasEstLiberadas
+ };
+};
+
+/* --- MODULE A: OVERVIEW BENTO (FINANCIALS, TOP 3 SALARIES, AGE PYRAMID, FOREIGNERS) --- */
+function OverviewBento({d,u,scoresObj,budget:budgetProp,ageFilter,setAgeFilter,posFilter,setPosFilter,onInspect}){
+ const cur=d.cur,mult=d.salMult||12,perShort=mult===52?'sem':'mês';
+ const budget=budgetProp||computeBudgetSummary(d,scoresObj);
+ const act=budget.act;
+ const baseYear=getBaseYear(d);
+ const metaV6=scoresObj?.metaV6||null;
+ const marketPool=useMemo(()=>getMarketPool(d.imp,d.myClub,d.impMode,d.club),[d.imp,d.myClub,d.impMode,d.club]);
+ const resolvedClub=useMemo(()=>resolveMyClub(d.imp,d.myClub,d.club,d.impMode),[d.imp,d.myClub,d.impMode,d.club]);
+ const multiClub=isMultiClubLeague(d.imp,d.impMode);
+
+ // Filter active squad by posFilter only (for Age Pyramid so user can switch/clear stages freely)
+ const posFilteredAct=useMemo(()=>{
   if(posFilter==='all')return act;
   return act.filter(r=>{
    const cat=posCat(r.pos)?.r||ptype(r.pos);
@@ -1614,44 +1767,98 @@ function OverviewBento({d,u,scoresObj,ageFilter,setAgeFilter,posFilter,setPosFil
   });
  },[act,posFilter]);
 
- // Payroll, Average, Median, Top 3
- const salBase=d.salBase==='form'?'form':'imp';
- const salRows=salBase==='form'?[...new Set(d.form.map(r=>findIdx(d,r.s[0].n,r.s[0].id)).filter(i=>i>=0))].map(i=>d.imp[i]):filteredAct;
- const salList=salRows.map(r=>({r,n:r.n,pos:r.pos,v:parseSal(r.sal)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
- const totSal=salList.reduce((a,b)=>a+b.v,0);
- const avgSal=salList.length?totSal/salList.length:0;
- const medSal=useMemo(()=>{
-  if(!salList.length)return 0;
-  const s=[...salList].map(x=>x.v).sort((a,b)=>a-b);
+ // Analytical subset filtered by BOTH posFilter AND ageFilter
+ const filteredAct=useMemo(()=>{
+  if(!ageFilter)return posFilteredAct;
+  return posFilteredAct.filter(r=>{
+   const a=+r.age;
+   return a>0&&a>=ageFilter.minAge&&a<=ageFilter.maxAge;
+  });
+ },[posFilteredAct,ageFilter]);
+
+ // Filtered salary stats (analytical) vs Global payroll (Elenco completo)
+ const salBase=budget.salBase;
+ const filteredSalList=useMemo(()=>{
+  return filteredAct.map(r=>({r,n:r.n,pos:r.pos,v:parseSal(r.sal)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+ },[filteredAct]);
+ const filtTotSal=filteredSalList.reduce((a,b)=>a+b.v,0);
+ const filtAvgSal=filteredSalList.length?filtTotSal/filteredSalList.length:0;
+ const filtMedSal=useMemo(()=>{
+  if(!filteredSalList.length)return 0;
+  const s=filteredSalList.map(x=>x.v).sort((a,b)=>a-b);
   const mid=Math.floor(s.length/2);
   return s.length%2?s[mid]:(s[mid-1]+s[mid])/2;
- },[salList]);
- const top3=salList.slice(0,3);
+ },[filteredSalList]);
+ const top3=(ageFilter||posFilter!=='all')?filteredSalList.slice(0,3):budget.salList.slice(0,3);
+ const top3Denom=(ageFilter||posFilter!=='all')?filtTotSal:budget.payrollAct;
 
- const budgetCap=num(d.vS);
- const capPct=budgetCap>0?Math.min(100,Math.round((totSal/budgetCap)*100)):null;
+ // Global KPI values (explicitly labeled "Elenco completo")
+ const totSal=budget.payrollAct;
+ const budgetCap=budget.payrollCap;
+ const capPct=budget.pctCap; // null when cap <= 0, UNCAPPED float otherwise!
 
- // Active Foreigners (from imported active squad OR manual checkboxes if no import)
- const impForeigners=useMemo(()=>act.filter(r=>computeIsFor(r,d.homeNat)).sort((a,b)=>(scores.get(b)??-1)-(scores.get(a)??-1)),[act,scores,d.homeNat]);
+ // Analytical summary KPIs (respect posFilter + ageFilter, zero NaN)
+ const analyticsSummary=useMemo(()=>{
+  const n=filteredAct.length;
+  const ages=filteredAct.map(r=>+r.age).filter(a=>a>0&&Number.isFinite(a));
+  const avgAge=ages.length?ages.reduce((a,b)=>a+b,0)/ages.length:null;
+  let gerSum=0,gerCnt=0,ligaSum=0,ligaCnt=0,ovrSum=0,ovrCnt=0;
+  const tiers={pilar:0,tit:0,obs:0,neg:0};
+  const sectors={g:0,zag:0,lat:0,vol:0,mei:0,pon:0,ata:0};
+  let n1Count=0;
+  filteredAct.forEach(r=>{
+   const det=getDet(scoresObj,r);
+   const sc=posCat(r.pos)?.r;
+   if(sc&&sectors[sc]!==undefined)sectors[sc]++;
+   if(!det)return;
+   if(det.idxGeral!=null&&Number.isFinite(det.idxGeral)){
+    gerSum+=det.idxGeral;gerCnt++;
+    if(det.idxGeral>=75)tiers.pilar++;
+    else if(det.idxGeral>=58)tiers.tit++;
+    else if(det.idxGeral>=48)tiers.obs++;
+    else tiers.neg++;
+   }
+   if(det.idxLiga!=null&&Number.isFinite(det.idxLiga)){ligaSum+=det.idxLiga;ligaCnt++}
+   if(det.ovr!=null&&Number.isFinite(det.ovr)){ovrSum+=det.ovr;ovrCnt++}
+   if(det.idxPosSource==='league-fallback-n1')n1Count++;
+  });
+  return{
+   n,avgAge,
+   avgGer:gerCnt?gerSum/gerCnt:null,
+   avgLiga:ligaCnt?ligaSum/ligaCnt:null,
+   avgOvr:ovrCnt?ovrSum/ovrCnt:null,
+   tiers,sectors,n1Count
+  };
+ },[filteredAct,scoresObj]);
+
+ // Squad-wide N=1 fallback count for subtle metaV6 badge strip
+ const squadN1Count=useMemo(()=>{
+  let c=0;
+  act.forEach(r=>{if(getDet(scoresObj,r)?.idxPosSource==='league-fallback-n1')c++});
+  return c;
+ },[act,scoresObj]);
+
+ // Active Foreigners (Elenco completo)
+ const impForeigners=useMemo(()=>act.filter(r=>computeIsFor(r,d.homeNat)).sort((a,b)=>((getDet(scoresObj,b)?.idxGeral)??-1)-((getDet(scoresObj,a)?.idxGeral)??-1)),[act,scoresObj,d.homeNat]);
  const manualFors=[...d.form,...d.fut].flatMap(r=>r.s).filter(s=>s.f&&s.n);
  const forCount=impForeigners.length||manualFors.length;
  const limit=num(d.limit)||9;
  const isUnlimited=limit>=99;
- const forPct=isUnlimited?0:Math.min(100,Math.round((forCount/Math.max(1,limit))*100));
+ const forPct=isUnlimited?0:clampPct((forCount/Math.max(1,limit))*100);
  const expSoonFors=impForeigners.filter(r=>(expYear(r.exp)&&expYear(r.exp)<=baseYear)||r.exp==='-').length;
 
- // Age Pyramid (Career Maturity Stages vs Year-by-Year)
+ // Age Pyramid (uses posFilteredAct so all stages stay visible & clickable)
  const[ageMode,setAgeMode]=useState('stage');
- const totalMins=filteredAct.reduce((a,r)=>a+parseMins(r.min),0)||1;
+ const totalMins=posFilteredAct.reduce((a,r)=>a+parseMins(r.min),0)||1;
  const pyramidData=useMemo(()=>{
   if(ageMode==='year'){
    const byY={};
-   filteredAct.forEach(r=>{
+   posFilteredAct.forEach(r=>{
     const a=+r.age;if(!a)return;
     if(!byY[a])byY[a]={k:String(a),label:`${a} anos`,minAge:a,maxAge:a,players:[],mins:0,scSum:0,scCnt:0};
     byY[a].players.push(r);
     byY[a].mins+=parseMins(r.min);
-    const sc=scores.get(r);if(sc!=null){byY[a].scSum+=sc;byY[a].scCnt++}
+    const sc=getDet(scoresObj,r)?.idxGeral;if(sc!=null){byY[a].scSum+=sc;byY[a].scCnt++}
    });
    return Object.values(byY).sort((a,b)=>b.minAge-a.minAge).map(g=>({
     ...g,cnt:g.players.length,minPct:Math.round((g.mins/totalMins)*100),avgSc:g.scCnt?f1(g.scSum/g.scCnt):'—'
@@ -1665,64 +1872,95 @@ function OverviewBento({d,u,scoresObj,ageFilter,setAgeFilter,posFilter,setPosFil
    {k:'<=21',label:'≤ 21 (Base / Sub-21)',minAge:0,maxAge:21}
   ];
   return stages.map(st=>{
-   const pls=filteredAct.filter(r=>{const a=+r.age;return a>0&&a>=st.minAge&&a<=st.maxAge});
+   const pls=posFilteredAct.filter(r=>{const a=+r.age;return a>0&&a>=st.minAge&&a<=st.maxAge});
    const mins=pls.reduce((a,r)=>a+parseMins(r.min),0);
-   const scs=pls.map(r=>scores.get(r)).filter(v=>v!=null);
+   const scs=pls.map(r=>getDet(scoresObj,r)?.idxGeral).filter(v=>v!=null);
    return{
     ...st,players:pls,cnt:pls.length,
-    minPct:filteredAct.length?Math.round((mins/totalMins)*100):0,
+    minPct:posFilteredAct.length?Math.round((mins/totalMins)*100):0,
     avgSc:scs.length?f1(scs.reduce((a,b)=>a+b,0)/scs.length):'—'
    };
   });
- },[filteredAct,ageMode,scores,totalMins]);
+ },[posFilteredAct,ageMode,scoresObj,totalMins]);
 
  const sendForeignerToSell=p=>u(x=>{
-  if(x.sell.some(r=>samePlayerRef(r,p)))return;
+  if(x.sell.some(r=>r.n.trim()&&samePlayerRef(r,p)))return;
   const empty=x.sell.findIndex(r=>!r.n.trim());
   const item={n:p.n,id:p.id||'',s:parseSal(p.sal)||'',v:p.valMid||'',sim:true,reason:'Vaga Estrangeiro'};
   if(empty>=0)x.sell[empty]=item;else x.sell.push(item);
  });
 
+ const filterScopeLabel=(ageFilter||posFilter!=='all')
+  ?[posFilter!=='all'?posFilter.toUpperCase():null,ageFilter?ageFilter.label:null].filter(Boolean).join(' · ')
+  :'Todo Elenco';
+ const sigmaMode=metaV6?.sigmaSourceSummary?.mode;
+
  return html`<div style=${{display:'flex',flexDirection:'column',gap:20}}>
-  <!-- ROW 1: 3 PRIMARY KPI CARDS (12 COLUMNS = 4 + 4 + 4) -->
+  ${(d.imp||[]).length>0&&html`<div style=${{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:8,padding:'7px 12px',background:'#0f150f',border:'1px solid var(--ln)',borderRadius:8,fontSize:11.5}}>
+   <div style=${{color:'var(--tx2)'}}>
+    ${multiClub&&!resolvedClub
+     ?html`<span class="bdg bdg-wrn">⚠️ Liga/Mercado detectada (${getClubCounts(d.imp).length} clubes) — selecione <b>Meu Clube</b> na Lista Importada</span>`
+     :html`Clube ativo: <b style=${{color:'#ffe600'}}>${resolvedClub||d.club||'—'}</b> · <b class="tnum">${act.length}</b> atletas | Mercado: <b class="tnum" style=${{color:'#60a5fa'}}>${marketPool.length}</b> atletas`}
+   </div>
+   <div style=${{display:'flex',flexWrap:'wrap',gap:5,alignItems:'center'}}>
+    ${metaV6?.isEarlySeason&&html`<span class="bdg bdg-wrn" title="Amostra máxima inferior a 900 minutos — Score_Min usa piso adaptativo">Início de temporada</span>`}
+    ${sigmaMode==='estimated-fallback'&&html`<span class="bdg bdg-obs" title="Setores com menos de 15 atletas elegíveis na liga usam desvios estimados de referência">estimated-fallback</span>`}
+    ${sigmaMode==='mixed'&&html`<span class="bdg bdg-ln" title="Parte dos setores usa sigma empírico da liga e parte usa referência estimada">Sigma misto</span>`}
+    ${sigmaMode==='empirical-league'&&html`<span class="bdg bdg-pilar" title="Todos os setores atingiram N>=15 elegíveis na liga">Sigma empírico</span>`}
+    ${(metaV6?.gkFallbackCount||0)>0&&html`<span class="bdg bdg-ln" title="Goleiros avaliados com fallback dinâmico por ausência de métricas avançadas">GOL fallback: ${metaV6.gkFallbackCount}</span>`}
+    ${squadN1Count>0&&html`<span class="bdg bdg-sc" title="Setor com menos de 2 atletas elegíveis no clube usa 100% Idx Liga">N=1 → Liga: ${squadN1Count}</span>`}
+   </div>
+  </div>`}
+
+  <!-- ROW 1: 3 PRIMARY KPI CARDS (GLOBAL = ELENCO COMPLETO, FILTERED INDICATED CLEARLY) -->
   <div class="bento-12">
    <div class="card col-4">
     <div class="card-hd">
-     <h4 class="card-title">💰 Folha Salarial Atual</h4>
+     <div>
+      <h4 class="card-title">💰 Folha Salarial Atual</h4>
+      <div style=${{fontSize:10.5,color:'var(--tx2)'}}>Elenco completo ${salBase==='form'?'(XI Titular)':''}</div>
+     </div>
      <div class="seg" style=${{width:155}}>
       <button class=${salBase==='imp'?'on':''} onClick=${()=>u(x=>{x.salBase='imp'})}>Elenco</button>
       <button class=${salBase==='form'?'on':''} onClick=${()=>u(x=>{x.salBase='form'})}>XI Titular</button>
      </div>
     </div>
-    <div style=${{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:8}}>
-     <div class="kpi-val" title=${cur+' '+Math.round(totSal).toLocaleString('pt-BR')}>${fCompact(totSal,cur)} <span style=${{fontSize:13,fontWeight:600,color:'var(--tx2)'}}>/ ${mult===52?'sem':'mês'}</span></div>
-     ${capPct!=null&&html`<span class=${capPct>100?'bdg bdg-ctr':capPct>85?'bdg bdg-wrn':'bdg bdg-sc'}>${capPct}% do teto</span>`}
+    <div style=${{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+     <div class="kpi-val" title=${fmtMoney(totSal,cur)}>${fmtMoneyCompact(totSal,cur)} <span style=${{fontSize:13,fontWeight:600,color:'var(--tx2)'}}>/ ${perShort}</span></div>
+     ${capPct!=null
+      ?html`<span class=${capPct>100?'bdg bdg-ctr':capPct>85?'bdg bdg-wrn':'bdg bdg-sc'}>${f1(capPct)}% do teto</span>`
+      :html`<span class="bdg bdg-obs" title="Defina o Teto Salarial em Resumo Financeiro">Teto: —</span>`}
     </div>
-    <div class="pbar"><div style=${{width:(capPct!=null?capPct:Math.min(100,salList.length*3.5))+'%',background:capPct>100?'#ef4444':capPct>85?'#f59e0b':'#4ade80'}}></div></div>
-    <div class="kpi-sub">${salList.length} atletas remunerados · Projeção anual: <b>${fCompact(totSal*mult,cur)}/ano</b></div>
+    <div class="pbar"><div style=${{width:(capPct!=null?clampPct(capPct):0)+'%',background:capPct>100?'#ef4444':capPct>85?'#f59e0b':'#4ade80'}}></div></div>
+    <div class="kpi-sub">
+     ${budget.salList.length} atletas remunerados · Teto: <b>${budgetCap>0?fmtMoneyCompact(budgetCap,cur)+'/'+perShort:'—'}</b> · Caixa proj.: <b style=${{color:budget.caixaTransferenciasProjetado<0?'#f87171':'#ffe600'}}>${fmtMoneyCompact(budget.caixaTransferenciasProjetado,cur)}</b>
+    </div>
    </div>
 
    <div class="card col-4">
     <div class="card-hd">
      <h4 class="card-title">📊 Média & Mediana Salarial</h4>
-     <span class="bdg bdg-sc">${posFilter==='all'?'Todo Elenco':'Filtro: '+posFilter.toUpperCase()}</span>
+     <span class="bdg bdg-sc">${filterScopeLabel}</span>
     </div>
     <div style=${{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:12}}>
      <div>
       <div style=${{fontSize:11,color:'var(--tx2)',marginBottom:2}}>MÉDIA POR ATLETA</div>
-      <div class="kpi-val">${fCompact(avgSal,cur)}</div>
+      <div class="kpi-val">${filteredSalList.length?fmtMoneyCompact(filtAvgSal,cur):'—'}</div>
      </div>
      <div style=${{textAlign:'right',borderLeft:'1px solid var(--ln)',paddingLeft:14}}>
       <div style=${{fontSize:11,color:'var(--tx2)',marginBottom:2}}>MEDIANA REAL</div>
-      <div class="kpi-val" style=${{fontSize:22,color:'#60a5fa'}}>${fCompact(medSal,cur)}</div>
+      <div class="kpi-val" style=${{fontSize:22,color:'#60a5fa'}}>${filteredSalList.length?fmtMoneyCompact(filtMedSal,cur):'—'}</div>
      </div>
     </div>
-    <div class="kpi-sub">${avgSal>medSal*1.35?'⚠️ Folha assimétrica: poucas estrelas puxam a média para cima.':'Distribuição salarial equilibrada entre titulares e rotação.'}</div>
+    <div class="kpi-sub">${!filteredSalList.length?'Sem atletas remunerados neste recorte.':filtAvgSal>filtMedSal*1.35?'⚠️ Folha assimétrica: poucas estrelas puxam a média para cima.':'Distribuição salarial equilibrada no recorte selecionado.'}</div>
    </div>
 
    <div class="card col-4">
     <div class="card-hd">
-     <h4 class="card-title">🌍 Estrangeiros Ativos</h4>
+     <div>
+      <h4 class="card-title">🌍 Estrangeiros Ativos</h4>
+      <div style=${{fontSize:10.5,color:'var(--tx2)'}}>Elenco completo</div>
+     </div>
      <div style=${{display:'flex',alignItems:'center',gap:4,fontSize:11}}>
       <span>Limite:</span>
       <input type="number" min="0" max="99" style=${{width:46,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4,textAlign:'center',fontWeight:700}} value=${d.limit} onChange=${e=>u(x=>{x.limit=num(e.target.value);x.limSet=1})}/>
@@ -1733,9 +1971,36 @@ function OverviewBento({d,u,scoresObj,ageFilter,setAgeFilter,posFilter,setPosFil
      ${!isUnlimited&&html`<span class=${forCount>limit?'bdg bdg-ctr':'bdg bdg-est'}>${forCount>limit?`Excedido (+${forCount-limit})`:`${Math.max(0,limit-forCount)} vagas livres`}</span>`}
     </div>
     <div class="pbar"><div style=${{width:(isUnlimited?25:forPct)+'%',background:!isUnlimited&&forCount>limit?'#ef4444':forPct>=85?'#f59e0b':'#3b82f6'}}></div></div>
-    <div class="kpi-sub">${expSoonFors>0?`⚠️ ${expSoonFors} estrangeiro(s) com contrato vencendo em ${baseYear}.`:'Nenhum contrato estrangeiro em risco imediato de vencimento.'}</div>
+    <div class="kpi-sub">${expSoonFors>0?`⚠️ ${expSoonFors} estrangeiro(s) com contrato vencendo em ${baseYear}.`:'Saldo folha proj.: '}${expSoonFors===0&&html`<b style=${{color:budget.saldoFolha!=null&&budget.saldoFolha<0?'#f87171':'#4ade80'}}>${budget.saldoFolha!=null?fmtMoneyCompact(budget.saldoFolha,cur)+'/'+perShort:'—'}</b>`}</div>
    </div>
   </div>
+
+  <!-- ANALYTICAL STRIP (RESPONDS TO posFilter + ageFilter, ZERO NaN) -->
+  ${act.length>0&&html`<div class="card" style=${{padding:'10px 14px'}}>
+   <div style=${{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:10}}>
+    <div style=${{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+     <b style=${{fontSize:12,color:'#e5e7eb'}}>Resumo Analítico (${filterScopeLabel}):</b>
+     ${analyticsSummary.n===0
+      ?html`<span class="bdg bdg-wrn">0 atletas nesta faixa etária</span>`
+      :html`
+       <span class="tnum" style=${{fontSize:12}}><b>${analyticsSummary.n}</b> atleta(s)</span>
+       <span class="tnum" style=${{fontSize:12,color:'var(--tx2)'}}>Idade méd.: <b style=${{color:'#fff'}}>${analyticsSummary.avgAge!=null?f1(analyticsSummary.avgAge)+'a':'—'}</b></span>
+       <span class="tnum" style=${{fontSize:12,color:'var(--tx2)'}}>Idx Liga: <b style=${{color:'#93c5fd'}}>${analyticsSummary.avgLiga!=null?f1(analyticsSummary.avgLiga):'—'}</b></span>
+       <span class="tnum" style=${{fontSize:12,color:'var(--tx2)'}}>Idx Geral: <b style=${{color:'#4ade80'}}>${analyticsSummary.avgGer!=null?f1(analyticsSummary.avgGer):'—'}</b></span>
+       <span class="tnum" style=${{fontSize:12,color:'var(--tx2)'}}>OVR: <b style=${{color:'#ffe600'}}>${analyticsSummary.avgOvr!=null?f1(analyticsSummary.avgOvr):'—'}</b></span>
+      `}
+    </div>
+    ${analyticsSummary.n>0&&html`<div style=${{display:'flex',flexWrap:'wrap',gap:5,alignItems:'center'}}>
+     <span class="bdg bdg-pilar" title="Idx Geral ≥ 75">Pilar: ${analyticsSummary.tiers.pilar}</span>
+     <span class="bdg bdg-tit" title="Idx Geral 58–74">Tit/Rot: ${analyticsSummary.tiers.tit}</span>
+     <span class="bdg bdg-obs" title="Idx Geral 48–57">Obs: ${analyticsSummary.tiers.obs}</span>
+     <span class="bdg bdg-neg" title="Idx Geral < 48">Neg: ${analyticsSummary.tiers.neg}</span>
+    </div>`}
+   </div>
+   ${analyticsSummary.n>0&&html`<div style=${{display:'flex',flexWrap:'wrap',gap:10,marginTop:6,fontSize:11,color:'var(--tx2)'}}>
+    ${[['g','GOL'],['zag','ZAG'],['lat','LAT'],['vol','VOL'],['mei','MEI'],['pon','PON'],['ata','ATA']].map(([k,l])=>html`<span key=${k} class="tnum">${l}: <b style=${{color:analyticsSummary.sectors[k]>0?'#e5e7eb':'#6b7280'}}>${analyticsSummary.sectors[k]}</b></span>`)}
+   </div>`}
+  </div>`}
 
   <!-- ROW 2: PIRÂMIDE ETÁRIA (7 COLS) + TOP 3 SALÁRIOS & ESTRANGEIROS ATIVOS (5 COLS) -->
   <div class="bento-12">
@@ -1743,7 +2008,7 @@ function OverviewBento({d,u,scoresObj,ageFilter,setAgeFilter,posFilter,setPosFil
     <div class="card-hd">
      <div>
       <h4 class="card-title">📈 Pirâmide Etária Tática & Ciclo do Elenco</h4>
-      <div style=${{fontSize:11.5,color:'var(--tx2)',marginTop:2}}>Clique em qualquer faixa para destacar/filtrar jogadores na tabela abaixo</div>
+      <div style=${{fontSize:11.5,color:'var(--tx2)',marginTop:2}}>Clique em qualquer faixa para destacar/filtrar KPIs analíticos e a tabela abaixo</div>
      </div>
      <div style=${{display:'flex',gap:6,alignItems:'center'}}>
       ${ageFilter&&html`<button onClick=${()=>setAgeFilter(null)} style=${{background:'#7f1d1d',borderColor:'#f87171',color:'#fff',fontSize:11,fontWeight:700}}>× Limpar Faixa (${ageFilter.label})</button>`}
@@ -1754,7 +2019,7 @@ function OverviewBento({d,u,scoresObj,ageFilter,setAgeFilter,posFilter,setPosFil
      </div>
     </div>
 
-    ${!filteredAct.length?html`<div class="empty-state">Sem dados de idade e minutagem. Importe o HTML do elenco do FM 2024 com as colunas <b>Idade</b> e <b>Mins</b> para visualizar a distribuição do ciclo de carreira.</div>`:html`
+    ${!posFilteredAct.length?html`<div class="empty-state">Sem dados de idade e minutagem. Importe o HTML do elenco do FM 2024 com as colunas <b>Idade</b> e <b>Mins</b> para visualizar a distribuição do ciclo de carreira.</div>`:html`
      <div style=${{display:'grid',gridTemplateColumns:'145px 46px 1fr 64px',gap:10,padding:'0 10px',fontSize:11,fontWeight:700,color:'var(--tx2)'}}>
       <span>Faixa Etária</span><span class="c">Qtd</span><span>Participação nos Minutos (%)</span><span class="c">Idx Médio</span>
      </div>
@@ -1779,18 +2044,18 @@ function OverviewBento({d,u,scoresObj,ageFilter,setAgeFilter,posFilter,setPosFil
    <div class="card col-5">
     <div class="card-hd">
      <h4 class="card-title">🏆 Top 3 Maiores Salários</h4>
-     <span style=${{fontSize:11,color:'var(--tx2)'}}>% da folha total</span>
+     <span style=${{fontSize:11,color:'var(--tx2)'}}>${filterScopeLabel}</span>
     </div>
-    ${!top3.length?html`<div class="empty-state" style=${{padding:12}}>Importe o HTML do FM com a coluna <b>Salário</b> para auditar os maiores contratos.</div>`:html`
+    ${!top3.length?html`<div class="empty-state" style=${{padding:12}}>${act.length?'Nenhum atleta com salário neste recorte.':'Importe o HTML do FM com a coluna Salário para auditar os maiores contratos.'}</div>`:html`
      <div style=${{display:'flex',flexDirection:'column',gap:8}}>
       ${top3.map((item,idx)=>{
-       const share=totSal>0?Math.round((item.v/totSal)*1000)/10:0;
+       const share=top3Denom>0?Math.round((item.v/top3Denom)*1000)/10:0;
        return html`<div key=${idx} style=${{background:'#0e130e',border:'1px solid #232b23',borderRadius:6,padding:'8px 10px'}}>
         <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:4}}>
          <span class="trunc" title=${item.n} style=${{fontWeight:700,fontSize:13}}>${idx+1}. ${item.n} <span style=${{fontSize:11,color:'var(--tx2)',fontWeight:500}}>· ${item.pos||''}</span></span>
-         <span class="tnum" style=${{fontWeight:800,color:'var(--accent)',flex:'none'}}>${fCompact(item.v,cur)} <span style=${{fontSize:11,color:'var(--tx2)'}}>(${f1(share)}%)</span></span>
+         <span class="tnum" style=${{fontWeight:800,color:'var(--accent)',flex:'none'}}>${fmtMoneyCompact(item.v,cur)} <span style=${{fontSize:11,color:'var(--tx2)'}}>(${f1(share)}%)</span></span>
         </div>
-        <div class="pbar" style=${{height:6}}><div style=${{width:Math.min(100,share*2.5)+'%',background:idx===0?'#f59e0b':'#60a5fa'}}></div></div>
+        <div class="pbar" style=${{height:6}}><div style=${{width:clampPct(share*2.5)+'%',background:idx===0?'#f59e0b':'#60a5fa'}}></div></div>
        </div>`;
       })}
      </div>
@@ -1798,19 +2063,19 @@ function OverviewBento({d,u,scoresObj,ageFilter,setAgeFilter,posFilter,setPosFil
 
     <div class="card-hd" style=${{marginTop:4}}>
      <h4 class="card-title">🛂 Detalhamento Estrangeiros Ativos</h4>
-     <span style=${{fontSize:11,color:'var(--tx2)'}}>${impForeigners.length} no elenco</span>
+     <span style=${{fontSize:11,color:'var(--tx2)'}}>${impForeigners.length} no elenco completo</span>
     </div>
     ${!impForeigners.length?html`<div style=${{fontSize:12,color:'var(--tx2)',padding:'6px 0'}}>${manualFors.length?`Marcados manualmente na prancheta: ${manualFors.map(s=>s.n).join(', ')}`:'Nenhum jogador estrangeiro detectado no elenco ativo.'}</div>`:html`
      <div style=${{maxHeight:185,overflow:'auto',border:'1px solid #232b23',borderRadius:6}}>
       <table class="mv-tbl"><thead><tr><th>Jogador</th><th>Pos</th><th class="c">OVR</th><th class="c">Ger</th><th>Salário</th><th>Contrato</th><th></th></tr></thead><tbody>
        ${impForeigners.map((p,i)=>{
-        const det=scoresObj.details.get(p),sc=scores.get(p),ey=expYear(p.exp),isWarn=(ey&&ey<=baseYear)||p.exp==='-'||(sc!=null&&sc<48);
-        return html`<tr key=${i} style=${{background:isWarn?'#291d0e':'transparent'}}>
+        const det=getDet(scoresObj,p),sc=det?.idxGeral??null,ey=expYear(p.exp),isWarn=(ey&&ey<=baseYear)||p.exp==='-'||(sc!=null&&sc<48);
+        return html`<tr key=${p.id||i} style=${{background:isWarn?'#291d0e':'transparent'}}>
          <td style=${{fontWeight:700,cursor:'pointer'}} onClick=${()=>onInspect(p)} title="Abrir Carta FIFA">${p.n}</td>
          <td style=${{fontSize:11}}>${p.pos||'—'}</td>
          <td class="c tnum">${det&&det.ovr!=null?html`<b style=${{color:'#ffe600'}}>${det.ovr}</b>`:'—'}</td>
          <td class="c tnum">${sc!=null?html`<span class=${getMgmtTier(sc).cls}>${sc}</span>`:'—'}</td>
-         <td class="tnum" style=${{fontSize:11.5}}>${p.sal?fCompact(parseSal(p.sal),cur):'—'}</td>
+         <td class="tnum" style=${{fontSize:11.5}}>${p.sal?fmtMoneyCompact(parseSal(p.sal),cur):'—'}</td>
          <td class="tnum" style=${{fontSize:11.5}}>${ey&&ey<=baseYear?html`<span class="bdg bdg-ctr">${p.exp}</span>`:(p.exp||'—')}</td>
          <td class="c"><button onClick=${()=>sendForeignerToSell(p)} title="Adicionar à lista de Vendas para liberar vaga" style=${{fontSize:10,padding:'2px 5px'}}>Vender</button></td>
         </tr>`;
@@ -1824,11 +2089,12 @@ function OverviewBento({d,u,scoresObj,ageFilter,setAgeFilter,posFilter,setPosFil
 }
 
 /* --- MODULE B: WIDE SQUAD MOVEMENT (SELL, LOAN & INTEGRATED FINANCIAL SIMULATOR) --- */
-function MovementSection({d,u,scoresObj,onInspect}){
- const cur=d.cur,mult=d.salMult||12;
- const act=useMemo(()=>activeImp(d.imp,d.myClub,d.impMode,d.club),[d.imp,d.myClub,d.impMode,d.club]);
- const scores=scoresObj.map;
+function MovementSection({d,u,scoresObj,budget:budgetProp,onInspect}){
+ const budget=budgetProp||computeBudgetSummary(d,scoresObj);
+ const cur=budget.cur,mult=budget.mult,perShort=mult===52?'sem':'mês';
+ const act=budget.act;
  const baseYear=getBaseYear(d);
+ const mRef=scoresObj?.mRef||390;
 
  // Auto-detect loan candidates (<=22 years old with low minutes)
  const u23LowMin=useMemo(()=>{
@@ -1845,29 +2111,12 @@ function MovementSection({d,u,scoresObj,onInspect}){
   if(empty>=0)x.loan[empty]=item;else x.loan.push(item);
  });
 
- // Simulated impact calculations
- const simSells=d.sell.filter(r=>r.n.trim()&&r.sim!==false);
- const simLoans=d.loan.filter(r=>r.n.trim()&&r.sim!==false);
- const ecoSell=simSells.reduce((a,r)=>a+num(r.s),0);
- const ecoLoan=simLoans.reduce((a,r)=>a+(num(r.s)*((r.pctSal??100)/100)),0);
- const totEcoPeriod=ecoSell+ecoLoan;
- const totEcoAnnual=totEcoPeriod*mult;
- const lucroVendas=simSells.reduce((a,r)=>a+num(r.v),0);
- const verbaTransfGerada=lucroVendas*(num(d.pct)/100);
- const taxaEmpGasto=simLoans.reduce((a,r)=>a+num(r.u),0);
- const gBuy=d.buy.reduce((a,r)=>a+(r.n||r.c||r.s?num(r.c)+num(r.s)*mult:0),0);
- const balLiquido=(totEcoAnnual+verbaTransfGerada)-gBuy-taxaEmpGasto;
- const vagasEstLiberadas=[...simSells,...simLoans].filter(r=>{
-  const p=findPlayer(d,r.n,r.id);
-  return p&&computeIsFor(p,d.homeNat);
- }).length;
-
  const detectSellTag=(r,p)=>{
   if(r.reason)return r.reason;
   if(!p)return 'Planejado';
-  const sc=scores.get(p),ey=expYear(p.exp);
+  const sc=getDet(scoresObj,p)?.idxGeral??null,ey=expYear(p.exp);
   if((ey&&ey<=baseYear)||p.exp==='-')return 'Fim de Contrato';
-  if(computeIsFor(p,d.homeNat)&&sc!=null&&sc<55)return 'Vaga Est. / Baixo Idx';
+  if(computeIsFor(p,d.homeNat)&&sc!=null&&sc<58)return 'Vaga Est. / Baixo Idx';
   if(sc!=null&&sc<48)return 'Baixo Rendimento';
   return 'Oportunidade Caixa';
  };
@@ -1878,7 +2127,7 @@ function MovementSection({d,u,scoresObj,onInspect}){
    <div class="card col-6" style=${{borderColor:'#c9bfa055'}}>
     <div class="card-hd">
      <h4 class="card-title" style=${{color:'#e5dcc3'}}>💸 ${d.titles.sell}</h4>
-     <span style=${{fontSize:11,color:'var(--tx2)'}}>${simSells.length} ativo(s) no simulador</span>
+     <span style=${{fontSize:11,color:'var(--tx2)'}}>${budget.simSells.length} ativo(s) no simulador</span>
     </div>
     <div style=${{overflowX:'auto'}}>
      <table class="mv-tbl">
@@ -1895,7 +2144,8 @@ function MovementSection({d,u,scoresObj,onInspect}){
       <tbody>
        ${d.sell.map((r,i)=>{
         const p=findPlayer(d,r.n,r.id);
-        const sc=p?scores.get(p):null;
+        const det=p?getDet(scoresObj,p):null;
+        const sc=det?.idxGeral??null;
         const tag=r.n.trim()?detectSellTag(r,p):'';
         return html`<tr key=${i} style=${{opacity:r.n.trim()&&r.sim===false?0.5:1}}>
          <td class="c"><input type="checkbox" checked=${r.sim!==false} onChange=${e=>u(x=>{x.sell[i].sim=e.target.checked})} style=${{width:14,height:14,cursor:'pointer'}}/></td>
@@ -1924,9 +2174,9 @@ function MovementSection({d,u,scoresObj,onInspect}){
       </tbody>
      </table>
     </div>
-    <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+    <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
      <button onClick=${()=>u(x=>{x.sell.push({n:'',id:'',s:'',v:'',sim:true,reason:''})})}>+ Adicionar jogador à venda</button>
-     <span class="tnum" style=${{fontSize:12,color:'var(--tx2)'}}>Economia: <b style=${{color:'#4ade80'}}>${fCompact(ecoSell,cur)}/${mult===52?'sem':'mês'}</b></span>
+     <span class="tnum" style=${{fontSize:12,color:'var(--tx2)'}}>Economia: <b style=${{color:'#4ade80'}}>${fmtMoneyCompact(budget.sellSalSave,cur)}/${perShort}</b> · Ret. (${f1(budget.pctRet)}%): <b style=${{color:'#ffe600'}}>${fmtMoneyCompact(budget.verbaVendasRetida,cur)}</b></span>
     </div>
    </div>
 
@@ -1934,12 +2184,13 @@ function MovementSection({d,u,scoresObj,onInspect}){
    <div class="card col-6" style=${{borderColor:'#60a5fa44'}}>
     <div class="card-hd">
      <h4 class="card-title" style=${{color:'#93c5fd'}}>🔄 ${d.titles.loan}</h4>
-     <span style=${{fontSize:11,color:'var(--tx2)'}}>Foco Sub-23 & Alívio Salarial</span>
+     <span style=${{fontSize:11,color:'var(--tx2)'}}>Foco Sub-23 & Taxa Recebida</span>
     </div>
     ${u23LowMin.length>0&&html`<div style=${{background:'#0d1520',border:'1px solid #1e3a8a',borderRadius:6,padding:'7px 10px',display:'flex',flexWrap:'wrap',gap:6,alignItems:'center',fontSize:11.5}}>
      <span style=${{color:'#93c5fd',fontWeight:700}}>💡 Jovens (≤22a) com poucos minutos:</span>
      ${u23LowMin.map((p,idx)=>html`<button key=${idx} onClick=${()=>addLoanCandidate(p)} style=${{fontSize:11,padding:'2px 7px',background:'#1e3a8a',borderColor:'#3b82f6',color:'#dbeafe'}}>+ ${p.n} (${p.age}a, ${parseMins(p.min)}')</button>`)}
     </div>`}
+    ${budget.conflictLoanIdx.size>0&&html`<div style=${{background:'#450a0a',border:'1px solid #f87171',borderRadius:6,padding:'6px 10px',fontSize:11.5,color:'#fee2e2'}}>⚠️ <b>Conflito detectado:</b> ${budget.conflictLoanIdx.size} atleta(s) marcado(s) em Vendas e Empréstimos simultaneamente. <b>Venda</b> tem prioridade para evitar dupla contagem.</div>`}
     <div style=${{overflowX:'auto'}}>
      <table class="mv-tbl">
       <thead><tr>
@@ -1949,29 +2200,34 @@ function MovementSection({d,u,scoresObj,onInspect}){
        <th class="c">Idx</th>
        <th>Salário (${cur})</th>
        <th class="c">% Pago</th>
-       <th>Taxa (${cur})</th>
+       <th title="Taxa única de empréstimo recebida (receita no caixa de transferências)">Taxa (+)</th>
        <th class="c">Ações</th>
       </tr></thead>
       <tbody>
        ${d.loan.map((r,i)=>{
         const p=findPlayer(d,r.n,r.id);
-        const sc=p?scores.get(p):null;
+        const det=p?getDet(scoresObj,p):null;
+        const sc=det?.idxGeral??null;
         const mins=p?parseMins(p.min):null;
-        return html`<tr key=${i} style=${{opacity:r.n.trim()&&r.sim===false?0.5:1}}>
+        const isConflict=budget.conflictLoanIdx.has(i);
+        return html`<tr key=${i} style=${{opacity:(r.n.trim()&&r.sim===false)||isConflict?0.55:1,background:isConflict?'#3b1212':'transparent'}}>
          <td class="c"><input type="checkbox" checked=${r.sim!==false} onChange=${e=>u(x=>{x.loan[i].sim=e.target.checked})} style=${{width:14,height:14,cursor:'pointer'}}/></td>
-         <td style=${{minWidth:140}}><input list="imp-names" placeholder="Selecionar jogador..." value=${r.n} onChange=${e=>{
-          const pk=parsePickedName(e.target.value);
-          u(x=>{
-           x.loan[i].n=pk.n;
-           const idx=findIdx(x,pk.n,pk.id);
-           if(idx>=0){const pl=x.imp[idx];x.loan[i].id=pl.id||'';if(!x.loan[i].s&&pl.sal)x.loan[i].s=parseSal(pl.sal)}
-           else x.loan[i].id=pk.id||'';
-          });
-         }} style=${{fontWeight:700}}/></td>
-         <td class="c tnum" style=${{fontSize:11,whiteSpace:'nowrap'}}>${p?html`${p.age||'?'}a · <span style=${{color:mins<450?'#fbbf24':'inherit'}}>${mins}'</span>`:'—'}</td>
+         <td style=${{minWidth:140}}>
+          <input list="imp-names" placeholder="Selecionar jogador..." value=${r.n} onChange=${e=>{
+           const pk=parsePickedName(e.target.value);
+           u(x=>{
+            x.loan[i].n=pk.n;
+            const idx=findIdx(x,pk.n,pk.id);
+            if(idx>=0){const pl=x.imp[idx];x.loan[i].id=pl.id||'';if(!x.loan[i].s&&pl.sal)x.loan[i].s=parseSal(pl.sal)}
+            else x.loan[i].id=pk.id||'';
+           });
+          }} style=${{fontWeight:700}}/>
+          ${isConflict&&html`<div style=${{marginTop:2}}><span class="bdg bdg-ctr">Conflito: em Vendas</span></div>`}
+         </td>
+         <td class="c tnum" style=${{fontSize:11,whiteSpace:'nowrap'}}>${p?html`${p.age||'?'}a · <span style=${{color:mins<mRef?'#fbbf24':'inherit'}}>${mins}'</span>`:'—'}</td>
          <td class="c tnum">${sc!=null?html`<span class="bdg bdg-sc">${sc}</span>`:'—'}</td>
          <td style=${{minWidth:95}}><${Money} cls="tnum" v=${r.s} cur=${cur} on=${v=>u(x=>{x.loan[i].s=v})}/></td>
-         <td class="c" style=${{width:56}}><input type="number" min="0" max="100" class="c tnum" value=${r.pctSal??100} onChange=${e=>u(x=>{x.loan[i].pctSal=num(e.target.value)})}/></td>
+         <td class="c" style=${{width:56}}><input type="number" min="0" max="100" class="c tnum" value=${clampPct(r.pctSal??100)} onChange=${e=>u(x=>{x.loan[i].pctSal=clampPct(num(e.target.value))})}/></td>
          <td style=${{minWidth:85}}><${Money} cls="tnum" v=${r.u} cur=${cur} on=${v=>u(x=>{x.loan[i].u=v})}/></td>
          <${Acts} i=${i} list=${x=>x.loan} u=${u}/>
         </tr>`;
@@ -1979,9 +2235,9 @@ function MovementSection({d,u,scoresObj,onInspect}){
       </tbody>
      </table>
     </div>
-    <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+    <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:8}}>
      <button onClick=${()=>u(x=>{x.loan.push({n:'',id:'',s:'',u:'',m:'12',sim:true,pctSal:100})})}>+ Adicionar jogador ao empréstimo</button>
-     <span class="tnum" style=${{fontSize:12,color:'var(--tx2)'}}>Alívio salarial: <b style=${{color:'#60a5fa'}}>${fCompact(ecoLoan,cur)}/${mult===52?'sem':'mês'}</b></span>
+     <span class="tnum" style=${{fontSize:12,color:'var(--tx2)'}}>Alívio salarial: <b style=${{color:'#60a5fa'}}>${fmtMoneyCompact(budget.loanSalSave,cur)}/${perShort}</b> · Taxas (+): <b style=${{color:'#4ade80'}}>+${fmtMoneyCompact(budget.loanFeeTotal,cur)}</b></span>
     </div>
    </div>
   </div>
@@ -1990,76 +2246,98 @@ function MovementSection({d,u,scoresObj,onInspect}){
   <div class="sim-bar">
    <div>
     <div style=${{fontSize:11,textTransform:'uppercase',letterSpacing:'.4px',color:'#86efac',fontWeight:800}}>⚡ Simulador de Impacto no Elenco & Orçamento</div>
-    <div style=${{fontSize:12,color:'var(--tx2)',marginTop:2}}>Marque/desmarque os jogadores acima para testar pacotes de saídas e empréstimos em tempo real.</div>
+    <div style=${{fontSize:12,color:'var(--tx2)',marginTop:2}}>Folha recorrente e caixa de transferências são apurados separadamente (taxas de empréstimo entram como receita única).</div>
    </div>
-   <div style=${{display:'flex',flexWrap:'wrap',gap:20,alignItems:'center'}}>
+   <div style=${{display:'flex',flexWrap:'wrap',gap:18,alignItems:'center'}}>
     <div>
      <div style=${{fontSize:10.5,color:'var(--tx2)'}}>ECONOMIA SALARIAL</div>
-     <div class="tnum" style=${{fontSize:17,fontWeight:800,color:'#4ade80'}}>+${fCompact(totEcoPeriod,cur)}/${mult===52?'sem':'mês'} <span style=${{fontSize:11.5,fontWeight:500}}>($${fCompact(totEcoAnnual,cur)}/ano)</span></div>
+     <div class="tnum" style=${{fontSize:16.5,fontWeight:800,color:'#4ade80'}}>+${fmtMoneyCompact(budget.totEcoPeriod,cur)}/${perShort} <span style=${{fontSize:11.5,fontWeight:500}}> (${fmtMoneyCompact(budget.totEcoAnnual,cur)}/ano)</span></div>
     </div>
     <div>
-     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>VERBA GERADA (RET. ${d.pct}%)</div>
-     <div class="tnum" style=${{fontSize:17,fontWeight:800,color:'#ffe600'}}>${fCompact(verbaTransfGerada,cur)}</div>
+     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>TAXAS EMP. (+)</div>
+     <div class="tnum" style=${{fontSize:16.5,fontWeight:800,color:'#4ade80'}}>+${fmtMoneyCompact(budget.loanFeeTotal,cur)}</div>
     </div>
     <div>
-     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>VAGAS ESTRANGEIROS</div>
-     <div class="tnum" style=${{fontSize:17,fontWeight:800,color:'#60a5fa'}}>+${vagasEstLiberadas} vaga(s)</div>
+     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>CAIXA TRANSF. PROJ.</div>
+     <div class="tnum" style=${{fontSize:16.5,fontWeight:800,color:budget.caixaTransferenciasProjetado<0?'#f87171':'#ffe600'}} title=${`Base ${fmtMoney(budget.verbaTransfAtual,cur)} + Vendas ret. ${fmtMoney(budget.verbaVendasRetida,cur)} + Taxas Emp. ${fmtMoney(budget.loanFeeTotal,cur)} - Compras ${fmtMoney(budget.buyFeeTotal,cur)}`}>${fmtMoneyCompact(budget.caixaTransferenciasProjetado,cur)}</div>
     </div>
     <div>
-     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>BALANÇO LÍQUIDO PROJETADO</div>
-     <div class="tnum" style=${{fontSize:17,fontWeight:800,color:balLiquido<0?'#f87171':'#4ade80'}}>${balLiquido>=0?'+':''}${fCompact(balLiquido,cur)}</div>
+     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>VAGAS EST.</div>
+     <div class="tnum" style=${{fontSize:16.5,fontWeight:800,color:'#60a5fa'}}>+${budget.vagasEstLiberadas} vaga(s)</div>
+    </div>
+    <div>
+     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>${budget.saldoFolha!=null?'SALDO FOLHA PROJ.':'FOLHA PROJETADA'}</div>
+     <div class="tnum" style=${{fontSize:16.5,fontWeight:800,color:budget.saldoFolha!=null&&budget.saldoFolha<0?'#f87171':'#4ade80'}}>${budget.saldoFolha!=null?fmtMoneyCompact(budget.saldoFolha,cur):fmtMoneyCompact(budget.folhaProjetada,cur)}<span style=${{fontSize:11,fontWeight:500,color:'var(--tx2)'}}>/${perShort}</span></div>
     </div>
    </div>
   </div>
  </div>`;
 }
 
-/* --- MODULE C: PARETO FRONTIER SCATTER PLOT (MULTI-METRIC Y-AXIS + NO LABEL COLLISION) --- */
-function ParetoChart({act,scoresObj,cur,posFilter,ageFilter,onInspect}){
+/* --- MODULE C: PARETO FRONTIER SCATTER PLOT (MULTI-METRIC Y-AXIS + MARKET OVERLAY) --- */
+function ParetoChart({act,marketPool=[],scoresObj,cur,posFilter,ageFilter,onInspect}){
  const[xMode,setXMode]=useState('sal'); // 'sal' or 'age'
- const[yMode,setYMode]=useState('ger'); // 'ger' (Idx Geral), 'pos' (Idx Pos), 'ovr' (OVR FIFA)
+ const[yMode,setYMode]=useState('ger'); // 'ger' (Idx Geral), 'liga' (Idx Liga), 'pos' (Idx Pos), 'ovr' (OVR FIFA)
+ const[showMarket,setShowMarket]=useState(false);
  const[hov,setHov]=useState(null);
- const mRef=scoresObj.mRef||450;
+ const mRef=scoresObj?.mRef||390;
+ const hasSal=useMemo(()=>(act||[]).filter(r=>parseSal(r.sal)>0).length>=3,[act]);
+ const hasAge=useMemo(()=>(act||[]).filter(r=>(+r.age||0)>0).length>=3,[act]);
+ useEffect(()=>{if(xMode==='sal'&&!hasSal&&hasAge)setXMode('age')},[hasSal,hasAge]);
 
  const yMeta=yMode==='ovr'
   ?{label:'OVR FIFA (45–99)',short:'OVR',minFloor:45,maxCeil:99,hiLabel:79}
+  :yMode==='liga'
+  ?{label:'ÍNDICE LIGA (0–100)',short:'Idx Liga',minFloor:0,maxCeil:100,hiLabel:75}
   :yMode==='pos'
   ?{label:'ÍNDICE POSICIONAL (0–100)',short:'Idx Pos',minFloor:0,maxCeil:100,hiLabel:76}
   :{label:'ÍNDICE GERAL (0–100)',short:'Idx Geral',minFloor:0,maxCeil:100,hiLabel:75};
 
- const pts=useMemo(()=>{
-  return act.map(r=>{
-   const det=scoresObj.details.get(r);
-   if(!det)return null;
-   const sc=yMode==='ovr'?det.ovr:yMode==='pos'?det.idxPos:det.idxGeral;
-   if(sc==null)return null;
-   if(posFilter!=='all'){
-    const cat=posCat(r.pos)?.r||ptype(r.pos);
-    if(posFilter==='g'&&cat!=='g')return null;
-    if(posFilter==='d'&&cat!=='zag'&&cat!=='lat'&&cat!=='d')return null;
-    if(posFilter==='m'&&cat!=='vol'&&cat!=='mei'&&cat!=='m')return null;
-    if(posFilter==='a'&&cat!=='pon'&&cat!=='ata'&&cat!=='a')return null;
-   }
-   if(ageFilter){
-    const a=+r.age;if(!a||a<ageFilter.minAge||a>ageFilter.maxAge)return null;
-   }
-   const xVal=xMode==='sal'?parseSal(r.sal):(+r.age||0);
-   if(xVal<=0)return null;
-   return{r,det,sc,xVal,mins:parseMins(r.min),lowMin:parseMins(r.min)<mRef};
-  }).filter(Boolean);
- },[act,scoresObj,posFilter,ageFilter,xMode,yMode,mRef]);
+ const buildPts=(list,isMarket)=>list.map(r=>{
+  const det=getDet(scoresObj,r);
+  if(!det)return null;
+  const sc=yMode==='ovr'?det.ovr:yMode==='liga'?det.idxLiga:yMode==='pos'?det.idxPos:det.idxGeral;
+  if(sc==null||!Number.isFinite(sc))return null;
+  if(posFilter!=='all'){
+   const cat=posCat(r.pos)?.r||ptype(r.pos);
+   if(posFilter==='g'&&cat!=='g')return null;
+   if(posFilter==='d'&&cat!=='zag'&&cat!=='lat'&&cat!=='d')return null;
+   if(posFilter==='m'&&cat!=='vol'&&cat!=='mei'&&cat!=='m')return null;
+   if(posFilter==='a'&&cat!=='pon'&&cat!=='ata'&&cat!=='a')return null;
+  }
+  if(ageFilter){
+   const a=+r.age;if(!a||a<ageFilter.minAge||a>ageFilter.maxAge)return null;
+  }
+  const xVal=xMode==='sal'?parseSal(r.sal):(+r.age||0);
+  if(xVal<=0||!Number.isFinite(xVal))return null;
+  return{r,det,sc,xVal,mins:parseMins(r.min),lowMin:parseMins(r.min)<mRef,isMarket};
+ }).filter(Boolean);
 
- // Compute Pareto Frontier (Maximize selected Y metric sc, Minimize Cost/Age xVal)
+ const squadPts=useMemo(()=>buildPts(act||[],false),[act,scoresObj,posFilter,ageFilter,xMode,yMode,mRef]);
+ const marketPts=useMemo(()=>showMarket?buildPts(marketPool||[],true):[],[showMarket,marketPool,scoresObj,posFilter,ageFilter,xMode,yMode,mRef]);
+ const pts=useMemo(()=>showMarket?[...squadPts,...marketPts]:squadPts,[showMarket,squadPts,marketPts]);
+
+ // Compute Pareto Frontier strictly on Meu Elenco (so market overlay informs without distorting club frontier)
  const paretoSet=useMemo(()=>{
-  const sorted=[...pts].filter(p=>!p.lowMin).sort((a,b)=>a.xVal-b.xVal||b.sc-a.sc);
+  const sorted=[...squadPts].filter(p=>!p.lowMin).sort((a,b)=>a.xVal-b.xVal||b.sc-a.sc);
   const front=[];let bestY=-1;
   sorted.forEach(p=>{if(p.sc>bestY){front.push(p);bestY=p.sc}});
-  return new Set(front.map(p=>p.r));
- },[pts]);
+  return new Set(front.map(p=>String(p.r.id||p.r.n)));
+ },[squadPts]);
 
  if(pts.length<3){
-  return html`<div class="card"><div class="card-hd"><h4 class="card-title">📐 Fronteira Eficiente de Pareto (Métrica × Custo/Idade)</h4></div>
-   <div class="empty-state">Importe ao menos 3 atletas com minutagem, salário/idade e métricas estatísticas para traçar a Fronteira Eficiente de Pareto.</div></div>`;
+  return html`<div class="card"><div class="card-hd" style=${{flexWrap:'wrap',gap:8}}><h4 class="card-title">📐 Fronteira Eficiente de Pareto (Métrica × Custo/Idade)</h4>
+   <div style=${{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center'}}>
+    <div class="seg" style=${{width:145}}>
+     <button class=${xMode==='sal'?'on':''} onClick=${()=>setXMode('sal')}>× Salário</button>
+     <button class=${xMode==='age'?'on':''} onClick=${()=>setXMode('age')}>× Idade</button>
+    </div>
+    ${marketPool.length>0&&html`<div class="seg" style=${{width:180}}>
+     <button class=${!showMarket?'on':''} onClick=${()=>setShowMarket(false)}>Meu Elenco</button>
+     <button class=${showMarket?'on':''} onClick=${()=>setShowMarket(true)}>+ Mercado</button>
+    </div>`}
+   </div></div>
+   <div class="empty-state">${xMode==='sal'&&!hasSal&&act.length>=3?'Coluna de salário não encontrada neste HTML. Clique em "× Idade" acima para visualizar a fronteira por faixa etária.':'Importe ao menos 3 atletas com minutagem, salário/idade e métricas estatísticas para traçar a Fronteira Eficiente de Pareto.'}</div></div>`;
  }
 
  const W=640,H=275,PL=48,PR=24,PT=22,PB=34;
@@ -2069,12 +2347,13 @@ function ParetoChart({act,scoresObj,cur,posFilter,ageFilter,onInspect}){
  const sx=v=>PL+((v-minX)/Math.max(1e-6,maxX-minX))*(W-PL-PR);
  const sy=v=>H-PB-((v-minY)/Math.max(1e-6,maxY-minY))*(H-PT-PB);
 
- const frontLine=[...pts].filter(p=>paretoSet.has(p.r)).sort((a,b)=>a.xVal-b.xVal);
+ const frontLine=[...squadPts].filter(p=>paretoSet.has(String(p.r.id||p.r.n))).sort((a,b)=>a.xVal-b.xVal);
  const polyPts=frontLine.map(p=>`${sx(p.xVal).toFixed(1)},${sy(p.sc).toFixed(1)}`).join(' ');
 
  const placed=[];
  const showLabel=p=>{
-  if(!paretoSet.has(p.r)&&p.sc<yMeta.hiLabel)return false;
+  if(p.isMarket)return false;
+  if(!paretoSet.has(String(p.r.id||p.r.n))&&p.sc<yMeta.hiLabel)return false;
   const cx=sx(p.xVal),cy=sy(p.sc);
   if(placed.some(q=>Math.abs(q.x-cx)<68&&Math.abs(q.y-cy)<16))return false;
   placed.push({x:cx,y:cy});
@@ -2085,18 +2364,23 @@ function ParetoChart({act,scoresObj,cur,posFilter,ageFilter,onInspect}){
   <div class="card-hd" style=${{flexWrap:'wrap',gap:8}}>
    <div>
     <h4 class="card-title">📐 Fronteira Eficiente de Pareto (Custo-Benefício)</h4>
-    <div style=${{fontSize:11.5,color:'var(--tx2)'}}>Pontos em <b style=${{color:'#4ade80'}}>verde</b> entregam o maior <b>${yMeta.short}</b> para aquele nível de ${xMode==='sal'?'salário':'idade'}.</div>
+    <div style=${{fontSize:11.5,color:'var(--tx2)'}}>Fronteira <b style=${{color:'#4ade80'}}>verde</b> calculada no Meu Elenco (${yMeta.short} × ${xMode==='sal'?'salário':'idade'}).${showMarket&&html` · <span style=${{color:'#60a5fa'}}>Círculos vazados = Mercado (${marketPts.length})</span>`}</div>
    </div>
-   <div style=${{display:'flex',gap:6,flexWrap:'wrap'}}>
-    <div class="seg" style=${{width:230}}>
+   <div style=${{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center'}}>
+    <div class="seg" style=${{width:275}}>
      <button class=${yMode==='ger'?'on':''} onClick=${()=>setYMode('ger')}>Idx Geral</button>
+     <button class=${yMode==='liga'?'on':''} onClick=${()=>setYMode('liga')}>Idx Liga</button>
      <button class=${yMode==='pos'?'on':''} onClick=${()=>setYMode('pos')}>Idx Pos</button>
-     <button class=${yMode==='ovr'?'on':''} onClick=${()=>setYMode('ovr')}>OVR FIFA</button>
+     <button class=${yMode==='ovr'?'on':''} onClick=${()=>setYMode('ovr')}>OVR</button>
     </div>
-    <div class="seg" style=${{width:155}}>
+    <div class="seg" style=${{width:145}}>
      <button class=${xMode==='sal'?'on':''} onClick=${()=>setXMode('sal')}>× Salário</button>
      <button class=${xMode==='age'?'on':''} onClick=${()=>setXMode('age')}>× Idade</button>
     </div>
+    ${marketPool.length>0&&html`<div class="seg" style=${{width:180}}>
+     <button class=${!showMarket?'on':''} onClick=${()=>setShowMarket(false)}>Meu Elenco</button>
+     <button class=${showMarket?'on':''} onClick=${()=>setShowMarket(true)}>+ Mercado</button>
+    </div>`}
    </div>
   </div>
   <div style=${{position:'relative'}}>
@@ -2110,43 +2394,54 @@ function ParetoChart({act,scoresObj,cur,posFilter,ageFilter,onInspect}){
     <text x=${PL-34} y=${(PT+H-PB)/2} transform=${`rotate(-90 ${PL-34} ${(PT+H-PB)/2})`} textAnchor="middle" fontSize="10" fontWeight="700" fill="#d1d5db">${yMeta.label}</text>
     <text x=${(PL+W-PR)/2} y=${H-8} textAnchor="middle" fontSize="10" fontWeight="700" fill="#d1d5db">${xMode==='sal'?`SALÁRIO (${cur}) →`:'IDADE (ANOS) →'}</text>
     ${frontLine.length>1&&html`<polyline points=${polyPts} fill="none" stroke="#4ade80" strokeWidth="2" strokeDasharray="5 3" opacity="0.85"/>`}
-    ${pts.map((p,i)=>{
-     const cx=sx(p.xVal),cy=sy(p.sc),isP=paretoSet.has(p.r),lbl=showLabel(p);
-     return html`<g key=${i} style=${{cursor:'pointer'}} onMouseEnter=${()=>setHov(p)} onMouseLeave=${()=>setHov(null)} onClick=${()=>onInspect(p.r)}>
-      <circle cx=${cx} cy=${cy} r=${isP?6.5:4.5} fill=${isP?'#4ade80':p.lowMin?'#fbbf24':'#60a5fa'} fillOpacity=${p.lowMin?0.55:0.9} stroke="#0b0f0b" strokeWidth="1.5"/>
+    ${showMarket&&marketPts.map((p,i)=>{
+     const cx=sx(p.xVal),cy=sy(p.sc);
+     return html`<g key=${'m-'+String(p.r.id||i)} style=${{cursor:'pointer'}} onMouseEnter=${()=>setHov(p)} onMouseLeave=${()=>setHov(null)} onClick=${()=>onInspect(p.r)}>
+      <circle cx=${cx} cy=${cy} r="3.8" fill="#60a5fa" fillOpacity="0.22" stroke="#60a5fa" strokeWidth="1.2" strokeDasharray="2 1.5"/>
+     </g>`;
+    })}
+    ${squadPts.map((p,i)=>{
+     const cx=sx(p.xVal),cy=sy(p.sc),isP=paretoSet.has(String(p.r.id||p.r.n)),lbl=showLabel(p);
+     return html`<g key=${'s-'+String(p.r.id||i)} style=${{cursor:'pointer'}} onMouseEnter=${()=>setHov(p)} onMouseLeave=${()=>setHov(null)} onClick=${()=>onInspect(p.r)}>
+      <circle cx=${cx} cy=${cy} r=${isP?6.5:4.8} fill=${isP?'#4ade80':p.lowMin?'#fbbf24':'#60a5fa'} fillOpacity=${p.lowMin?0.6:0.95} stroke="#0b0f0b" strokeWidth="1.5"/>
       ${lbl&&html`<text x=${Math.min(W-PR-45,cx+8)} y=${Math.max(PT+10,cy-4)} fontSize="10.5" fontWeight="700" fill="#e5e7eb" stroke="#0b0f0b" strokeWidth="3" paintOrder="stroke">${shortN(p.r.n)} (${p.sc})</text>`}
      </g>`;
     })}
    </svg>
-   ${hov&&html`<div style=${{position:'absolute',top:10,right:12,background:'#151c15',border:'1px solid #4ade80',borderRadius:6,padding:'8px 12px',boxShadow:'0 6px 20px #000c',pointerEvents:'none',fontSize:12}}>
-    <div style=${{fontWeight:800,color:'#ffe600'}}>${hov.r.n} <span style=${{color:'var(--tx2)',fontWeight:500}}>· ${hov.r.pos}</span></div>
-    <div class="tnum" style=${{marginTop:2}}>OVR: <b>${hov.det.ovr}</b> · Idx Pos: <b>${hov.det.idxPos}</b> · Idx Geral: <b>${hov.det.idxGeral}</b></div>
-    <div class="tnum" style=${{marginTop:2,color:'var(--tx2)'}}>${xMode==='sal'?`Salário: ${fCompact(hov.xVal,cur)}`:`Idade: ${hov.xVal} anos`} · Min: ${hov.mins}'</div>
-    ${paretoSet.has(hov.r)&&html`<div style=${{color:'#4ade80',fontSize:11,fontWeight:700,marginTop:2}}>★ Na Fronteira Eficiente de Pareto</div>`}
+   ${hov&&html`<div style=${{position:'absolute',top:10,right:12,background:'#151c15',border:`1px solid ${hov.isMarket?'#60a5fa':'#4ade80'}`,borderRadius:6,padding:'8px 12px',boxShadow:'0 6px 20px #000c',pointerEvents:'none',fontSize:12,maxWidth:280}}>
+    <div style=${{fontWeight:800,color:hov.isMarket?'#93c5fd':'#ffe600'}}>${hov.r.n} <span style=${{color:'var(--tx2)',fontWeight:500}}>· ${hov.r.club||'—'}</span></div>
+    <div style=${{fontSize:10.5,color:'var(--tx2)',marginTop:1}}>${hov.r.pos} · <span class=${hov.isMarket?'bdg bdg-ln':'bdg bdg-sc'} style=${{padding:'0 5px'}}>${hov.isMarket?'Mercado':'Meu Elenco'}</span> · ${idxPosSourceLabel(hov.det.idxPosSource)}</div>
+    <div class="tnum" style=${{marginTop:3}}>OVR: <b>${hov.det.ovr}</b> · Liga: <b>${hov.det.idxLiga??'—'}</b> · Pos: <b>${hov.det.idxPos??'—'}</b> · Ger: <b>${hov.det.idxGeral??'—'}</b></div>
+    <div class="tnum" style=${{marginTop:2,color:'var(--tx2)'}}>${xMode==='sal'?`Salário: ${fmtMoneyCompact(hov.xVal,cur)}`:`Idade: ${hov.xVal} anos`} · Min: ${hov.mins}'</div>
+    ${!hov.isMarket&&paretoSet.has(String(hov.r.id||hov.r.n))&&html`<div style=${{color:'#4ade80',fontSize:11,fontWeight:700,marginTop:2}}>★ Na Fronteira Eficiente de Pareto</div>`}
     ${hov.lowMin&&html`<div style=${{color:'#fbbf24',fontSize:11,marginTop:2}}>⚠️ Amostra abaixo de M_ref (${mRef}')</div>`}
    </div>`}
   </div>
  </div>`;
 }
 
-/* --- MODULE C: SLIDE-OVER DRAWER "METODOLOGIA & MOTOR 3 CAMADAS (v5)" --- */
+/* --- MODULE C: SLIDE-OVER DRAWER "METODOLOGIA & MOTOR 3 CAMADAS (v6.0)" --- */
 function MethodologyDrawer({d,u,scoresObj,onClose}){
- const act=activeImp(d.imp,d.myClub,d.impMode,d.club);
- const mRef=scoresObj.mRef||450;
+ const act=getSquadPool(d.imp,d.myClub,d.impMode,d.club);
+ const market=getMarketPool(d.imp,d.myClub,d.impMode,d.club);
+ const resolvedClub=resolveMyClub(d.imp,d.myClub,d.club,d.impMode);
+ const multiClub=isMultiClubLeague(d.imp,d.impMode);
+ const mRef=scoresObj?.mRef||390;
+ const meta=scoresObj?.metaV6||null;
  const sampleEntry=useMemo(()=>{
   for(const r of act){
-   const det=scoresObj.details.get(r);
+   const det=getDet(scoresObj,r);
    if(det&&det.mins>=mRef)return{r,det};
   }
-  const first=act.find(r=>scoresObj.details.has(r));
-  return first?{r:first,det:scoresObj.details.get(first)}:null;
+  const first=act.find(r=>!!getDet(scoresObj,r));
+  return first?{r:first,det:getDet(scoresObj,first)}:null;
  },[act,scoresObj,mRef]);
 
  return html`<div class="drawer-bg" onClick=${onClose}><div class="drawer" onClick=${e=>e.stopPropagation()}>
   <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',borderBottom:'1px solid var(--ln)',paddingBottom:12}}>
    <div>
-    <h3 style=${{margin:0,fontSize:18,color:'#ffe600'}}>📐 Motor Estatístico v5 (3 Camadas)</h3>
-    <div style=${{fontSize:12,color:'var(--tx2)',marginTop:2}}>Suavização Bayesiana, Z-Score Robusto e Âncoras Externas FIFA</div>
+    <h3 style=${{margin:0,fontSize:18,color:'#ffe600'}}>📐 Motor Estatístico v6.0 (3 Camadas)</h3>
+    <div style=${{fontSize:12,color:'var(--tx2)',marginTop:2}}>SERIE_A_REF (N=337), Suavização Bayesiana, Beta-Binomial e Âncoras FIFA</div>
    </div>
    <button onClick=${onClose} style=${{fontSize:16,padding:'4px 10px'}}>×</button>
   </div>
@@ -2154,7 +2449,7 @@ function MethodologyDrawer({d,u,scoresObj,onClose}){
   <!-- Method & M_ref controls inside drawer -->
   <div style=${{background:'#0d120d',padding:12,borderRadius:8,border:'1px solid var(--ln)',display:'flex',flexDirection:'column',gap:10}}>
    <div>
-    <div style=${{fontSize:11.5,fontWeight:700,marginBottom:6}}>Método de Agregação Intra-Setor (Idx Pos):</div>
+    <div style=${{fontSize:11.5,fontWeight:700,marginBottom:6}}>Método de Agregação (Idx Liga / Idx Pos):</div>
     <div class="seg">
      <button class=${(d.idxMethod||'weighted')==='weighted'?'on':''} onClick=${()=>u(x=>{x.idxMethod='weighted'})}>Ponderado Setorial</button>
      <button class=${d.idxMethod==='topsis'?'on':''} onClick=${()=>u(x=>{x.idxMethod='topsis'})}>TOPSIS</button>
@@ -2164,38 +2459,56 @@ function MethodologyDrawer({d,u,scoresObj,onClose}){
    <div style=${{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,borderTop:'1px solid #232b23',paddingTop:8}}>
     <div style=${{fontSize:11.5}}>
      <b>Referência Bayesiana (M_ref):</b>
-     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>Minutos necessários para 50% de peso estatístico (padrão: 450')</div>
+     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>Minutos necessários para 50% de peso estatístico (padrão: 390')</div>
     </div>
     <input type="number" min="45" step="45" style=${{width:76,background:'#151c15',border:'1px solid var(--ln)',borderRadius:4,textAlign:'center',fontWeight:700}} value=${mRef} onChange=${e=>u(x=>{x.mRef=Math.max(45,num(e.target.value))})}/>
    </div>
   </div>
 
+  <!-- LIVE metaV6 DIAGNOSTIC BLOCK -->
+  ${meta&&html`<div style=${{background:'#0d1418',border:'1px solid #3b82f666',borderRadius:8,padding:12,fontSize:11.5}}>
+   <div style=${{fontWeight:800,color:'#93c5fd',marginBottom:6}}>📡 Diagnóstico ao Vivo (metaV6)</div>
+   <div style=${{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'4px 12px'}} class="tnum">
+    <div>Modo: <b>${multiClub?'Liga/Mercado':'Clube + Emp.'}</b></div>
+    <div>Clube ativo: <b style=${{color:'#ffe600'}}>${resolvedClub||'—'}</b></div>
+    <div>Pool: <b>Elenco ${act.length} · Mercado ${market.length}</b></div>
+    <div>Sigma: <b>${meta.sigmaSourceSummary?.mode||'—'}</b> (${meta.sigmaSourceSummary?.empirical||0} emp / ${meta.sigmaSourceSummary?.fallback||0} ref)</div>
+    <div>Flags HTML: <b>${['hasProg','hasBlq','hasGkAdv'].map(f=>`${f}:${meta.datasetFlags?.[f]?'✓':'—'}`).join(' · ')}</b></div>
+    <div>Início temporada: <b>${meta.isEarlySeason?'Sim':'Não'}</b> (bench ${meta.minBenchSquad}'/${meta.minBenchLeague}')</div>
+    <div>Fallback GOL: <b>${meta.gkFallbackCount||0}</b> atleta(s)</div>
+    <div>Cobertura média: <b>${Math.round((meta.avgCoverage||0)*100)}%</b></div>
+    <div>Parâmetros: <b>M_ref ${meta.mRef}' · minMins ${meta.minMins}'</b></div>
+    <div>Método: <b>${meta.idxMethod}</b> · Âncora OVR <b>${meta.ovrAnchor}</b></div>
+   </div>
+  </div>`}
+
   <div>
-   <h4 style=${{margin:'0 0 6px',fontSize:14,color:'#4ade80'}}>Camada 1 · Idx Pos (0–100) — Disputa na Função</h4>
-   <p style=${{margin:'0 0 8px',color:'var(--tx2)',lineHeight:1.5}}>Compara o atleta apenas contra pares do mesmo setor (com separação entre <b>PON</b> e <b>ATA</b>) usando Z-Score limitado <code>[-2, +2]</code> sobre base <code>50</code>, puxando amostras curtas em direção à linha neutra <code>48</code>:</p>
-   <div class="formula-box">Z_clamp = clamp((x - μ_setor) / σ_setor, -2.0, +2.0)
+   <h4 style=${{margin:'0 0 6px',fontSize:14,color:'#4ade80'}}>Camada 1 · Idx Liga & Idx Pos (0–100)</h4>
+   <p style=${{margin:'0 0 8px',color:'var(--tx2)',lineHeight:1.5}}>Classificação posicional híbrida (<b>posCat</b>) separando 7 setores (<b>GOL, ZAG, LAT, VOL, MEI, PON, ATA</b>). Em <b>Idx Liga</b>, o atleta é comparado à referência fixa <code>SERIE_A_REF (N=337)</code> com <code>σ</code> empírico da liga quando <code>N_setor ≥ 15</code> (senão <code>estimated-fallback</code>). Em <b>Idx Pos</b> (intra-clube), setores com <code>N ${'<'} 2</code> elegíveis assumem <b>100% Idx Liga</b> e <code>N = 2</code> usa piso anti-explosão <code>sd_eff ≥ 0.50·σ_liga</code>. <b>TOPSIS</b> e <b>Euclidiana</b> operam com âncoras fixas <code>±2.0·w_norm</code>.</p>
+   <div class="formula-box">Z_clamp = clamp((x - μ_ref) / σ_eff, -2.0, +2.0)
 Pilar_Base = 50 + 22 · Z_clamp
 C_min = Minutos / (Minutos + ${mRef})
-Idx_Pos = 48 + C_min · (Idx_Bruto - 48)</div>
+Idx = 48 + C_min · (Idx_Bruto - 48)</div>
   </div>
 
   <div>
    <h4 style=${{margin:'0 0 6px',fontSize:14,color:'#93c5fd'}}>Camada 2 · Idx Geral (0–100) — Ranking Transversal</h4>
-   <p style=${{margin:'0 0 8px',color:'var(--tx2)',lineHeight:1.5}}>Combina eficiência posicional, nota média do motor do FM e volume real de utilização para ordenar todo o plantel (1º ao 30º):</p>
-   <div class="formula-box">Idx_Geral = 0.45·Idx_Pos + 0.30·Score_NotaFM + 0.25·Score_Minutagem</div>
+   <p style=${{margin:'0 0 8px',color:'var(--tx2)',lineHeight:1.5}}>Integra desempenho contra a liga, disputa interna no clube, nota média FM (escala <code>/0.65</code>) e volume de minutagem adaptativo ao estágio da temporada (com renormalização automática se algum componente faltar):</p>
+   <div class="formula-box">Idx_Geral = 0.45·Idx_Liga + 0.25·Idx_Pos + 0.20·Score_Nota + 0.10·Score_Min
+Score_Nota = clamp(50 + ((Nota - μ_nota_setor) / 0.65) · 45, 0, 100)</div>
    <div style=${{display:'flex',flexWrap:'wrap',gap:6,marginTop:8}}>
     <span class="bdg bdg-pilar">Pilar (75–100)</span>
     <span class="bdg bdg-tit">Titular / Rotação (58–74)</span>
-    <span class="bdg bdg-obs">Observação (42–57)</span>
-    <span class="bdg bdg-neg">Negociável (&lt;42)</span>
+    <span class="bdg bdg-obs">Observação (48–57)</span>
+    <span class="bdg bdg-neg">Negociável (${'<'}48)</span>
    </div>
   </div>
 
   <div>
-   <h4 style=${{margin:'0 0 6px',fontSize:14,color:'#ffe600'}}>Camada 3 · OVR FIFA (45–99) — Régua Externa de Mercado</h4>
-   <p style=${{margin:'0 0 8px',color:'var(--tx2)',lineHeight:1.5}}>Calibrado por âncoras externas fixas (independentes do elenco interno) nos <b>6 pilares hexagonais</b> específicos de cada posição:</p>
+   <h4 style=${{margin:'0 0 6px',fontSize:14,color:'#ffe600'}}>Camada 3 · OVR FIFA (45–99) — Régua Externa</h4>
+   <p style=${{margin:'0 0 8px',color:'var(--tx2)',lineHeight:1.5}}>Calculado sobre <b>6 eixos hexagonais</b> por setor, incluindo os eixos compostos <b>CON</b> (conservação/progressão) e <b>DRI & MOB</b>, taxas suavizadas via <b>Beta-Binomial (k = 5)</b> e fallback dinâmico para <b>GOL</b> quando faltam métricas avançadas. Confiabilidade <code>cOvr</code> com base <code>0.25 / 0.55</code>, âncora média Série A em <b>73</b> e compressão suave <b>86 / 0.85</b> acima do patamar de elite.</p>
    <table class="mv-tbl"><thead><tr><th>Patamar de Referência</th><th class="c">Faixa OVR</th><th>Perfil Competitivo</th></tr></thead><tbody>
-    <tr><td><b>Elite Mundial</b></td><td class="c tnum" style=${{color:'#38bdf8',fontWeight:800}}>93 – 96</td><td style=${{fontSize:11.5}}>Top 1% global (Bola de Ouro / Champions)</td></tr>
+    <tr><td><b>Elite Mundial</b></td><td class="c tnum" style=${{color:'#38bdf8',fontWeight:800}}>93 – 96</td><td style=${{fontSize:11.5}}>Top 1% global (compressão 86/0.85)</td></tr>
     <tr><td><b>Destaque Série A</b></td><td class="c tnum" style=${{color:'#ffe600',fontWeight:800}}>77 – 84</td><td style=${{fontSize:11.5}}>Titular de topo no Brasileirão / Seleção</td></tr>
     <tr><td><b>Média Série A</b></td><td class="c tnum" style=${{color:'#4ade80',fontWeight:800}}>~73</td><td style=${{fontSize:11.5}}>Polígono pontilhado de referência no Radar</td></tr>
    </tbody></table>
@@ -2207,12 +2520,13 @@ Idx_Pos = 48 + C_min · (Idx_Bruto - 48)</div>
     <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8,gap:8}}>
      <div>
       <b style=${{fontSize:13.5,color:'#ffe600'}}>${sampleEntry.r.n}</b>
-      <div style=${{fontSize:11,color:'var(--tx2)'}}>${sampleEntry.det.sec} · ${sampleEntry.det.mins}' (C_min = ${Math.round(sampleEntry.det.cMin*100)}%)</div>
+      <div style=${{fontSize:11,color:'var(--tx2)'}}>${sampleEntry.det.sec} · ${sampleEntry.det.mins}' (C_min = ${Math.round(sampleEntry.det.cMin*100)}%) · ${idxPosSourceLabel(sampleEntry.det.idxPosSource)}</div>
      </div>
-     <div style=${{display:'flex',gap:6,alignItems:'center'}}>
+     <div style=${{display:'flex',gap:5,alignItems:'center',flexWrap:'wrap'}}>
       <span class="bdg bdg-sc-hi">OVR ${sampleEntry.det.ovr}</span>
-      <span class="bdg bdg-sc">Pos ${sampleEntry.det.idxPos}</span>
-      <span class=${sampleEntry.det.mgmt.cls}>Ger ${sampleEntry.det.idxGeral}</span>
+      <span class="bdg bdg-ln">Liga ${sampleEntry.det.idxLiga??'—'}</span>
+      <span class="bdg bdg-sc">Pos ${sampleEntry.det.idxPos??'—'}</span>
+      <span class=${sampleEntry.det.mgmt.cls}>Ger ${sampleEntry.det.idxGeral??'—'}</span>
      </div>
     </div>
     <table class="mv-tbl"><thead><tr><th>Pilar Setorial</th><th class="c">Peso</th><th class="c">Valor/90</th><th class="c">Z-Base</th></tr></thead><tbody>
@@ -2235,10 +2549,17 @@ Idx_Pos = 48 + C_min · (Idx_Bruto - 48)</div>
 function PlayerModal({p,det,d,u,onClose}){
  if(!p)return null;
  const mins=parseMins(p.min),p90=v=>mins>0?f2((v||0)*90/mins):'—';
- const mRef=d?.mRef??450;
+ const mRef=d?.mRef??390;
  const gls=dnum(DG(p,DRES.g)),ast=dnum(DG(p,DRES.a)),xg=dnum(DG(p,DRES.xg)),xa=dnum(DG(p,DRES.xa));
  const pd=dnum(DG(p,DRES.pch)),ocg=dnum(DG(p,DRES.ocg)),prog=dnum(DG(p,DRES.prog));
  const tk=dnum(DG(p,DRES.tk)),crt=dnum(DG(p,DRES.crt)),prc=dnum(DG(p,DRES.prc));
+ const alreadyInBuy=isInBuy(d?.buy,p);
+ const isMarket=!!det?.isMarket;
+ const covPct=det?.cov?Math.round(((det.cov.axisAvgRatio!==undefined?det.cov.axisAvgRatio:det.cov.ratio)||0)*100):null;
+
+ const sendToBuy=()=>u(x=>{
+  addPlayerToBuy(p,det,x);
+ });
 
  const sendToSell=()=>u(x=>{
   if(!x.sell.some(r=>r.n.trim()&&samePlayerRef(r,p))){
@@ -2263,7 +2584,7 @@ function PlayerModal({p,det,d,u,onClose}){
  const strongPillars=hexPillars.filter(ax=>ax.val!==null&&ax.val!==undefined&&ax.val>=77).sort((a,b)=>b.val-a.val);
  const weakPillars=hexPillars.filter(ax=>ax.val!==null&&ax.val!==undefined&&ax.val<66).sort((a,b)=>a.val-b.val);
 
- return html`<div class="modal-bg" onClick=${onClose}><div class="modal" style=${{maxWidth:680}} onClick=${e=>e.stopPropagation()}>
+ return html`<div class="modal-bg" onClick=${onClose}><div class="modal" style=${{maxWidth:690}} onClick=${e=>e.stopPropagation()}>
   <!-- FIFA CARD HEADER -->
   <div class="fifa-card">
    <div style=${{display:'flex',gap:14,alignItems:'center'}}>
@@ -2274,30 +2595,36 @@ function PlayerModal({p,det,d,u,onClose}){
     </div>`}
     <div style=${{width:62,height:62,flex:'none'}}><${Face} id=${p.id} name=${p.n} ng=${p.ng} syn=${p.syn} sz=${62}/></div>
     <div style=${{flex:1,minWidth:0}}>
-     <div style=${{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+     <div style=${{display:'flex',alignItems:'center',gap:6,flexWrap:'wrap'}}>
       <span style=${{fontSize:18,fontWeight:900,color:'#ffe600',letterSpacing:'-.2px'}}>${p.n}</span>
       ${p.num&&html`<span class="bdg" style=${{background:'#ffffff18',color:'#fff'}}>#${p.num}</span>`}
+      ${isMarket&&html`<span class="bdg bdg-ln">Mercado</span>`}
+      ${det?.idxPosSource==='league-fallback-n1'&&html`<span class="bdg bdg-wrn">N=1 → Liga</span>`}
       ${det&&html`<span class=${det.mgmt.cls} title=${det.mgmt.desc}>${det.mgmt.label}</span>`}
      </div>
-     <div style=${{fontSize:12,color:'#d1d5db',marginTop:3}}>${p.pos||'—'} · ${p.age?p.age+' anos':''} · ${p.nat||'—'} · ID: ${p.id}${(p.syn||isSynId(p.id))?' (sintético)':''}</div>
+     <div style=${{fontSize:12,color:'#d1d5db',marginTop:3}}>${p.club?p.club+' · ':''}${p.pos||'—'} · ${p.age?p.age+' anos':''} · ${p.nat||'—'} · ID: ${p.id}${(p.syn||isSynId(p.id))?' (sintético)':''}</div>
      <div style=${{fontSize:11.5,color:'var(--tx2)',marginTop:2}}>Contrato: <b style=${{color:'#fff'}}>${p.exp||'—'}</b> · Salário: <b style=${{color:'#4ade80'}}>${p.sal||'—'}</b> · Valor: <b style=${{color:'#ffe600'}}>${p.valStr||'—'}</b></div>
     </div>
     <button onClick=${onClose} style=${{fontSize:16,alignSelf:'flex-start',padding:'3px 9px'}}>×</button>
    </div>
 
    <!-- 3-LAYER SYNCHRONIZED METRICS STRIP -->
-   ${det&&html`<div style=${{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8,marginTop:12,paddingTop:10,borderTop:'1px solid #ffffff1a'}}>
-    <div style=${{background:'#0b0f0b99',borderRadius:6,padding:'6px 10px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-     <div><div style=${{fontSize:9.5,color:'var(--tx2)',fontWeight:700}}>IDX POS (${det.secShort})</div><div style=${{fontSize:10,color:'#9ca3af'}}>Confiabilidade: ${Math.round(det.cMin*100)}%</div></div>
-     <div class="tnum" style=${{fontSize:20,fontWeight:900,color:'#4ade80'}}>${det.idxPos}</div>
+   ${det&&html`<div style=${{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8,marginTop:12,paddingTop:10,borderTop:'1px solid #ffffff1a'}}>
+    <div style=${{background:'#0b0f0b99',borderRadius:6,padding:'6px 9px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+     <div><div style=${{fontSize:9.5,color:'var(--tx2)',fontWeight:700}}>IDX LIGA</div><div style=${{fontSize:9.5,color:'#9ca3af'}}>Régua Série A</div></div>
+     <div class="tnum" style=${{fontSize:19,fontWeight:900,color:'#93c5fd'}}>${det.idxLiga??'—'}</div>
     </div>
-    <div style=${{background:'#0b0f0b99',borderRadius:6,padding:'6px 10px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-     <div><div style=${{fontSize:9.5,color:'var(--tx2)',fontWeight:700}}>IDX GERAL</div><div style=${{fontSize:10,color:'#9ca3af'}}>45% Pos · 30% Nota · 25% Min</div></div>
-     <div class="tnum" style=${{fontSize:20,fontWeight:900,color:'#60a5fa'}}>${det.idxGeral}</div>
+    <div style=${{background:'#0b0f0b99',borderRadius:6,padding:'6px 9px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+     <div><div style=${{fontSize:9.5,color:'var(--tx2)',fontWeight:700}}>IDX POS (${det.secShort})</div><div style=${{fontSize:9.5,color:'#9ca3af'}}>${idxPosSourceLabel(det.idxPosSource)} · ${Math.round(det.cMin*100)}%</div></div>
+     <div class="tnum" style=${{fontSize:19,fontWeight:900,color:'#4ade80'}}>${det.idxPos??'—'}</div>
     </div>
-    <div style=${{background:'#0b0f0b99',borderRadius:6,padding:'6px 10px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-     <div><div style=${{fontSize:9.5,color:'var(--tx2)',fontWeight:700}}>OVR EXTERNO</div><div style=${{fontSize:10,color:'#9ca3af'}}>Série A: 77–84 · Elite: 93+</div></div>
-     <div class="tnum" style=${{fontSize:20,fontWeight:900,color:'#ffe600'}}>${det.ovr}</div>
+    <div style=${{background:'#0b0f0b99',borderRadius:6,padding:'6px 9px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+     <div><div style=${{fontSize:9.5,color:'var(--tx2)',fontWeight:700}}>IDX GERAL</div><div style=${{fontSize:9.5,color:'#9ca3af'}}>45% Liga · 25% Pos · 20% Nota · 10% Min</div></div>
+     <div class="tnum" style=${{fontSize:19,fontWeight:900,color:'#60a5fa'}}>${det.idxGeral??'—'}</div>
+    </div>
+    <div style=${{background:'#0b0f0b99',borderRadius:6,padding:'6px 9px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+     <div><div style=${{fontSize:9.5,color:'var(--tx2)',fontWeight:700}}>OVR EXTERNO</div><div style=${{fontSize:9.5,color:'#9ca3af'}}>${covPct!=null?`Cob. ${covPct}%`:'Série A: 77–84'}</div></div>
+     <div class="tnum" style=${{fontSize:19,fontWeight:900,color:'#ffe600'}}>${det.ovr??'—'}</div>
     </div>
    </div>`}
   </div>
@@ -2335,8 +2662,11 @@ function PlayerModal({p,det,d,u,onClose}){
    ${det.gkFallback&&det.gkNote&&html`<div style=${{background:'#1e3a8a33',border:'1px solid #60a5fa66',color:'#dbeafe',borderRadius:6,padding:'6px 10px',fontSize:11.5}}>
     ℹ️ <b>Fallback Goleiro Ativo:</b> ${det.gkNote}
    </div>`}
+   ${covPct!=null&&covPct<100&&html`<div style=${{background:'#161e26',border:'1px solid #374151',color:'#d1d5db',borderRadius:6,padding:'6px 10px',fontSize:11.5}}>
+    ℹ️ <b>Cobertura estatística: ${covPct}%</b> (${det.cov?.status==='low-coverage'?'baixa cobertura':'parcial'}) — pesos renormalizados apenas sobre métricas presentes no HTML.
+   </div>`}
    ${det.lowMin&&html`<div style=${{background:'#451a03',border:'1px solid #d9770688',color:'#fde68a',borderRadius:6,padding:'6px 10px',fontSize:11.5}}>
-    ⚠️ <b>Aviso de Amostra Curta (${mins}' &lt; ${mRef}'):</b> Confiabilidade bayesiana em <b>${Math.round(det.cMin*100)}%</b>. O Idx Pos foi suavizado em direção à linha neutra (48) para evitar distorções de poucos jogos.
+    ⚠️ <b>Aviso de Amostra Curta (${`${mins}' < ${mRef}'`}):</b> Confiabilidade bayesiana em <b>${Math.round(det.cMin*100)}%</b>. O Idx foi suavizado em direção à linha neutra (48) para evitar distorções de poucos jogos.
    </div>`}
    <div style=${{background:'#101812',border:'1px solid #263528',borderRadius:6,padding:'7px 10px',fontSize:11.5,display:'flex',flexDirection:'column',gap:3}}>
     <div><b style=${{color:'#4ade80'}}>✦ Pontos Fortes:</b> ${strongPillars.length?strongPillars.map(s=>`${s.l} (${s.val})`).join(', '):'Perfil equilibrado sem picos extremos acima de 77.'}</div>
@@ -2357,8 +2687,9 @@ function PlayerModal({p,det,d,u,onClose}){
   </div>
 
   <div style=${{display:'flex',gap:8,justifyContent:'flex-end',marginTop:14,flexWrap:'wrap'}}>
-   <button onClick=${sendToLoan} style=${{background:'#1e3a8a',borderColor:'#3b82f6',color:'#dbeafe',fontWeight:700}}>🔄 Enviar para Empréstimos</button>
-   <button onClick=${sendToSell} style=${{background:'#b45309',borderColor:'#f59e0b',color:'#fff',fontWeight:700}}>💰 Enviar para Vendas/Dispensas</button>
+   <button disabled=${alreadyInBuy} onClick=${sendToBuy} title="Adiciona a Compras Planejadas sem inventar valor de taxa de transferência" style=${{background:alreadyInBuy?'#166534':'#15803d',borderColor:'#4ade80',color:'#fff',fontWeight:700,opacity:alreadyInBuy?0.85:1,cursor:alreadyInBuy?'default':'pointer'}}>${alreadyInBuy?'✓ Já em Compras Planejadas':'+ Compras Planejadas'}</button>
+   ${!isMarket&&html`<button onClick=${sendToLoan} style=${{background:'#1e3a8a',borderColor:'#3b82f6',color:'#dbeafe',fontWeight:700}}>🔄 Enviar para Empréstimos</button>`}
+   ${!isMarket&&html`<button onClick=${sendToSell} style=${{background:'#b45309',borderColor:'#f59e0b',color:'#fff',fontWeight:700}}>💰 Enviar para Vendas/Dispensas</button>`}
    <button onClick=${onClose}>Fechar</button>
   </div>
  </div></div>`;
@@ -2397,7 +2728,7 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
  });
 
  const val=(r,k)=>{
-  const det=scoresObj.details.get(r);
+  const det=getDet(scoresObj,r);
   if(k==='n')return r.n;
   if(k==='id')return isSynId(r.id)?0:(+String(r.id).replace(/\D/g,'')||0);
   if(k==='num')return +r.num||0;
@@ -2413,7 +2744,7 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
   const m=S.dir==='desc'?-1:1;
   const isScoreKey=k=>['ovr','pos','ger','sc'].includes(k);
   ord.sort((a,b)=>{
-   const A=L[a],B=L[b],ea=S.k==='n'?!A.n.trim():(isScoreKey(S.k)?!scoresObj.details.has(A):!val(A,S.k)),eb=S.k==='n'?!B.n.trim():(isScoreKey(S.k)?!scoresObj.details.has(B):!val(B,S.k));
+   const A=L[a],B=L[b],ea=S.k==='n'?!A.n.trim():(isScoreKey(S.k)?!getDet(scoresObj,A):!val(A,S.k)),eb=S.k==='n'?!B.n.trim():(isScoreKey(S.k)?!getDet(scoresObj,B):!val(B,S.k));
    if(ea!==eb)return ea?1:-1;if(ea)return a-b;
    const x=S.k==='n'?A.n.localeCompare(B.n,'pt-BR',{sensitivity:'base'}):val(A,S.k)-val(B,S.k);
    return x?x*m:a-b;
@@ -2620,6 +2951,11 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
    ${posFilter!=='all'&&html`<button onClick=${()=>setPosFilter('all')} style=${{fontSize:10.5,padding:'2px 6px',background:'#166534',borderColor:'#4ade80'}}>Posição: ${posFilter.toUpperCase()} ×</button>`}
    ${ageFilter&&html`<button onClick=${()=>setAgeFilter(null)} style=${{fontSize:10.5,padding:'2px 6px',background:'#166534',borderColor:'#4ade80'}}>Idade: ${ageFilter.label} ×</button>`}
   </div>`}
+  ${L.length>0&&html`<div style=${{fontSize:10.5,color:'var(--tx2)',marginTop:6}}>
+   ${multiClub&&!resolvedClub
+    ?html`<span class="bdg bdg-wrn">Modo Liga sem clube selecionado (${clubCounts.length} clubes)</span>`
+    :html`Clube ativo: <b style=${{color:'#ffe600'}}>${resolvedClub||d.club||'—'}</b> · <b class="tnum">${actCnt}</b> atletas | Mercado: <b class="tnum" style=${{color:'#60a5fa'}}>${loanCnt}</b> atletas`}
+  </div>`}
  </div>
  ${!L.length?html`<div class="pad"><div class="empty-state">Nenhum atleta importado.<br/>Exporte a vista do elenco no FM 2024 (<b>Ctrl+P → Página Web HTML</b>) contendo colunas como <i>Nome, Posição, Idade, Mins, Cl Méd, Salário</i> (IDU opcional).</div></div>`:(multiClub&&!resolvedClub&&flt==='act')?html`<div class="pad"><div class="empty-state">Modo <b>Liga/Mercado</b> detectado (${clubCounts.length} clubes, ${L.length} atletas).<br/>Escolha seu time no seletor <b>Meu Clube</b> acima para isolar o elenco, ou clique em <b>Mercado (${loanCnt})</b> / <b>Todos (${L.length})</b>.</div></div>`:html`
  <div style=${{height:380,overflow:'auto'}}><table><thead><tr>
@@ -2627,14 +2963,14 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
   <th class="sh sticky-col" title="Ordenar por Nome (A–Z / Z–A)" onClick=${()=>sortBy('n')}>Jogador${ar('n')}</th>
   <th class="sh" style=${{width:40}} title="Nota Média do FM" onClick=${()=>sortBy('med')}>Méd${ar('med')}</th>
   <th class="sh" style=${{width:40}} title="OVR FIFA Externo (45–99 · Série A: 77–84)" onClick=${()=>sortBy('ovr')}>OVR${ar('ovr')}</th>
-  <th class="sh" style=${{width:40}} title="Idx Pos (0–100 · Disputa intra-setor com suavização bayesiana)" onClick=${()=>sortBy('pos')}>Pos${ar('pos')}</th>
-  <th class="sh" style=${{width:42}} title="Idx Geral (0–100 · Ranking transversal + Selo de Gestão)" onClick=${()=>sortBy('ger')}>Ger${ar('ger')}</th>
+  <th class="sh" style=${{width:40}} title="Idx Pos (0–100 · Disputa intra-setor ou Liga se N<2/Mercado)" onClick=${()=>sortBy('pos')}>Pos${ar('pos')}</th>
+  <th class="sh" style=${{width:42}} title="Idx Geral (0–100 · 45% Liga · 25% Pos · 20% Nota · 10% Min)" onClick=${()=>sortBy('ger')}>Ger${ar('ger')}</th>
   <th class="sh" style=${{width:44}} title="Minutos Jogados (M_ref bayesiano: ${scoresObj.mRef||390}')" onClick=${()=>sortBy('min')}>Min${ar('min')}</th>
   <th class="sh" style=${{width:82}} title="Salário (${d.salMult===52?'Semanal':'Mensal'})" onClick=${()=>sortBy('sal')}>Salário${ar('sal')}</th>
   <th></th>
  </tr></thead><tbody>
  ${ord.map(i=>{
-  const r=L[i],det=scoresObj.details.get(r),ey=expYear(r.exp),isOtherClub=resolvedClub&&r.club&&r.club!=='-'&&nz(r.club)!==nz(resolvedClub);
+  const r=L[i],det=getDet(scoresObj,r),ey=expYear(r.exp),isOtherClub=resolvedClub&&r.club&&r.club!=='-'&&nz(r.club)!==nz(resolvedClub);
   const mins=parseMins(r.min),mRef=scoresObj.mRef||390,isLowMin=mins>0&&mins<mRef;
   const ovrCol=det&&det.ovr!=null?(det.ovr>=84?'#38bdf8':det.ovr>=77?'#ffe600':det.ovr>=70?'#4ade80':'#9ca3af'):'#9ca3af';
   const posCls=det&&det.idxPos!=null?(det.idxPos>=72?'bdg bdg-sc-hi':det.idxPos<48?'bdg bdg-sc-lo':'bdg bdg-sc'):'';
@@ -2648,6 +2984,8 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
      <span>${r.pos||''}</span>
      ${r.ng&&html`<span class="bdg bdg-ng">NEWGEN</span>`}
      ${isForRow&&html`<span class="bdg bdg-est">EST</span>`}
+     ${det?.idxPosSource==='league-fallback-n1'&&html`<span class="bdg bdg-wrn" title="Setor com menos de 2 elegíveis no clube — Idx Pos assume 100% Idx Liga">N=1 → Liga</span>`}
+     ${det?.isMarket&&html`<span class="bdg bdg-ln" title="Atleta do mercado (avaliado exclusivamente contra a liga)">Mercado</span>`}
      ${isLowMin&&html`<span class="bdg bdg-lowmin" title=${`Amostra curta (${mins}' < M_ref ${mRef}'): suavização bayesiana ativa`}>⚠️ ${mins}'</span>`}
      ${/\bLes\b/i.test(r.est||'')&&html`<span class="bdg bdg-les">LES</span>`}
      ${(ey&&ey<=baseYear||r.exp==='-')&&html`<span class="bdg bdg-ctr" title="Contrato expirando">CTR ${r.exp||''}</span>`}
@@ -2657,14 +2995,14 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
    </td>
    <td class="imp c tnum" style=${{fontWeight:700,fontSize:11.5}}>${r.med||'—'}</td>
    <td class="imp c tnum" style=${{background:'#121812'}} title=${det?`OVR Externo: ${det.ovr??'—'} (${det.secShort})`:''}>${det&&det.ovr!=null?html`<b style=${{color:ovrCol,fontSize:12}}>${det.ovr}</b>`:'—'}</td>
-   <td class="imp c tnum" title=${det?`Idx Posicional (${det.secShort}): ${det.idxPos??'—'}/100`:''}>${det&&det.idxPos!=null?html`<span class=${posCls} style=${{padding:'1px 5px'}}>${det.idxPos}</span>`:'—'}</td>
-   <td class="imp c tnum" title=${det?`Idx Geral: ${det.idxGeral??'—'}/100 · ${det.mgmt.label}`:''}>${det&&det.idxGeral!=null?html`<span class=${gerCls} style=${{padding:'1px 5px'}}>${det.idxGeral}</span>`:'—'}</td>
+   <td class="imp c tnum" title=${det?`Idx Posicional (${det.secShort} · ${idxPosSourceLabel(det.idxPosSource)}): ${det.idxPos??'—'}/100`:''}>${det&&det.idxPos!=null?html`<span class=${posCls} style=${{padding:'1px 5px'}}>${det.idxPos}</span>`:'—'}</td>
+   <td class="imp c tnum" title=${det?`Idx Geral: ${det.idxGeral??'—'}/100 · Liga: ${det.idxLiga??'—'} · ${det.mgmt.label}`:''}>${det&&det.idxGeral!=null?html`<span class=${gerCls} style=${{padding:'1px 5px'}}>${det.idxGeral}</span>`:'—'}</td>
    <td class="imp c tnum" style=${{fontSize:11}}>${mins?mins+"'":'—'}</td>
    <td class="imp"><input class="tnum" value=${r.sal||''} onChange=${e=>u(x=>{x.imp[i].sal=e.target.value})}/></td>
    <td class="act" style=${{width:56}}><button title="Colocar no elenco: clique aqui e depois no 🔁 do espaço" style=${{background:sel&&sel.imp===i?'#f59e0b':'',color:'#fff'}} onClick=${()=>setSel(sel&&sel.imp===i?null:{imp:i})}>➕</button><button style=${{color:'#fff'}} onClick=${()=>{setSel(null);u(x=>{x.imp.splice(i,1);x._impRev=(x._impRev||0)+1})}}>×</button></td>
   </tr>`;
  })}</tbody></table></div>`}
- <div class="pad" style=${{opacity:.8,fontSize:11}}><b>Legenda v5:</b> <b>OVR</b> (Escala FIFA 45–99) · <b>Pos</b> (Intra-setor bayesiano) · <b>Ger</b> (Ranking geral + Selo de gestão). Clique no atleta para abrir a <b>Carta FIFA</b>.</div>
+ <div class="pad" style=${{opacity:.8,fontSize:11}}><b>Legenda v6.0:</b> <b>OVR</b> (Escala FIFA 45–99) · <b>Pos</b> (Intra-clube ou Liga) · <b>Ger</b> (45% Liga · 25% Pos · 20% Nota · 10% Min · cortes 75/58/48). Clique no atleta para abrir a <b>Carta FIFA</b>.</div>
  </${Sec}>`;
 }
 
@@ -2672,49 +3010,147 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
 const disDef=r=>{const c=posCat(String(r.pos||'').split(',')[0]);return !!c&&(c.r==='zag'||c.r==='lat'||c.r==='vol')};
 const disAtk=r=>/(^|\/)(PL|ATA|MO)(\/|\s*\()/i.test(String(r.pos||'').split(',')[0].trim());
 
-function CompareModal({act,scoresObj,onClose}){
- const[iA,setIA]=useState(0),[iB,setIB]=useState(Math.min(1,Math.max(0,act.length-1)));
- if(!act.length)return null;
- const A=act[iA]||act[0],B=act[iB]||act[0];
- const detA=scoresObj.details.get(A),detB=scoresObj.details.get(B);
+function CompareModal({d,u,act=[],marketPool=[],scoresObj,onClose}){
+ const[srcFilter,setSrcFilter]=useState('all'); // 'all' | 'squad' | 'market'
+ const cur=d?.cur||'€';
+ const squadList=act||[];
+ const marketList=marketPool||[];
+ const allPool=useMemo(()=>[
+  ...squadList.map(r=>({r,isMarket:false,id:String(r.id||'')})),
+  ...marketList.map(r=>({r,isMarket:true,id:String(r.id||'')}))
+ ],[squadList,marketList]);
+ const filteredPool=useMemo(()=>allPool.filter(o=>srcFilter==='all'||(srcFilter==='squad'?!o.isMarket:o.isMarket)),[allPool,srcFilter]);
+
+ const defaultA=squadList[0]?.id?String(squadList[0].id):(allPool[0]?.id||'');
+ const defaultB=marketList[0]?.id?String(marketList[0].id):(squadList[1]?.id?String(squadList[1].id):(allPool[1]?.id||defaultA));
+ const[idA,setIdA]=useState(defaultA),[idB,setIdB]=useState(defaultB);
+
+ if(!allPool.length)return null;
+ const findByIdOrFirst=(id,fallback)=>allPool.find(o=>o.id===id)||filteredPool[0]||fallback;
+ const objA=findByIdOrFirst(idA,allPool[0]);
+ const objB=findByIdOrFirst(idB,allPool[1]||allPool[0]);
+ const A=objA.r,B=objB.r;
+ const detA=getDet(scoresObj,A),detB=getDet(scoresObj,B);
+ const samePlayer=objA.id&&objB.id&&objA.id===objB.id;
+ const crossClub=objA.isMarket!==objB.isMarket||(A.club&&B.club&&nz(A.club)!==nz(B.club));
  const mA=parseMins(A.min)||1,mB=parseMins(B.min)||1;
- const sameRadarType=detA&&detB&&(detA.cat==='g')===(detB.cat==='g');
+ const isGkA=detA?.cat==='g',isGkB=detB?.cat==='g';
+ const sameRadarType=detA&&detB&&(isGkA===isGkB);
+
+ const optLabel=r=>{
+  const det=getDet(scoresObj,r);
+  const sec=det?.secShort||posCat(r.pos)?.r?.toUpperCase()||'—';
+  const mins=parseMins(r.min);
+  const ovr=det?.ovr??'—';
+  return `${r.n} — ${r.club||'—'} · ${sec} · ${mins}' · OVR ${ovr}`;
+ };
+
+ const renderOptions=()=>{
+  const sOpts=filteredPool.filter(o=>!o.isMarket);
+  const mOpts=filteredPool.filter(o=>o.isMarket);
+  if(srcFilter==='squad')return sOpts.map(o=>html`<option key=${o.id} value=${o.id}>${optLabel(o.r)}</option>`);
+  if(srcFilter==='market')return mOpts.map(o=>html`<option key=${o.id} value=${o.id}>${optLabel(o.r)}</option>`);
+  return html`
+   ${sOpts.length>0&&html`<optgroup label="Meu Elenco (${sOpts.length})">${sOpts.map(o=>html`<option key=${o.id} value=${o.id}>${optLabel(o.r)}</option>`)}</optgroup>`}
+   ${mOpts.length>0&&html`<optgroup label="Mercado (${mOpts.length})">${mOpts.map(o=>html`<option key=${o.id} value=${o.id}>${optLabel(o.r)}</option>`)}</optgroup>`}
+  `;
+ };
+
+ const fmtDelta=(a,b,fmtFn,isMoney=false)=>{
+  if(a===null||a===undefined||b===null||b===undefined||!Number.isFinite(a)||!Number.isFinite(b))return'—';
+  const diff=a-b;
+  if(Math.abs(diff)<0.005)return'0';
+  const sg=diff>0?'+':'';
+  return isMoney?fmtMoneyCompact(diff,cur):sg+fmtFn(diff);
+ };
+
+ const salA=parseSal(A.sal),salB=parseSal(B.sal);
+ const ageA=+A.age||0,ageB=+B.age||0;
  const metrics=[
-  {l:'OVR FIFA Externo',a:detA?.ovr??0,b:detB?.ovr??0,fmt:v=>v},
-  {l:'Idx Pos (Intra-Setor)',a:detA?.idxPos??0,b:detB?.idxPos??0,fmt:v=>v},
-  {l:'Idx Geral (Ranking)',a:detA?.idxGeral??0,b:detB?.idxGeral??0,fmt:v=>v},
-  {l:'Nota Média',a:pn(A.med),b:pn(B.med),fmt:v=>f2(v)},
-  {l:'Minutos Jogados',a:parseMins(A.min),b:parseMins(B.min),fmt:v=>v+"'" },
-  {l:'Gols + Assist /90',a:((dnum(DG(A,DRES.g))||0)+(dnum(DG(A,DRES.a))||0))*90/mA,b:((dnum(DG(B,DRES.g))||0)+(dnum(DG(B,DRES.a))||0))*90/mB,fmt:v=>f2(v)},
-  {l:'xG + xA /90',a:((dnum(DG(A,DRES.xg))||0)+(dnum(DG(A,DRES.xa))||0))*90/mA,b:((dnum(DG(B,DRES.xg))||0)+(dnum(DG(B,DRES.xa))||0))*90/mB,fmt:v=>f2(v)},
-  {l:'Passes Dec. + OCG /90',a:((dnum(DG(A,DRES.pch))||0)+(dnum(DG(A,DRES.ocg))||0))*90/mA,b:((dnum(DG(B,DRES.pch))||0)+(dnum(DG(B,DRES.ocg))||0))*90/mB,fmt:v=>f2(v)},
-  {l:'Passes Progressivos /90',a:(dnum(DG(A,DRES.prog))||0)*90/mA,b:(dnum(DG(B,DRES.prog))||0)*90/mB,fmt:v=>f2(v)},
-  {l:'Desarmes + Intercep. /90',a:((dnum(DG(A,DRES.tk))||0)+(dnum(DG(A,DRES.crt))||0))*90/mA,b:((dnum(DG(B,DRES.tk))||0)+(dnum(DG(B,DRES.crt))||0))*90/mB,fmt:v=>f2(v)},
-  {l:'Pressões Concluídas /90',a:(dnum(DG(A,DRES.prc))||0)*90/mA,b:(dnum(DG(B,DRES.prc))||0)*90/mB,fmt:v=>f2(v)},
-  {l:'Dribles (Fintas) /90',a:(dnum(DG(A,DRES.f))||0)*90/mA,b:(dnum(DG(B,DRES.f))||0)*90/mB,fmt:v=>f2(v)}
+  {l:'Idx Liga (Comparável)',a:detA?.idxLiga,b:detB?.idxLiga,fmt:v=>Math.round(v),deltaFmt:v=>Math.round(v)},
+  {l:'Idx Geral (Ranking)',a:detA?.idxGeral,b:detB?.idxGeral,fmt:v=>Math.round(v),deltaFmt:v=>Math.round(v)},
+  {l:'Idx Pos (Relativo)',a:detA?.idxPos,b:detB?.idxPos,fmt:v=>Math.round(v),deltaFmt:v=>Math.round(v)},
+  {l:'OVR FIFA Externo',a:detA?.ovr,b:detB?.ovr,fmt:v=>Math.round(v),deltaFmt:v=>Math.round(v)},
+  {l:'Nota Média',a:pn(A.med)||null,b:pn(B.med)||null,fmt:v=>f2(v),deltaFmt:v=>f2(v)},
+  {l:'Minutos Jogados',a:parseMins(A.min),b:parseMins(B.min),fmt:v=>v+"'",deltaFmt:v=>Math.round(v)+"'"},
+  {l:'Idade (Anos)',a:ageA||null,b:ageB||null,fmt:v=>v+'a',deltaFmt:v=>Math.round(v)+'a',lowerBetter:true},
+  {l:'Salário ('+cur+')',a:salA||null,b:salB||null,fmt:v=>fmtMoneyCompact(v,cur),deltaFmt:v=>v,isMoney:true,lowerBetter:true},
+  {l:'Gols + Assist /90',a:((dnum(DG(A,DRES.g))||0)+(dnum(DG(A,DRES.a))||0))*90/mA,b:((dnum(DG(B,DRES.g))||0)+(dnum(DG(B,DRES.a))||0))*90/mB,fmt:v=>f2(v),deltaFmt:v=>f2(v)},
+  {l:'xG + xA /90',a:((dnum(DG(A,DRES.xg))||0)+(dnum(DG(A,DRES.xa))||0))*90/mA,b:((dnum(DG(B,DRES.xg))||0)+(dnum(DG(B,DRES.xa))||0))*90/mB,fmt:v=>f2(v),deltaFmt:v=>f2(v)},
+  {l:'Passes Prog /90',a:(dnum(DG(A,DRES.prog))||0)*90/mA,b:(dnum(DG(B,DRES.prog))||0)*90/mB,fmt:v=>f2(v),deltaFmt:v=>f2(v)},
+  {l:'Des + Int /90',a:((dnum(DG(A,DRES.tk))||0)+(dnum(DG(A,DRES.crt))||0))*90/mA,b:((dnum(DG(B,DRES.tk))||0)+(dnum(DG(B,DRES.crt))||0))*90/mB,fmt:v=>f2(v),deltaFmt:v=>f2(v)},
+  {l:'Pressões Conc. /90',a:(dnum(DG(A,DRES.prc))||0)*90/mA,b:(dnum(DG(B,DRES.prc))||0)*90/mB,fmt:v=>f2(v),deltaFmt:v=>f2(v)},
+  {l:'Dribles (Fintas) /90',a:(dnum(DG(A,DRES.f))||0)*90/mA,b:(dnum(DG(B,DRES.f))||0)*90/mB,fmt:v=>f2(v),deltaFmt:v=>f2(v)}
  ];
- const nameCounts=useMemo(()=>buildNameCounts(act),[act]);
- const optLabel=r=>(nameCounts[nz(r.n)]||0)>1?`${r.n} (${r.club||'—'} · ${r.age?r.age+'a':'?a'})`:`${r.n} (${r.pos})`;
- return html`<div class="modal-bg" onClick=${onClose}><div class="modal" style=${{maxWidth:650}} onClick=${e=>e.stopPropagation()}>
-  <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}><b style=${{fontSize:15}}>⚖️ Comparador Direto (Radar Hexagonal & Por 90 min)</b><button onClick=${onClose}>×</button></div>
-  <div style=${{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:12}}>
-   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1.5px solid #4ade8088'}}>
-    <select value=${iA} onChange=${e=>setIA(+e.target.value)} style=${{width:'100%',fontWeight:700}}>${act.map((r,i)=>html`<option key=${r.id||i} value=${i}>${optLabel(r)}</option>`)}</select>
-    <div style=${{display:'flex',alignItems:'center',gap:8,marginTop:8}}><${Face} id=${A.id} name=${A.n} ng=${A.ng} syn=${A.syn} sz=${38}/><div style=${{fontSize:11,opacity:.9}}><b style=${{color:'#4ade80'}}>OVR ${detA?.ovr??'—'}</b> · ${A.age||'?'} anos · ${A.sal||'—'}</div></div>
-   </div>
-   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1.5px solid #60a5fa88'}}>
-    <select value=${iB} onChange=${e=>setIB(+e.target.value)} style=${{width:'100%',fontWeight:700}}>${act.map((r,i)=>html`<option key=${r.id||i} value=${i}>${optLabel(r)}</option>`)}</select>
-    <div style=${{display:'flex',alignItems:'center',gap:8,marginTop:8}}><${Face} id=${B.id} name=${B.n} ng=${B.ng} syn=${B.syn} sz=${38}/><div style=${{fontSize:11,opacity:.9}}><b style=${{color:'#60a5fa'}}>OVR ${detB?.ovr??'—'}</b> · ${B.age||'?'} anos · ${B.sal||'—'}</div></div>
+
+ const buyBtnFor=(player,det,isMkt)=>{
+  if(!isMkt||!u)return null;
+  const inBuy=isInBuy(d?.buy,player);
+  return html`<button disabled=${inBuy} onClick=${()=>u(x=>{addPlayerToBuy(player,det,x)})} style=${{fontSize:10.5,padding:'2px 7px',background:inBuy?'#166534':'#15803d',borderColor:'#4ade80',color:'#fff',fontWeight:700,cursor:inBuy?'default':'pointer'}}>${inBuy?'✓ Em Compras':'+ Compras Planejadas'}</button>`;
+ };
+
+ return html`<div class="modal-bg" onClick=${onClose}><div class="modal" style=${{maxWidth:740}} onClick=${e=>e.stopPropagation()}>
+  <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8,gap:8,flexWrap:'wrap'}}>
+   <b style=${{fontSize:15}}>⚖️ Comparador Cruzado (Elenco × Mercado Série A)</b>
+   <div style=${{display:'flex',gap:6,alignItems:'center'}}>
+    <div class="seg" style=${{width:250}}>
+     <button class=${srcFilter==='all'?'on':''} onClick=${()=>setSrcFilter('all')}>Todos</button>
+     <button class=${srcFilter==='squad'?'on':''} onClick=${()=>setSrcFilter('squad')}>Meu Elenco</button>
+     <button class=${srcFilter==='market'?'on':''} onClick=${()=>setSrcFilter('market')}>Mercado</button>
+    </div>
+    <button onClick=${onClose}>×</button>
    </div>
   </div>
-  ${sameRadarType&&html`<${DualRadarHexSVG} pillarsA=${detA.hexPillars} pillarsB=${detB.hexPillars} nameA=${shortN(A.n)} nameB=${shortN(B.n)} size=${265}/>`}
-  <table><thead><tr><th style=${{background:'#14532d'}}>Jogador A</th><th>Métrica</th><th style=${{background:'#1e3a8a'}}>Jogador B</th></tr></thead><tbody>
+
+  ${samePlayer&&html`<div style=${{background:'#451a03',border:'1px solid #f59e0b',color:'#fde68a',borderRadius:6,padding:'6px 10px',fontSize:11.5,marginBottom:8}}>⚠️ Você selecionou o <b>mesmo atleta</b> nos dois lados da comparação.</div>`}
+  ${crossClub&&!samePlayer&&html`<div style=${{background:'#0d1520',border:'1px solid #3b82f688',color:'#dbeafe',borderRadius:6,padding:'6px 10px',fontSize:11.5,marginBottom:8}}>ℹ️ <b>Comparação cruzada:</b> <b>Idx Liga</b> e <b>OVR FIFA</b> são comparáveis entre clubes; <b>Idx Pos</b> é relativo ao clube de origem (ou Liga no Mercado / setores N${'<'}2).</div>`}
+
+  <div style=${{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:12}}>
+   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1.5px solid #4ade8088'}}>
+    <select value=${objA.id} onChange=${e=>setIdA(e.target.value)} style=${{width:'100%',fontWeight:700}}>${renderOptions()}</select>
+    <div style=${{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:8,flexWrap:'wrap'}}>
+     <div style=${{display:'flex',alignItems:'center',gap:8}}>
+      <${Face} id=${A.id} name=${A.n} ng=${A.ng} syn=${A.syn} sz=${36}/>
+      <div style=${{fontSize:11,opacity:.92}}>
+       <b style=${{color:'#4ade80'}}>OVR ${detA?.ovr??'—'}</b> · ${A.club||'—'}<br/>
+       ${objA.isMarket?'Mercado · Base Liga':`Meu Elenco · ${idxPosSourceLabel(detA?.idxPosSource)}`}
+      </div>
+     </div>
+     ${buyBtnFor(A,detA,objA.isMarket)}
+    </div>
+   </div>
+   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1.5px solid #60a5fa88'}}>
+    <select value=${objB.id} onChange=${e=>setIdB(e.target.value)} style=${{width:'100%',fontWeight:700}}>${renderOptions()}</select>
+    <div style=${{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,marginTop:8,flexWrap:'wrap'}}>
+     <div style=${{display:'flex',alignItems:'center',gap:8}}>
+      <${Face} id=${B.id} name=${B.n} ng=${B.ng} syn=${B.syn} sz=${36}/>
+      <div style=${{fontSize:11,opacity:.92}}>
+       <b style=${{color:'#60a5fa'}}>OVR ${detB?.ovr??'—'}</b> · ${B.club||'—'}<br/>
+       ${objB.isMarket?'Mercado · Base Liga':`Meu Elenco · ${idxPosSourceLabel(detB?.idxPosSource)}`}
+      </div>
+     </div>
+     ${buyBtnFor(B,detB,objB.isMarket)}
+    </div>
+   </div>
+  </div>
+
+  ${sameRadarType
+   ?html`<${DualRadarHexSVG} pillarsA=${detA.hexPillars} pillarsB=${detB.hexPillars} nameA=${shortN(A.n)} nameB=${shortN(B.n)} size=${265}/>`
+   :html`<div style=${{background:'#451a03',border:'1px solid #f59e0b',color:'#fde68a',borderRadius:6,padding:'10px 12px',fontSize:12,marginBottom:12,textAlign:'center'}}>⚠️ <b>Eixos incompatíveis (GOL × Linha):</b> o radar hexagonal não é sobreposto entre goleiro e jogador de linha para evitar leitura distorcida. Compare as métricas numéricas abaixo.</div>`}
+
+  <table><thead><tr><th style=${{background:'#14532d'}}>Jogador A</th><th>Métrica</th><th style=${{background:'#1f2937',width:84}}>A − B</th><th style=${{background:'#1e3a8a'}}>Jogador B</th></tr></thead><tbody>
    ${metrics.map((m,i)=>{
-    const winA=m.a>m.b+1e-4,winB=m.b>m.a+1e-4;
+    const hasA=m.a!==null&&m.a!==undefined&&Number.isFinite(m.a);
+    const hasB=m.b!==null&&m.b!==undefined&&Number.isFinite(m.b);
+    const winA=hasA&&hasB&&(m.lowerBetter?m.a<m.b-1e-4:m.a>m.b+1e-4);
+    const winB=hasA&&hasB&&(m.lowerBetter?m.b<m.a-1e-4:m.b>m.a+1e-4);
+    const deltaStr=fmtDelta(m.a,m.b,m.deltaFmt,m.isMoney);
+    const deltaCol=hasA&&hasB?(m.a-m.b>0.005?'#4ade80':m.a-m.b<-0.005?'#60a5fa':'#9ca3af'):'#9ca3af';
     return html`<tr key=${i}>
-     <td class="c tnum" style=${{fontWeight:700,background:winA?'#166534':'transparent',color:winA?'#dcfce7':'#fff'}}>${m.fmt(m.a)}</td>
-     <td class="c" style=${{fontSize:11.5,opacity:.88}}>${m.l}</td>
-     <td class="c tnum" style=${{fontWeight:700,background:winB?'#1e3a8a':'transparent',color:winB?'#dbeafe':'#fff'}}>${m.fmt(m.b)}</td>
+     <td class="c tnum" style=${{fontWeight:700,background:winA?'#166534':'transparent',color:winA?'#dcfce7':'#fff'}}>${hasA?m.fmt(m.a):'—'}</td>
+     <td class="c" style=${{fontSize:11.5,opacity:.9}}>${m.l}</td>
+     <td class="c tnum" style=${{fontSize:11,fontWeight:700,color:deltaCol}}>${deltaStr}</td>
+     <td class="c tnum" style=${{fontWeight:700,background:winB?'#1e3a8a':'transparent',color:winB?'#dbeafe':'#fff'}}>${hasB?m.fmt(m.b):'—'}</td>
     </tr>`;
    })}
   </tbody></table>
@@ -2724,7 +3160,8 @@ function CompareModal({act,scoresObj,onClose}){
 function Dados({d,u,scoresObj}){
  const[pg,setPg]=useState(0),[rk,setRk]=useState({}),[p90,setP90]=useState(true),[cmp,setCmp]=useState(false);
  const act=useMemo(()=>activeImp(d.imp,d.myClub,d.impMode,d.club),[d.imp,d.myClub,d.impMode,d.club]);
- const scores=scoresObj.map,minReq=p90?scoresObj.thr:0;
+ const marketPool=useMemo(()=>getMarketPool(d.imp,d.myClub,d.impMode,d.club),[d.imp,d.myClub,d.impMode,d.club]);
+ const minReq=p90?scoresObj.thr:0;
 
  const elig=useMemo(()=>act.filter(r=>parseMins(r.min)>=minReq),[act,minReq]);
  const v90=(r,val)=>{const m=parseMins(r.min);return m>0?(val*90)/m:0};
@@ -2742,7 +3179,7 @@ function Dados({d,u,scoresObj}){
  };
 
  const DSTAT={
-  idx:{n:'Score Eficiência (0–100)',run:()=>topList(elig,r=>scores.get(r)??null,o=>o.v+' pts · '+(posCat(o.r.pos)?.r||'').toUpperCase(),1)},
+  idx:{n:'Score Eficiência (0–100)',run:()=>topList(elig,r=>getDet(scoresObj,r)?.idxGeral??null,o=>o.v+' pts · '+(posCat(o.r.pos)?.r||'').toUpperCase(),1)},
   art:{n:'Artilheiro',run:()=>topList(elig,r=>{const g=dnum(DG(r,DRES.g));return g===null?null:(p90?v90(r,g):g)},o=>p90?f2(o.v)+'/90':o.v+' gol'+(o.v>1?'s':''))},
   npg:{n:'Gols sem Pênalti (npG)',run:()=>topList(elig,r=>{const g=dnum(DG(r,DRES.g)),pm=dnum(DG(r,DRES.pm))||0;return g===null?null:(p90?v90(r,g-pm):(g-pm))},o=>p90?f2(o.v)+'/90':o.v+' npG')},
   xg:{n:'Gols Esperados (xG)',run:()=>topList(elig,r=>{const x=dnum(DG(r,DRES.xg));return x===null?null:(p90?v90(r,x):x)},o=>p90?f2(o.v)+'/90':f2(o.v)+' xG')},
@@ -2793,7 +3230,7 @@ function Dados({d,u,scoresObj}){
     <button class=${!p90?'on':''} onClick=${()=>setP90(false)}>Totais</button>
     <button class=${p90?'on':''} onClick=${()=>setP90(true)}>Por 90 min (≥${scoresObj.thr}')</button>
    </div>
-   ${act.length>=2&&html`<button onClick=${()=>setCmp(true)} title="Comparar dois jogadores lado a lado" style=${{fontSize:11,padding:'4px 8px',background:'#1c2a3a',borderColor:'#3b82f6'}}>⚖️ Comparar</button>`}
+   ${(act.length+marketPool.length)>=2&&html`<button onClick=${()=>setCmp(true)} title="Comparar dois atletas (Elenco e/ou Mercado) lado a lado" style=${{fontSize:11,padding:'4px 8px',background:'#1c2a3a',borderColor:'#3b82f6'}}>⚖️ Comparar</button>`}
   </div>
   <table style=${{width:'100%',tableLayout:'fixed',borderCollapse:'collapse',background:'#10140f',color:'#fff'}}><colgroup><col style=${{width:'36%'}}/><col style=${{width:24}}/><col style=${{width:'33%'}}/><col style=${{width:24}}/><col/></colgroup><tbody>
   ${P.k.map(k=>{
@@ -2802,7 +3239,7 @@ function Dados({d,u,scoresObj}){
    const ab={background:'#1b2a1b',color:'#fff',border:'1px solid #ffffff44',borderRadius:4,cursor:'pointer',padding:'0 5px',lineHeight:'18px'};
    return html`<tr key=${k}><td style=${{...cell,fontWeight:700,lineHeight:'14px'}}>${S.n}</td>${ok&&R.length?html`<td style=${{...cell,padding:'3px 2px'}}><button style=${ab} onClick=${()=>go(-1)}>‹</button></td><td style=${{...cell,overflow:'hidden',whiteSpace:'nowrap'}}><div style=${{display:'flex',alignItems:'center',gap:6,minWidth:0}}><span style=${{display:'block',width:24,height:24,flex:'none'}}><${Face} id=${it.r.id} name=${it.r.n} ng=${it.r.ng} syn=${it.r.syn} sz=${24}/></span><span style=${{overflow:'hidden',textOverflow:'ellipsis',minWidth:0}}>${i+1}. ${it.r.n.length>16&&it.r.n.includes(' ')?it.r.n[0]+'. '+it.r.n.split(' ').slice(1).join(' '):it.r.n}</span></div></td><td style=${{...cell,padding:'3px 2px'}}><button style=${ab} onClick=${()=>go(1)}>›</button></td><td class="tnum" style=${{...cell,color:'#ffe600',fontWeight:700,textAlign:'left',lineHeight:'14px'}}>${it.t}</td>`:html`<td colSpan="4" style=${{...cell,opacity:.65,fontSize:11}}>${ok?'Sem dados suficientes':R}</td>`}</tr>`;
   })}</tbody></table>
-  ${cmp&&html`<${CompareModal} act=${act} scoresObj=${scoresObj} onClose=${()=>setCmp(false)}/>`}
+  ${cmp&&html`<${CompareModal} d=${d} u=${u} act=${act} marketPool=${marketPool} scoresObj=${scoresObj} onClose=${()=>setCmp(false)}/>`}
  </${Sec}>`;
 }
 
@@ -3024,18 +3461,10 @@ function App(){
   return{...coreScoresObj,map,posMap,gerMap,ovrMap,details,squadScores,marketScores};
  },[coreScoresObj,d.imp]);
 
- const cur=d.cur,mult=d.salMult||12,fm=x=>cur+' '+Math.round(x).toLocaleString('pt-BR');
- const simSells=d.sell.filter(r=>r.n.trim()&&r.sim!==false);
- const simLoans=d.loan.filter(r=>r.n.trim()&&r.sim!==false);
- const eco=simSells.reduce((a,r)=>a+num(r.s),0)+simLoans.reduce((a,r)=>a+(num(r.s)*((r.pctSal??100)/100)),0);
- const ecoA=eco*mult,lucro=simSells.reduce((a,r)=>a+num(r.v),0);
- const verbaGerada=ecoA+(lucro*d.pct/100);
- const gBuy=d.buy.reduce((a,r)=>a+(r.n||r.c||r.s?num(r.c)+num(r.s)*mult:0),0),
-  gLoan=simLoans.reduce((a,r)=>a+num(r.u),0),
-  bal=verbaGerada-gBuy-gLoan;
- const saldoTotalDisp=(num(d.vT)+num(d.vS)*mult)+bal;
-
- const act=useMemo(()=>activeImp(d.imp,d.myClub,d.impMode,d.club),[d.imp,d.myClub,d.impMode,d.club]);
+ const cur=d.cur,mult=d.salMult||12,perShort=mult===52?'sem':'mês',fm=x=>fmtMoney(x,cur,0);
+ const budget=useMemo(()=>computeBudgetSummary(d,scoresObj),[d.imp,d.myClub,d.impMode,d.club,d.salBase,d.form,d.vS,d.vT,d.pct,d.sell,d.loan,d.buy,d.cur,d.salMult,d.homeNat,scoresObj]);
+ const act=budget.act;
+ const marketPool=useMemo(()=>getMarketPool(d.imp,d.myClub,d.impMode,d.club),[d.imp,d.myClub,d.impMode,d.club]);
  const impNameCounts=useMemo(()=>buildNameCounts(d.imp),[d.imp]);
  const fors=[...d.form,...d.fut].flatMap(r=>r.s).filter(s=>s.f&&s.n);
  const xiFors=d.form.map(r=>r.s[0]).filter(s=>s.f&&s.n);
@@ -3053,8 +3482,10 @@ function App(){
  if(expCrit.length)alerts.push(`Contratos expirando (${baseYear} ou sem prazo): ${expCrit.join(', ')}.`);
  const unh=act.filter(r=>/\b(RJ|Dsc)\b/i.test(r.est||'')).map(r=>`${r.n} [${r.est}]`);
  if(unh.length)alerts.push(`Atenção ao vestiário / tempo de jogo: ${unh.join(', ')}.`);
- if(bal<0)alerts.push('Balanço líquido negativo nas movimentações: '+fm(bal)+'.');
- if(eco>0)alerts.push(`Simulação libera ${fm(eco)}/${mult===52?'sem':'mês'} (${fm(ecoA)}/ano) em salários + ${fm(lucro*d.pct/100)} (${d.pct}% retenção) em transferências.`);
+ if(budget.conflictLoanIdx.size>0)alerts.push(`Conflito Venda/Empréstimo: ${budget.conflictLoanIdx.size} atleta(s) duplicado(s) — Venda tem prioridade.`);
+ if(budget.caixaTransferenciasProjetado<0)alerts.push('Caixa de transferências projetado negativo: '+fm(budget.caixaTransferenciasProjetado)+'.');
+ if(budget.saldoFolha!=null&&budget.saldoFolha<0)alerts.push(`Folha projetada acima do teto em ${fm(Math.abs(budget.saldoFolha))}/${perShort}.`);
+ if(budget.totEcoPeriod>0)alerts.push(`Simulação libera ${fm(budget.totEcoPeriod)}/${perShort} (${fm(budget.totEcoAnnual)}/ano) em salários + ${fm(budget.verbaVendasRetida)} (vendas ret. ${f1(budget.pctRet)}%) + ${fm(budget.loanFeeTotal)} (taxas emp.).`);
 
  const newPlan=(src)=>{const n=src?structuredClone(src):initial();n.id=uid();if(src)n.club+=' (cópia)';else{n.club='Novo clube';n.myClub='';n.impMode='auto';n.homeNat=d.homeNat||'BRA';n.season=String(new Date().getFullYear());n.form=d.form.map(r=>row(r.pos));n.sell=n.sell.map(()=>({n:'',id:'',s:'',v:'',sim:true,reason:''}));n.loan=n.loan.map(()=>({n:'',id:'',s:'',u:'',m:'12',sim:true,pctSal:100}));n.buy=n.buy.map(()=>({n:'',id:'',s:'',c:''}))}
   setPlans(p=>[...p,n]);setCid(n.id)};
@@ -3132,16 +3563,16 @@ function App(){
   ${diagMsg&&html`<div class="toast-banner"><span>✅ <b>Diagnóstico Pós-Importação:</b> ${diagMsg}</span><button onClick=${()=>setDiagMsg('')} style=${{padding:'2px 8px'}}>×</button></div>`}
 
   <!-- MODULE A: OVERVIEW BENTO (FINANCIAL KPIs, TOP 3 SALARIES, AGE PYRAMID, FOREIGNERS) -->
-  <${OverviewBento} d=${d} u=${u} scoresObj=${scoresObj} ageFilter=${ageFilter} setAgeFilter=${setAgeFilter} posFilter=${posFilter} setPosFilter=${setPosFilter} onInspect=${setInspPlayer}/>
+  <${OverviewBento} d=${d} u=${u} scoresObj=${scoresObj} budget=${budget} ageFilter=${ageFilter} setAgeFilter=${setAgeFilter} posFilter=${posFilter} setPosFilter=${setPosFilter} onInspect=${setInspPlayer}/>
 
   <!-- MODULE B: WIDE SPLIT-VIEW SQUAD MOVEMENT (SELL & LOAN + FLOATING IMPACT SIMULATOR) -->
-  <${MovementSection} d=${d} u=${u} scoresObj=${scoresObj} onInspect=${setInspPlayer}/>
+  <${MovementSection} d=${d} u=${u} scoresObj=${scoresObj} budget=${budget} onInspect=${setInspPlayer}/>
 
   <!-- MAIN WORKSPACE: SQUAD DEPTH + SCOUTING/STATS + PARETO + FINANCES -->
   <div class="grid-main">
    <div style=${{display:'flex',flexDirection:'column',gap:20}}>
     <${Squad} d=${d} u=${u} k="form" heads=${d.heads} rate=${true}/>
-    <${ParetoChart} act=${act} scoresObj=${scoresObj} cur=${cur} posFilter=${posFilter} ageFilter=${ageFilter} onInspect=${setInspPlayer}/>
+    <${ParetoChart} act=${act} marketPool=${marketPool} scoresObj=${scoresObj} cur=${cur} posFilter=${posFilter} ageFilter=${ageFilter} onInspect=${setInspPlayer}/>
     <${Squad} d=${d} u=${u} k="fut" heads=${d.fheads} rate=${false}/>
     <${Dicas} d=${d} u=${u} alerts=${alerts}/>
    </div>
@@ -3157,10 +3588,10 @@ function App(){
 
     <${Sec} d=${d} u=${u} k="fin">
      <table class="fin"><tbody>
-      <tr><td class="l">Orçam. Transf. Atual</td><td><${Money} cls="c tnum" v=${d.vT} cur=${cur} on=${v=>u(x=>{x.vT=v})}/></td><td class="l">Orçam. Salarial Atual</td><td><${Money} cls="c tnum" v=${d.vS} cur=${cur} on=${v=>u(x=>{x.vS=v})}/></td></tr>
-      <tr><td class="l">Retenção Dir. <input class="tnum" style=${{width:36,display:'inline',background:'#fff6'}} value=${d.pct} onChange=${e=>u(x=>{x.pct=num(e.target.value)})}/>%</td><td class="v">${fm(lucro*d.pct/100)}</td><td class="l">Câmbio R$ <input class="tnum" style=${{width:40,display:'inline',background:'#fff6'}} value=${d.rate} onChange=${e=>u(x=>{x.rate=num(e.target.value)})}/></td><td class="v">R$ ${(verbaGerada*d.rate).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
-      <tr><td class="l">Gasto Compras</td><td class="v" style=${{background:'#ffb3b3',color:'#991b1b'}}>-${fm(gBuy)}</td><td class="l">Taxa Empréstimos</td><td class="v" style=${{background:'#fde68a',color:'#78350f'}}>-${fm(gLoan)}</td></tr>
-      <tr><td class="l">Saldo Pós-Vendas</td><td class="v">${fm(num(d.vS)+eco)} /${mult===52?'sem':'mês'}</td><td class="l">Capacidade Final</td><td class=${saldoTotalDisp<0?'red':'grn'}>${fm(saldoTotalDisp)}</td></tr>
+      <tr><td class="l">Orçam. Transf. Atual</td><td><${Money} cls="c tnum" v=${d.vT} cur=${cur} on=${v=>u(x=>{x.vT=v})}/></td><td class="l">Teto Salarial /${perShort}</td><td><${Money} cls="c tnum" v=${d.vS} cur=${cur} on=${v=>u(x=>{x.vS=v})}/></td></tr>
+      <tr><td class="l">Retenção Dir. <input class="tnum" style=${{width:36,display:'inline',background:'#fff6'}} value=${d.pct} onChange=${e=>u(x=>{x.pct=clampPct(num(e.target.value))})}/>%</td><td class="v">${fm(budget.verbaVendasRetida)}</td><td class="l">Câmbio R$ <input class="tnum" style=${{width:40,display:'inline',background:'#fff6'}} value=${d.rate} onChange=${e=>u(x=>{x.rate=num(e.target.value)})}/></td><td class="v">R$ ${(budget.caixaTransferenciasProjetado*num(d.rate)).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+      <tr><td class="l">Gasto Compras</td><td class="v" style=${{background:'#ffb3b3',color:'#991b1b'}}>-${fm(budget.buyFeeTotal)}</td><td class="l">Taxas Empréstimos (+)</td><td class="v" style=${{background:'#c6efce',color:'#14532d'}}>+${fm(budget.loanFeeTotal)}</td></tr>
+      <tr><td class="l">Folha Proj. / Saldo</td><td class=${budget.saldoFolha!=null&&budget.saldoFolha<0?'red':'v'}>${fm(budget.folhaProjetada)}/${perShort} (${budget.saldoFolha!=null?fm(budget.saldoFolha):'—'})</td><td class="l">Caixa Transf. Proj.</td><td class=${budget.caixaTransferenciasProjetado<0?'red':'grn'}>${fm(budget.caixaTransferenciasProjetado)}</td></tr>
      </tbody></table>
     </${Sec}>
 
@@ -3171,7 +3602,7 @@ function App(){
 
  ${sel&&tab===0&&html`<div class="hint">${sel.imp!=null?'Colocar '+(d.imp?.[sel.imp]?.n||'')+': clique no 🔁 do espaço desejado no elenco.':'Trocar '+(d[sel.k]?.[sel.ri]?.s[sel.si]?.n||'(vazio)')+': clique no 🔁 de outro jogador.'}</div>`}
  ${drawerOpen&&html`<${MethodologyDrawer} d=${d} u=${u} scoresObj=${scoresObj} onClose=${()=>setDrawerOpen(false)}/>`}
- <${PlayerModal} p=${inspPlayer} det=${inspPlayer?scoresObj.details.get(inspPlayer):null} d=${d} u=${u} onClose=${()=>setInspPlayer(null)}/>
+ <${PlayerModal} p=${inspPlayer} det=${inspPlayer?getDet(scoresObj,inspPlayer):null} d=${d} u=${u} onClose=${()=>setInspPlayer(null)}/>
  <div class="tabs">${TN.map((t,i)=>html`<div key=${i} class=${'tab'+(tab===i?' on':'')} onClick=${()=>setTab(i)}><span class="tl">${t}</span></div>`)}</div></div>`;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);

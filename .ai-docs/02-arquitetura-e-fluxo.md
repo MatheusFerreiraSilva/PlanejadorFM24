@@ -132,8 +132,8 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
   mRef: 390,            // referência bayesiana M_ref (unificada na R4)
   idxMethod: 'weighted',// 'weighted' | 'topsis' | 'euclidean'
   pct: 35,              // % retenção diretoria em vendas
-  vT: 0,                // orçamento de transferências atual
-  vS: 0,                // orçamento salarial atual (papel duplo — ver dívidas)
+  vT: 0,                // orçamento / caixa de transferências atual (cur)
+  vS: 0,                // orçamento / teto salarial por período (cur por mês/sem — NUNCA somado ao caixa de transferências)
   cid: '',              // Club ID Sortitoutsi
   ccust: '',            // URL customizada de escudo
   tips: [],             // anotações manuais
@@ -180,9 +180,20 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
 - **Isolamento de `useMemo` em `App`:** `coreScoresObj` (`calcScores` pesado) depende de `[d._impRev, d.imp?.length, d.minMins, d.idxMethod, d.mRef, d.myClub, d.impMode, d.club, d.homeNat]` (não mais da referência bruta `d.imp`). Quando `u()` executa `structuredClone(p)` e recria as referências dos objetos em `d.imp`, um `useMemo` leve O(N) (`scoresObj`) rebinda `map`/`posMap`/`gerMap`/`ovrMap`/`details`/`squadScores`/`marketScores` via `coreScoresObj.byId.get(String(r.id))` sem recalcular a estatística. `_impRev` é incrementado em importação HTML, `+ linha`, `Limpar`, exclusão de linha (`×`) e importação JSON.
 - **Cortes unificados:** `getMgmtTier(ger)` usa `75 / 58 / 48` (e `null → Sem Dados`); thresholds hardcoded antigos `<42`/`<45` em `OverviewBento`, `MovementSection.detectSellTag` e `Imp` (`posCls`) foram alinhados para `<48`.
 
-## Contrato de Pools (`v5 → v6`)
-1. **`squadPool`** *(isolamento ativo desde R2 + reforçado na R4)* — atletas do clube do usuário (`d.myClub`), usado em KPIs financeiros, pirâmide etária, estrangeiros, alertas, `buildXI`/`Mini`, `Auto-XI`, estatísticas intra-clube `clubStats` e `squadScores`.
-2. **`marketPool`** *(pool pronto desde R2 + pontuado isoladamente desde R4; wiring completo de UI na R5)* — atletas de outros clubes avaliados em `marketScores` / `byId` usando `idxPosSource: 'market-league'` (**nunca** contaminam `mu_club` / `sd_eff_club`).
-3. **`leaguePool`** *(ativo desde R3)* — constantes empíricas fixas `SERIE_A_REF` (`μ`) + `computeLeagueDistribution` (`σ`/percentis reais quando multi-clube `N_setor >= 15`, ou `SERIE_A_EST_SD` rotulado `'estimated-fallback'`).
-4. **Propagação de `r.id`** *(concluída na R2)* — `sell`, `loan`, `buy`, `form`, `fut`, `findIdx`, `findPlayer`, `datalist#imp-names`, `OverviewBento`, `MovementSection`, `PlayerModal`, `Face`, `Mini` e `Campo` propagam e respeitam `r.id` (sem `.replace(/\D/g, '')` sobre `syn-...` nem colisão `r-123` × `123`).
+### Atualizações da Rodada 5 (`P5` + `P6` — Trava `v6.0` Funcional)
+- **Formatação monetária resiliente:** `fmtMoney(val, cur, dec)`, `fmtMoneyCompact(val, cur)` e alias `$$ = fmtMoneyCompact` (retornam `'—'` para `null`/`undefined`/`NaN`/`Infinity`, `-€ 120k` com sinal antes da moeda, `€ 0` para quase-zero `<0.005`).
+- **Centralização financeira (`computeBudgetSummary(d, scoresObj)`):** fonte única de verdade compartilhada por `OverviewBento`, `MovementSection`, tabela `fin` e `App`/`alerts`:
+  - `d.vS` canônico = teto salarial por período (nunca somado a `caixaTransferenciasProjetado`).
+  - `gLoan` (`loanFeeTotal`) = **receita única** no caixa de transferências (`+loanFeeTotal`).
+  - Deduplicação de conflito `Venda` vs `Empréstimo`: quando o mesmo atleta está ativo em ambas as listas, **`Venda` tem prioridade** (`conflictLoanIdx` / badge `"Conflito: em Vendas"`).
+  - `pctSal` e `d.pct` limitados via `clampPct(..., 0, 100)` na entrada e no cálculo.
+  - `pctCap = payrollCap > 0 ? (payrollAct / payrollCap) * 100 : null` (texto real **sem teto**, ex.: `112,4%`, `'—'` quando `cap <= 0`, barra CSS limitada em `0–100%`).
+- **Lookup estrito por ID:** `getDet(scoresObj, r)` prioriza `scoresObj.byId.get(String(r.id))` com fallback para `scoresObj.details.get(r)`.
+- **Compras Planejadas (`d.buy`):** `isInBuy`, `buildBuyRowFromPlayer` e `addPlayerToBuy` acionados via `PlayerModal` e `CompareModal` sem inventar `fee` (`c: ''`), sem duplicatas por `id` e **sem incrementar `d._impRev`**.
+- **Wiring multi-clube:** `OverviewBento` conecta `ageFilter` aos KPIs analíticos (com estado vazio sem `NaN`), rotula KPIs globais como `"Elenco completo"` e exibe badges `metaV6`. `ParetoChart` ganhou eixo `Idx Liga` e toggle `+ Mercado` (fronteira verde restrita ao `Meu Elenco`). `CompareModal` unifica `Meu Elenco` + `Mercado` com `<optgroup>`, `value = String(p.id)`, deltas `A − B` e guarda `GOL × Linha`. `MethodologyDrawer`, `<title>`, `Imp` e `PlayerModal` atualizados para **`v6.0`** com bloco `metaV6` ao vivo.
 
+## Contrato de Pools (`v6.0` Travado)
+1. **`squadPool`** *(ativo e isolado em toda a UI desde R5)* — atletas do clube do usuário (`d.myClub`), usado em KPIs financeiros, pirâmide etária, estrangeiros, alertas, `buildXI`/`Mini`, `Auto-XI`, `clubStats`, `squadScores` e fronteira `ParetoChart`.
+2. **`marketPool`** *(ativo e conectado em `Imp`, `ParetoChart` overlay, `PlayerModal → d.buy` e `CompareModal` cruzado na R5)* — atletas de outros clubes avaliados em `marketScores` / `byId` usando `idxPosSource: 'market-league'` (**nunca** contaminam `mu_club` / `sd_eff_club`).
+3. **`leaguePool`** *(ativo desde R3)* — constantes empíricas fixas `SERIE_A_REF` (`μ`) + `computeLeagueDistribution` (`σ`/percentis reais quando multi-clube `N_setor >= 15`, ou `SERIE_A_EST_SD` rotulado `'estimated-fallback'`).
+4. **Propagação de `r.id`** *(concluída na R2 e reforçada via `getDet` na R5)* — `sell`, `loan`, `buy`, `form`, `fut`, `findIdx`, `findPlayer`, `datalist#imp-names`, `OverviewBento`, `MovementSection`, `ParetoChart`, `Imp`, `PlayerModal`, `CompareModal`, `Face`, `Mini` e `Campo` propagam e respeitam `r.id`.

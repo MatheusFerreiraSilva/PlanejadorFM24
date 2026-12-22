@@ -182,6 +182,7 @@ Amostra de referência: **`N = 337`**, corte **`≥ 392'`**, mediana **`1.126'`*
    - Fallback `GOL` (`!hasGkAdv`) renormaliza apenas sobre eixos não-`null` em float (`gkFallback: true`).
    - Código morto `extScale` removido.
 9. **Performance (`_impRev`):** `useMemo` de `calcScores` em `App` depende de `[d._impRev, d.imp?.length, d.minMins, d.idxMethod, d.mRef, d.myClub, d.impMode, d.club, d.homeNat]`, eliminando recálculos em digitação fora de `d.imp`.
+10. **Auditoria de Trava `v6.0` (Rodada 5):** todas as fórmulas acima permanecem **100% intactas**; apenas os textos de `MethodologyDrawer`, `PlayerModal`, `Imp`, `<title>` e default de `computeLeagueDistribution(..., minMins=390)` foram sincronizados com a `v6.0` funcional.
 
 ---
 

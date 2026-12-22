@@ -1,9 +1,9 @@
 # 05 — Roadmap e Changelog (`v5 → v6+`)
 
 ## Status Atual
-- **Versão em execução:** **`v6` Core (R2 + R3 + R4)** em `/index.html` (identidade, parser, multi-clube, `SERIE_A_REF`, dispersão honesta, `posCat` híbrido, `extract` v6, eixos compostos, fallback `GOL`, motor em 3 camadas `Idx Liga`/`Idx Pos`/`Idx Geral`/`OVR 93–96`, cortes `75/58/48`, `schemaVer = 6` e `_impRev`; financeiro/wiring da R5 e CSS/Design/Gráficos R6–R9 100% intocados).
-- **Rodada concluída:** **Rodada 4 (`P2 parte 2` + `P3`)** — Motor em 3 Camadas `v6` (`Idx Liga`, `Idx Pos`, `Idx Geral`, `OVR 93–96`) + Formalização `.ai-docs/06` & `07`.
-- **Próximo passo:** Aguardando aprovação e início da **Rodada 5** (`P5` + `P6`).
+- **Versão em execução:** **`v6.0` Funcional (TRAVA COMPLETA R1–R5)** em `/index.html` (identidade, parser, multi-clube, `SERIE_A_REF`, dispersão honesta, `posCat` híbrido, `extract` v6, eixos compostos, fallback `GOL`, motor 3 camadas `Idx Liga`/`Idx Pos`/`Idx Geral`/`OVR 93–96`, cortes `75/58/48`, `schemaVer = 6`, `_impRev`, wiring multi-clube completo, `computeBudgetSummary`, `CompareModal` cruzado, `PlayerModal → d.buy`, `ParetoChart + Mercado` e `MethodologyDrawer v6.0`).
+- **Rodada concluída:** **Rodada 5 (`P5` + `P6`)** — Wiring Multi-Clube, `PlayerModal`/`CompareModal`, Bugs Financeiros, `MethodologyDrawer` & **Trava `v6.0` Funcional**.
+- **PRÓXIMA ETAPA:** **Rodada 6 — Design v2 Fase A (`Obsidian Club OS`)** *(ler `01-filosofia-e-regras.md` + `06-protocolo-design-v2.md` antes de editar; substituir Lei #1 `v5` pela Lei #1 `v2`)*.
 
 ---
 
@@ -18,8 +18,8 @@
   - `scaleSubToRadar` (`k = 11.5`), `scaleSubToZ`, `combineWeightedWithRenorm`, `CON` (`0.45/0.35/0.20`), `DRI & MOB` (`0.65/0.35`), `HEX_AXES_OUT_V6`, fallback dinâmico `GOL` (`0.50/0.30/0.20`), `metaV6` e segurança `null` em `RadarHexSVG`/`DualRadarHexSVG`/`PlayerModal`/`MethodologyDrawer`.
 - **R4 (`P2 parte 2` + `P3`) — Motor 3 Camadas `v6`, Performance & Protocolos `06`/`07`** *(concluída)*
   - `Idx Liga`, `Idx Pos` (com `N < 2` → `100% Idx_Liga`, piso `sd_eff >= 0.50 * sd_liga` e âncoras fixas `±2.0 * w_norm` no `TOPSIS`/`Euclidean`), `Idx Geral` (`45/25/20/10`), `Score_Nota` centrado por setor (`/ 0.65`), `Score_Min` adaptativo (`< 900'`), `minMins = mRef = 390`, `schemaVer = 6`, cortes `75/58/48`, `OVR` (`cOvr 0.25/0.55`, âncora `73`, floats sincronizados 1:1, `compOvr 86/0.85`), remoção de `extScale`, isolamento de `useMemo` via `_impRev` e criação de `.ai-docs/06-protocolo-design-v2.md` e `.ai-docs/07-protocolo-graficos-v7.md`.
-- **R5 (`P5` + `P6`) — Wiring Multi-Clube, Finanças & Textos** *(pendente)*
-  - Wiring completo de `squadPool`/`marketPool` nos módulos, `ageFilter` em `OverviewBento`, `PlayerModal → Compras Planejadas`, `CompareModal` cruzado, correções financeiras (`$$`, `gLoan`, `d.vS`, `pctSal`), textos/badges/`MethodologyDrawer`.
+- **R5 (`P5` + `P6`) — Wiring Multi-Clube, Finanças & Textos (`v6.0` Funcional)** *(concluída — TRAVA ATIVA)*
+  - Wiring completo de `squadPool`/`marketPool` nos módulos (`getDet` por `id`), `ageFilter` em `OverviewBento`, `PlayerModal → Compras Planejadas`, `CompareModal` cruzado, `ParetoChart` (`Idx Liga` + overlay `+ Mercado`), correções financeiras (`$$`, `gLoan`, `d.vS`, `pctSal`, `pctCap` sem teto de texto, `computeBudgetSummary`), textos/badges/`MethodologyDrawer v6.0` com `metaV6` ao vivo.
 - **R6 (`v6.5` Design Fase A — Obsidian Club OS)** *(especificação congelada em `.ai-docs/06-protocolo-design-v2.md`)*
   - Lei #1 v2 (substituirá congelamento `v5`), extração automática de cores pela ID (3 camadas: Canvas K-Means + preset Fluminense `#870A28`/`#00613C`/`#FFFFFF` + override manual), 60-30-10 dinâmico sobre obsidian, Liquid Glass óptico desktop (`feDisplacementMap` + fallback `@supports`), sidebar retrátil flutuante, dock mobile, 6 super-abas (`Início`, `Formação`, `Salários`, `Desempenho`, `Mercado`, `Campo Tático`) e animações (`220ms` out / `580ms` in).
 - **R7 (`v6.5` Design Fase B — Obsidian Club OS)** *(especificação congelada em `.ai-docs/06-protocolo-design-v2.md`)*
@@ -35,11 +35,11 @@
 
 ## Dívidas e Bugs da `v5` Já Diagnosticados
 
-### Financeiro & Simulador *(PENDENTES — Rodada 5)*
-- **`$$` na `.sim-bar`** (`MovementSection`): literal `($${fCompact(totEcoAnnual,cur)}/ano)` imprime cifrão duplo (`$$`) na interface.
-- **`gLoan` subtraído em vez de receita** (`MovementSection` e `App`): `taxaEmpGasto` / `gLoan` é tratado como saída negativa no balanço (`bal = verbaGerada - gBuy - gLoan`), quando taxa de empréstimo recebido deveria somar como receita.
-- **`d.vS` com duplo papel** (`OverviewBento` e `App`): usado tanto como **teto salarial** quanto como **verba livre** somada em `saldoTotalDisp = (vT + vS*mult) + bal`.
-- **`pctSal` sem clamp `0–100`** (`MovementSection` e `App`): input aceita qualquer valor numérico sem limitar `pctSal` via `clamp(..., 0, 100)` no cálculo de `ecoLoan`.
+### Financeiro & Simulador *(corrigidos na Rodada 5)*
+- ~~**`$$` na `.sim-bar`**~~ *(R5 — substituído por `fmtMoneyCompact` / alias `$$` sem cifrão duplo)*
+- ~~**`gLoan` subtraído em vez de receita**~~ *(R5 — `loanFeeTotal` soma positivamente no caixa de transferências; dedup `Venda > Empréstimo`)*
+- ~~**`d.vS` com duplo papel**~~ *(R5 — canônico como Teto Salarial por período; nunca somado a `caixaTransferenciasProjetado`)*
+- ~~**`pctSal` sem clamp `0–100`**~~ *(R5 — `clampPct` na entrada e cálculo; `pctCap` sem teto de texto, `0–100%` apenas na barra CSS)*
 
 ### Parsers & Importação HTML *(corrigidos na Rodada 2)*
 - ~~**`num()` descartando `M`/`k`**~~ *(R2)*
@@ -87,3 +87,13 @@
 - **Performance + correção visual:** `coreScoresObj` (`calcScores` pesado) isolado via `_impRev` em `App`; adicionado `useMemo` leve de rebind O(N) (`scoresObj`) via `coreScoresObj.byId.get(String(r.id))` para preservar scores em `Mercado`, filtros e modais após `structuredClone(p)` (capturado e validado via `playwright-cli`).
 - **Preservação:** zero alterações em `:root`/CSS, `03-design-system-congelado.md`, bugs financeiros da R5 (`$$`, `gLoan`, `d.vS`, `pctSal`), wiring de UI da R5, textos de `MethodologyDrawer` ou R6–R9.
 
+### Rodada 5 (`2026-12-22`) — Wiring Multi-Clube, `PlayerModal`/`CompareModal`, Bugs Financeiros, `MethodologyDrawer` & Trava `v6.0` (`P5` + `P6`)
+- **Passo 0:** auditados os 8 invariantes da R4 em `/index.html`, confirmada completude de `.ai-docs/06-protocolo-design-v2.md` (`6.992 B`) e `07-protocolo-graficos-v7.md` (`5.077 B`) e `src/index.css` (`23 B`).
+- **Financeiro (`P5.5` — Antes → Depois):**
+  - `$$`: `($${fCompact(totEcoAnnual,cur)}/ano)` (`$€ ...`) → `fmtMoney` / `fmtMoneyCompact` (`$$ = fmtMoneyCompact`), `null`/`NaN`/`Infinity` → `'—'`, quase-zero → `€ 0`, sinal antes da moeda (`-€ 120k`).
+  - `gLoan`: `-gLoan` subtraído de `bal` → `loanFeeTotal` **receita positiva** (`+`) em `caixaTransferenciasProjetado`; conflito ativo Venda + Empréstimo deduplicado com prioridade **Venda** e badge `"Conflito: em Vendas"`.
+  - `d.vS`: somado em `saldoTotalDisp = (vT + vS*mult) + bal` → canônico **Teto Salarial por período**, separado de `caixaTransferenciasProjetado`; `folhaProjetada` e `saldoFolha` reconciliados via `computeBudgetSummary`.
+  - `pctSal` / `pctCap`: `pctSal` e `d.pct` com `clampPct(..., 0, 100)`; `pctCap` sem teto de texto (`112,4%`, `'—'` quando `cap <= 0`) e barra CSS limitada `0–100%`.
+- **Wiring & Textos (`P5.1–P5.4` + `P6`):** `getDet` por `id`; `ageFilter` conectado aos KPIs analíticos em `OverviewBento` (com estado vazio sem `NaN` e rótulo `"Elenco completo"` nos globais) + badges `metaV6`; `PlayerModal → + Compras Planejadas` (`buildBuyRowFromPlayer` sem `fee` inventado, sem duplicatas, sem bump `_impRev`); `CompareModal` cruzado (`Todos`/`Meu Elenco`/`Mercado`, `<optgroup>`, `value = id`, deltas `A − B`, guarda `GOL × Linha`, botão `+ Compras Planejadas`); `ParetoChart` (`Idx Liga` + toggle `+ Mercado` sem distorcer fronteira); `MethodologyDrawer`, `<title>`, `Imp` e `PlayerModal` atualizados para **`v6.0`** com bloco `metaV6` ao vivo.
+- **Preservação:** zero alterações em `:root`/CSS, `01-filosofia-e-regras.md`, `03-design-system-congelado.md`, `06`/`07`, fórmulas R3/R4 e mecânica do `Campo Tático`.
+- **TRAVA:** **`v6.0` Funcional CONCLUÍDA.** Próxima etapa: Rodada 6 — Design v2 Fase A (`Obsidian Club OS`).
