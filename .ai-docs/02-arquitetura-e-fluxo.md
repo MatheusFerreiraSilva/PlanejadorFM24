@@ -1,0 +1,152 @@
+# 02 — Arquitetura e Fluxo de Dados
+
+## Formato do Projeto Neste Workspace
+- **Modo adotado:** **Single-file HTML sem bundler** diretamente em `/index.html`, cópia literal do baseline anexado (`Planejador_de_Elenco_FM24_v5__1__ff0fe906.html` — 2.361 linhas, 176.063 bytes).
+- **Runtime no navegador:** React `18.3.1`, ReactDOM `18.3.1` e `htm` `3.1.1` carregados via jsDelivr (`https://cdn.jsdelivr.net/...`), executando `html = htm.bind(React.createElement)` sem etapa de transpilação.
+- **Execução local / AI Studio:** o servidor Vite (`npm run dev` / `npm run build`) serve e empacota `/index.html` diretamente; como não há `<script type="module">` referenciado no `index.html`, o código JS/CSS da `v5` permanece integralmente sem bundler e 100% offline-portável (bastando abrir `index.html` ou o arquivo original diretamente no navegador com cache/acesso aos 3 scripts CDN).
+
+### Árvore Real de Arquivos Gerada
+```text
+/
+├── index.html                                                  # Baseline v5 integral (single-file HTML)
+├── metadata.json                                               # Metadados do applet no AI Studio
+├── package.json                                                # Template Vite/React (scripts dev/build/lint)
+├── tsconfig.json                                               # Config TypeScript (lint via tsc --noEmit)
+├── vite.config.ts                                              # Servidor dev porta 3000 e build
+├── src/                                                        # Stubs originais do template (NÃO usados pelo index.html)
+│   ├── App.tsx
+│   ├── index.css
+│   └── main.tsx
+├── public/assets/aistudio/
+│   └── Planejador_de_Elenco_FM24_v5__1__ff0fe906.html          # Anexo original preservado
+└── .ai-docs/                                                   # Fonte Única da Verdade (governança v5 → v6+)
+    ├── 01-filosofia-e-regras.md
+    ├── 02-arquitetura-e-fluxo.md
+    ├── 03-design-system-congelado.md
+    ├── 04-motor-matematico-v6.md
+    └── 05-roadmap-e-changelog.md
+```
+
+## Mapa das 2 Abas
+Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
+- **Aba 0 — `Planejamento & Analytics`:** envolvida em `<SwCtx.Provider value={{sel, setSel}}>`, composta por:
+  - Barra de diagnóstico pós-importação (`.toast-banner`, quando `diagMsg` está preenchido).
+  - `OverviewBento` (KPIs financeiros, Top 3 salários, Pirâmide Etária interativa, Estrangeiros Ativos).
+  - `MovementSection` (Vendas/Dispensas + Empréstimos + sugestões Sub-23 + barra `.sim-bar`).
+  - Grade `.grid-main`:
+    - Coluna esquerda: `Squad` (`k="form"`, `rate=true`), `ParetoChart`, `Squad` (`k="fut"`, `rate=false`), `Dicas`.
+    - Coluna direita: `Imp`, `Dados` (com `CompareModal`), `Sec` (`k="buy"` com `Tbl`), `Sec` (`k="fin"`), `Escudo`.
+- **Aba 1 — `Campo Tático`:** renderiza `<Campo d={d} u={u}/>`, contendo:
+  - Prancheta SVG `1050×680` com temas (`PITCH`), listras/circular, modo de bolinha (`Plantel detalhado`, `Escudo`, `Padrão`), drag-and-drop e desenho vetorial.
+  - Gestão de táticas (`+ Nova`, `Duplicar`, `Excluir`, presets `PRE`, `📷 Baixar PNG`).
+  - Editor de `Bolinhas` (`d.tac`), barra de `Desenho` (`pen`, `line`, `arrow`, `oval`, `rect`, `erase`, `Ctrl+Z`, `Limpar`) e `<Mini d={d} u={u}/>` (`buildXI`).
+- **Overlays globais (ambas as abas):**
+  - Cabeçalho `.top` (seletor de plano, `Novo`, `Duplicar`, `Excluir`, `Exportar`, `Importar JSON`, nome do clube, temporada, `⚙️ Regras do Save`, `ℹ️ Como o Índice Funciona`, `🎨 Cores`).
+  - Painel `rulesOpen` (`.pnl`) e painel de cores `pn_` (`.pnl`).
+  - `<datalist id="imp-names">`.
+  - `.hint` flutuante durante troca/inserção de jogador na Aba 0.
+  - `MethodologyDrawer` (`drawerOpen`), `PlayerModal` (`inspPlayer`) e barra fixa `.tabs`.
+
+## Inventário Completo de Funções e Módulos Reais da `v5` (`index.html`)
+
+### Utilitários, Formatação e Parsers
+| Símbolo | Linha aprox. | Responsabilidade |
+|---|---|---|
+| `pn`, `num`, `isNum` | 149–151 | Conversão numérica tolerante a vírgula/ponto/moeda |
+| `uid` | 152 | ID aleatório curto para planos e categorias de cor |
+| `f2`, `f1`, `fCompact` | 153–161 | Formatação `pt-BR` e compacta (`k` / `M`) |
+| `ptype`, `CATS`, `CCAT`, `TN` | 162–165 | Classificação macro de posição, cores base e nomes das abas |
+| `PITCH`, `SwCtx`, `TP`, `TAC`, `emo` | 167–179 | Temas do campo, contexto de troca, posições padrão dos 11 pinos e emojis |
+| `nz` | 181 | Normalização de texto (sem acentos, minúsculo, mantendo `%`) |
+| `parseMoney`, `parseRange`, `parseSal` | 182–197 | Parse de valores e faixas monetárias (`m`/`k` = mil, `M` = milhão) |
+| `parseGames`, `parseMins`, `expYear` | 198–204 | Parse de jogos `tit(sub)`, minutos e ano de término contratual |
+| `getMainClub`, `activeImp` | 206–214 | Detecção do clube majoritário e filtro de elenco ativo |
+
+### Persistência, Normalização e Busca de Atletas
+| Símbolo | Linha aprox. | Responsabilidade |
+|---|---|---|
+| `norm(d)` | 216–239 | Migrações de saves antigos e preenchimento de defaults |
+| `cc(d, t)` | 241 | Resolução de cor da categoria tática |
+| `findIdx(d, name, customId)` | 242–254 | Busca por ID ou heurística de nome/sobrenome em `d.imp` |
+| `findPlayer(d, name, customId)` | 255–258 | Retorna objeto de `d.imp` ou stub mínimo quando há `customId` |
+| `face`, `initials`, `Face` | 259–271 | Rosto Sortitoutsi com fallback para iniciais (newgens em roxo) |
+| `notaOf`, `avg`, `starsOf`, `SP`, `nc`, `Nota` | 273–282 | Leitura da nota média, cálculo da média do XI e renderização das estrelas |
+| `sl`, `row`, `initial` | 284–296 | Fábricas de slots, linhas e plano padrão |
+| `load`, `loadCur` | 297–298 | Leitura de `localStorage` (`pe_plans_fm24` e `pe_cur_fm24`) |
+
+### Motor Estatístico e Gráficos SVG
+| Símbolo | Linha aprox. | Responsabilidade |
+|---|---|---|
+| `HAL`, `DRES`, `DG`, `dnum`, `clamp` | 301–356 | Mapeamento de colunas HTML do FM e utilitários matemáticos |
+| `posCat(p)` | 358–371 | Classificação em 7 setores (`g`, `zag`, `lat`, `vol`, `mei`, `pon`, `ata`) e lado (`s`) |
+| `SECTOR_SPEC` | 374–423 | Pilares e pesos intra-setoriais para `Idx Pos` |
+| `HEX_AXES_OUT`, `HEX_AXES_GK`, `OVR_WEIGHTS` | 426–450 | Eixos hexagonais e pesos do `OVR FIFA` |
+| `extScale`, `getMgmtTier`, `getOvrClass` | 453–471 | Escala externa, selos de gestão e classes visuais de carta FIFA |
+| `calcScores(imp, minThr, method, mRef)` | 474–706 | Motor de 3 camadas (`map`, `posMap`, `gerMap`, `ovrMap`, `details`, `thr`, `mRef`) |
+| `RadarHexSVG`, `DualRadarHexSVG` | 709–777 | Radars hexagonais nativos SVG (individual e comparativo duplo) |
+
+### Componentes de UI (Abas 1 e 2)
+| Símbolo | Linha aprox. | Responsabilidade |
+|---|---|---|
+| `Money`, `Sec`, `Acts`, `Slot`, `ESC_MAP`, `Squad`, `Tbl`, `Escudo` | 780–909 | Componentes estruturais, drag-and-drop `imp:`, Auto-XI e escudo |
+| `OverviewBento` | 912–1139 | Cards KPI de folha, média/mediana, estrangeiros, pirâmide etária e Top 3 salários |
+| `MovementSection` | 1142–1329 | Vendas/dispensas, empréstimos com sugestões Sub-23 e `.sim-bar` |
+| `ParetoChart` | 1332–1444 | Gráfico SVG de fronteira eficiente (`Idx Geral`/`Idx Pos`/`OVR` × `Salário`/`Idade`) |
+| `MethodologyDrawer` | 1447–1543 | Drawer explicativo do motor v5 com controles de método/`M_ref` e auditoria ao vivo |
+| `PlayerModal` | 1546–1672 | Carta FIFA modal, radar hexagonal, barras 0–99, diagnósticos e ações para venda/empréstimo |
+| `Imp` | 1675–1872 | Importação HTML (`DOMParser`), filtros, ordenação e lista sticky com badges |
+| `disDef`, `disAtk`, `CompareModal`, `Dados` | 1875–2008 | Estatísticas paginadas (`Totais` vs `Por 90 min`) e modal comparador H2H |
+| `FORMS`, `buildXI`, `shortN`, `pitchTh`, `Mini` | 2011–2083 | Escalação automática (`XI: Mais Minutos`, `Melhor XI (Nota)`, `XI Mais Caro`) |
+| `PRE`, `rk`, `dseg`, `hit`, `rs`, `Campo` | 2085–2191 | Prancheta tática interativa, geometria de desenho/borracha, `Ctrl+Z` e exportação PNG (`fetch`/CORS) |
+| `Dicas`, `App` | 2193–2360 | Alertas automáticos, anotações e orquestrador raiz com `localStorage` e JSON import/export |
+
+## Schema de `d` (`initial()` + defaults em `norm(d)`)
+### Chaves de `localStorage`
+- `'pe_plans_fm24'`: array JSON de planos (`d[]`).
+- `'pe_cur_fm24'`: string com o `id` do plano ativo.
+
+### Campos de `initial()`
+```js
+{
+  id: uid(),
+  club: 'Novo clube',
+  season: String(new Date().getFullYear()),
+  cur: '€',
+  salMult: 12,          // 12 (mensal) ou 52 (semanal)
+  rate: 6,              // câmbio R$
+  limit: 9,             // limite estrangeiros (99 = ilimitado)
+  limSet: 1,
+  minMins: 270,         // corte mínimo de minutos para Z-score
+  mRef: 450,            // referência bayesiana M_ref
+  idxMethod: 'weighted',// 'weighted' | 'topsis' | 'euclidean'
+  pct: 35,              // % retenção diretoria em vendas
+  vT: 0,                // orçamento de transferências atual
+  vS: 0,                // orçamento salarial atual (papel duplo — ver dívidas)
+  cid: '',              // Club ID Sortitoutsi
+  ccust: '',            // URL customizada de escudo
+  tips: [],             // anotações manuais
+  cats: CATS(),         // [{k:'g',n:'Goleiro',c:'#f4b183'}, ...]
+  colors: { p: '#d0d0d0', bg: '#0b0f0b', hd: '#1b2a1b' },
+  titles: { form, sell, loan, fut, buy, fin, fo, /* + campo, bolas, desenho, taticas, imp, notas, dicas, escudo */ },
+  heads: ['Titular','Reservas','Jovens e/ou Substitutos'],
+  fheads: ['Observar','Contratados Reservas','Contratados Substitutos'],
+  form: [/* 11 linhas row(pos) com s:[0,1,2] de {n,r,t,f,id} */],
+  sell: [/* 6 linhas {n,s,v,sim:true,reason:''} */],
+  loan: [/* 6 linhas {n,s,u,m:'12',sim:true,pctSal:100} */],
+  fut: [/* 11 linhas row(pos) */],
+  buy: [/* 4 linhas {n,s,c} */]
+}
+```
+### Defaults Garantidos por `norm(d)`
+- `salMult = 12` (quando falsy), `limit = 9`, `minMins = 270`, `mRef = 450`, `idxMethod = 'weighted'`.
+- `bm3 = 1`, `ballMode = 'crest' | 'det'`, `tips = []`, `draw = []`, `tac = TAC(d)`, `tacv = 3`, `tacs = [{name:'Tática 1', tac, draw}]`, `tacI = 0`.
+- `titles.campo`, `titles.bolas`, `titles.desenho`, `titles.taticas`, `titles.imp`, `titles.notas`, `titles.dicas`.
+- `sell` normalizado com `{sim:true, reason:'', ...r}`; `loan` normalizado com `{sim:true, pctSal:100, ...r}`.
+- Campos opcionais criados em tempo de uso: `imp` (lista de atletas importados), `impSort`, `impFlt`, `salBase`, `nh`, `avgL`, `pitch`, `pcol`, `pstyle`, `miniPitch`, `titles.escudo`.
+
+## Contrato Planejado para a `v6` (NÃO implementado na `v5`)
+Na `v6`, a lista importada e as referências serão explicitamente separadas em 3 pools:
+1. **`squadPool`** — atletas do clube do usuário (`d.myClub`), usado em KPIs financeiros, pirâmide etária, estrangeiros, alertas, `buildXI`/`Mini`, `Auto-XI` e rankings internos do clube.
+2. **`marketPool`** — atletas de outros clubes quando o HTML importado contiver múltiplos clubes (ex.: liga inteira), habilitando scouting externo, comparação cruzada no `CompareModal` e envio direto do `PlayerModal` para `Compras Planejadas`.
+3. **`leaguePool`** — constantes empíricas fixas `SERIE_A_REF` (Seção B de `04-motor-matematico-v6.md`), garantindo a mesma régua externa independentemente de o HTML conter 1 clube ou 20 clubes.
+4. **Propagação de `r.id`** — tabelas de `sell`, `loan`, `buy`, `form`, `fut`, `findIdx` e `PlayerModal` devem propagar e priorizar `r.id` (inclusive `syn-...`) para eliminar colisões de homônimos.

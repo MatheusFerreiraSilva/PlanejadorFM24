@@ -1,0 +1,6 @@
+{
+  "name": "Planejador de Elenco FM 2024",
+  "description": "Planejador de elenco, gestão financeira, prancheta tática e scouting estatístico offline para Football Manager 2024 (baseline v5).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

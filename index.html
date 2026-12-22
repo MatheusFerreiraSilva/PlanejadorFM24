@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Planejador de Elenco FM 2024 — v5</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#0b0f0b;--pn:#151a15;--pn2:#101510;--tx:#f2f2f2;--tx2:#b9c4b9;--ln:#2c332c;--p:#d0d0d0;--hd:#1b2a1b;
+  --accent:#ffe600;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--info:#60a5fa;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:12.5px/1.35 system-ui,-apple-system,Segoe UI,Arial,sans-serif;padding-bottom:46px}
+.tnum{font-variant-numeric:tabular-nums}
+input,select,button{font:inherit;color:inherit}
+input{background:transparent;border:0;width:100%;padding:3px 5px;outline:0;min-width:0}
+input:focus{background:#ffffff24;border-radius:4px}
+button{background:#242d24;border:1px solid var(--ln);border-radius:5px;padding:4px 8px;cursor:pointer;transition:filter .12s,background .12s,border-color .12s}
+button:hover{filter:brightness(1.2)}button:disabled{opacity:.4;cursor:default;filter:none}
+select{background:#1d241d;border:1px solid var(--ln);border-radius:5px;padding:4px 6px}
+
+/* Top Bar */
+.top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 16px;background:#101510;border-bottom:2px solid var(--p)}
+.top label{display:flex;flex-direction:column;font-size:10px;opacity:.85;gap:2px}.top input[type=color]{width:30px;height:22px;padding:0;border:0}
+.club{font-size:22px;font-weight:800;width:210px;text-shadow:0 0 8px #0008;letter-spacing:-.3px}
+.season{font-size:18px;width:62px;font-weight:700}
+.top-actions{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* Bento Container & Anti-Compression Rules */
+.wrap{padding:16px;max-width:1920px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.bento-12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px;align-items:stretch}
+.col-12{grid-column:span 12}
+.col-7{grid-column:span 7}
+.col-6{grid-column:span 6}
+.col-5{grid-column:span 5}
+.col-4{grid-column:span 4}
+@media(max-width:1280px){.col-7,.col-6,.col-5,.col-4{grid-column:span 12}}
+
+.card{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:20px;box-shadow:0 4px 14px #0005;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--ln);padding-bottom:10px}
+.card-title{font-size:15px;font-weight:700;letter-spacing:-.1px;display:flex;align-items:center;gap:6px;margin:0}
+.kpi-val{font-size:26px;font-weight:800;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.kpi-sub{font-size:12px;color:var(--tx2);font-variant-numeric:tabular-nums}
+.pbar{height:8px;background:#0b0f0b;border-radius:99px;overflow:hidden;border:1px solid #2c332c}
+.pbar>div{height:100%;border-radius:99px;transition:width .25s}
+
+/* Main Workspace Grid */
+.grid-main{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(380px,1fr);gap:20px;align-items:start}
+@media(max-width:1280px){.grid-main{grid-template-columns:1fr}}
+
+.sec{background:var(--pn);border:1px solid var(--ln);border-radius:8px;overflow:hidden;box-shadow:0 3px 10px #0004}
+.sec>h3{margin:0;padding:0;background:var(--hd);text-align:center;font-size:14px;font-weight:700}.sec>h3 input{text-align:center;font-weight:700;padding:7px 8px;font-size:14px}
+.sec .b{overflow-x:auto}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:0;height:26px}
+th{background:#1c2a3a;color:#fff;font-size:11px;font-weight:600;padding:4px 6px;white-space:nowrap}
+td input{font-weight:600;font-size:12.5px}.c{text-align:center}
+.pos{width:110px;min-width:110px}.pos input{font-weight:700}
+.sl{position:relative;min-width:205px}.cl{flex:none;background:#2a312a;border:1px solid #0006;border-radius:4px;padding:0 4px;font-size:10px;line-height:16px;margin-right:2px;opacity:.85}.cl:hover{opacity:1}.sh{cursor:pointer;user-select:none;white-space:nowrap}.sh:hover{background:#26364b}.sl .dot{flex:none}.sl .in{display:flex;align-items:center;color:#000;padding-right:3px}.sl .in input{color:#000}
+.dot{padding:0 3px;border:0;background:none;color:#000;font-size:13px}
+.fk{margin:0 3px;flex:none;width:12px;height:12px;cursor:pointer}
+.act{width:66px;white-space:nowrap;text-align:center}.act button{padding:1px 5px;font-size:10.5px}
+.tn{background:#c9bfa0;color:#000}.tn input{color:#000}.cr{background:#fff2cc}.cr input{color:#000}
+.fin td{background:var(--pn);padding:4px 8px;font-size:12.5px}.fin .l{background:#9bc78a;color:#000;font-weight:700;padding:4px 8px}.fin .v{text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.red{background:#991b1b;color:#fecaca;font-weight:700;padding:4px 8px;border:1px solid #f8717155}.fin td.red{color:#fff;background:#b91c1c;text-align:center}.grn{background:#166534;color:#dcfce7;font-weight:700;text-align:center;border:1px solid #4ade8055}
+.add{margin:6px}.pad{padding:8px}
+.sw{flex:none;background:#1d6fe0;border:1px solid #0b4aa8;border-radius:4px;padding:0 4px;font-size:10px;line-height:16px;margin-right:2px;opacity:.88;color:#fff}.sw:hover,.sw.on{opacity:1}.sw.on{background:#f59e0b;border-color:#b45309}
+.hint{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);background:#1d6fe0;color:#fff;padding:7px 16px;border-radius:18px;z-index:25;font-weight:700;box-shadow:0 4px 14px #000b}
+
+/* Crest */
+.crest{padding:10px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.cid{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}.cid input{width:96px;font-size:16px;font-weight:800;text-align:center;background:#0d120d;border:1px solid var(--ln);border-radius:6px;color:var(--p);padding:3px}
+.cbox{position:relative;width:100%;max-width:155px;aspect-ratio:1;background:radial-gradient(circle at 50% 35%,#f6f8f6,#cdd5cd);border-radius:14px;box-shadow:inset 0 0 0 1px #0003,0 4px 14px #0008;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.cbox img{max-width:82%;max-height:82%;object-fit:contain;transition:opacity .25s;filter:drop-shadow(0 3px 6px #0006)}
+.cmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:#4b5563;font-size:11.5px}
+
+/* Controls & Badges (High Contrast >= 4.5:1) */
+.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.tb{font-size:18px;padding:4px 10px}.tb.on{background:#f59e0b;border-color:#b45309}.tb:disabled{opacity:.4;cursor:default}
+.fc{width:34px;min-width:34px;padding:0;text-align:center}.imp{background:#dce0e6;color:#000}.imp input{color:#000;font-size:12px}
+.seg{display:flex}.seg button{flex:1;border-radius:0;font-size:11px;padding:4px 8px}.seg button:first-child{border-radius:5px 0 0 5px}.seg button:last-child{border-radius:0 5px 5px 0}.seg button.on{background:#1d6fe0;border-color:#60a5fa;color:#fff;font-weight:700}
+.kitbar{position:relative;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:8px 10px}
+.bl{display:flex;gap:4px;align-items:center;margin:3px 0}.bl input[type=color]{width:30px;height:22px;padding:0;border:0;flex:none}.bl select{flex:1;min-width:0}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0e120e;border-top:1px solid var(--ln);padding:0 12px env(safe-area-inset-bottom,0px);z-index:18}
+.tab{padding:0 10px;background:#1a1f1a;border:1px solid var(--ln);border-top:0;border-radius:0 0 6px 6px;margin-right:4px;cursor:pointer}.tab.on{background:#fff;border-bottom:3px solid var(--p)}.tab .tl{display:block;padding:8px 16px;font-weight:700;font-size:13px}.tab.on .tl{color:#000}
+.pnl{margin:12px 16px 0;padding:12px 16px;background:var(--pn);border:1px solid var(--p);border-radius:8px;display:flex;flex-direction:column;gap:10px}
+.pnl .pr{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.pnl .ch{display:flex;align-items:center;gap:4px;background:#222;border-radius:4px;padding:3px 6px}.pnl .ch input:not([type=color]){width:115px;border-bottom:1px solid var(--ln)}
+.pnl input[type=color]{width:30px;height:22px;padding:0;border:0}.pnl label{display:flex;flex-direction:column;font-size:10px;gap:2px}
+.nt{opacity:.78;font-size:11px;margin-top:4px}
+.cp .pad{padding:4px}.cp .tools{gap:4px}.cp .tb{font-size:14px;padding:2px 6px}.cp .nt{font-size:9px;line-height:1.25;margin-top:4px}
+.cp h3 input{font-size:11px;padding:3px}.cp .bl{margin:1px 0;gap:3px}.cp .bl>span{width:14px!important;height:14px!important}
+.cp .bl input,.cp .bl select,.cp .bl button{font-size:10px;height:19px;padding:0 3px}.cp .bl input.c{width:28px!important}
+.cp .bl button{padding:0 5px;line-height:17px}.cp select{font-size:10px}.cp label{font-size:10px}
+.pk{position:static;display:flex;gap:7px;padding:5px 8px;border-radius:99px;background:rgba(255,255,255,.07)}
+.pkd{all:unset;display:block;box-sizing:border-box;width:14px;height:14px;border-radius:50%;cursor:pointer;border:1.5px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.35);transition:transform .12s}
+.pkd:hover{transform:scale(1.18)}.pkd.on{transform:scale(1.18);box-shadow:0 0 0 2px #0b0e22,0 0 0 3.5px #fff}
+
+.bdg{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:4px;font-size:10.5px;font-weight:700;letter-spacing:.15px;line-height:1.2;vertical-align:middle;border:1px solid transparent}
+.bdg-est{background:#1e3a8a;color:#dbeafe;border-color:#3b82f666}
+.bdg-les{background:#7f1d1d;color:#fee2e2;border-color:#ef444466}
+.bdg-ctr{background:#991b1b;color:#fef2f2;border-color:#f8717188}
+.bdg-wrn{background:#78350f;color:#fef3c7;border-color:#f59e0b88}
+.bdg-ng{background:#4c1d95;color:#ede9fe;border-color:#8b5cf666}
+.bdg-ln{background:#115e59;color:#ccfbf1;border-color:#14b8a666}
+.bdg-sc{background:#14532d;color:#dcfce7;border-color:#22c55e66;font-variant-numeric:tabular-nums}
+.bdg-sc-hi{background:#166534;color:#ffffff;border-color:#4ade80;font-variant-numeric:tabular-nums}
+.bdg-sc-lo{background:#374151;color:#f3f4f6;border-color:#6b728088;font-variant-numeric:tabular-nums}
+.bdg-lowmin{background:#451a03;color:#fde68a;border-color:#d9770688}
+.bdg-pilar{background:linear-gradient(135deg,#065f46,#15803d);color:#fef08a;border-color:#facc15aa;font-weight:800}
+.bdg-tit{background:#14532d;color:#bbf7d0;border-color:#4ade8088}
+.bdg-obs{background:#78350f;color:#fde68a;border-color:#f59e0b88}
+.bdg-neg{background:#7f1d1d;color:#fecaca;border-color:#f8717188}
+.fifa-card{background:linear-gradient(145deg,#182419 0%,#0f1610 55%,#1b261c 100%);border:1.5px solid #eab30888;border-radius:12px;padding:14px 16px;box-shadow:0 10px 28px #000a,inset 0 1px 0 #ffffff18;position:relative;overflow:hidden}
+.fifa-ovr{background:linear-gradient(180deg,#fde047 0%,#ca8a04 100%);color:#0b0f0b;border-radius:8px;padding:6px 11px;text-align:center;box-shadow:0 4px 12px #0008;border:1px solid #fef08a}
+.fifa-ovr-elite{background:linear-gradient(180deg,#38bdf8 0%,#1d4ed8 100%);color:#fff;border-color:#93c5fd}
+.fifa-ovr-gold{background:linear-gradient(180deg,#fde047 0%,#ca8a04 100%);color:#0b0f0b;border-color:#fef08a}
+.fifa-ovr-silv{background:linear-gradient(180deg,#e2e8f0 0%,#94a3b8 100%);color:#0f172a;border-color:#f8fafc}
+.fifa-ovr-brz{background:linear-gradient(180deg,#fdba74 0%,#b45309 100%);color:#fff;border-color:#fed7aa}
+.vbtn{background:#0002;border:1px solid #0004;color:#000;font-size:9px;padding:1px 4px;border-radius:3px;line-height:14px;font-weight:700}.vbtn:hover{background:#0004}
+
+/* Modals & Slide-over Drawer */
+.modal-bg{position:fixed;inset:0;background:#000b;z-index:45;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#151c15;border:1px solid var(--p);border-radius:10px;max-width:620px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;box-shadow:0 16px 40px #000d}
+.drawer-bg{position:fixed;inset:0;background:#0009;z-index:50;display:flex;justify-content:flex-end}
+.drawer{background:#121812;border-left:2px solid var(--p);width:min(540px,95vw);height:100%;overflow-y:auto;padding:22px;box-shadow:-12px 0 36px #000c;display:flex;flex-direction:column;gap:16px}
+.formula-box{background:#0b0f0b;border:1px solid #2c332c;border-left:3px solid var(--accent);border-radius:6px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#e5e7eb;overflow-x:auto}
+
+.sbox{background:#0d120d;border:1px solid var(--ln);border-radius:5px;padding:5px 8px;font-size:12px;color:var(--tx)}
+.pfilt{display:flex;gap:4px;margin-top:6px}.pfilt button{flex:1;font-size:11px;padding:4px 6px;background:#1a221a}.pfilt button.on{background:#166534;border-color:#4ade80;color:#fff;font-weight:700}
+
+/* Sticky column for wide tables */
+.sticky-col{position:sticky;left:0;z-index:2;background:#dce0e6}
+th.sticky-col{z-index:3;background:#1c2a3a}
+
+/* Interactive Age Pyramid */
+.pyr-row{display:grid;grid-template-columns:145px 46px 1fr 64px;gap:10px;align-items:center;padding:7px 10px;border-radius:6px;background:#0e130e;border:1px solid #232b23;cursor:pointer;transition:background .15s,border-color .15s}
+.pyr-row:hover{background:#172117;border-color:#4ade8088}
+.pyr-row.active{background:#16301b;border-color:#4ade80;box-shadow:0 0 0 1px #4ade8055}
+
+/* Clean Transfer / Loan Tables */
+.mv-tbl th{background:#182430;font-size:11.5px;padding:6px 8px;text-align:left}
+.mv-tbl td{padding:5px 8px;border:1px solid #232b23;font-size:12.5px;height:32px}
+.sim-bar{background:linear-gradient(90deg,#122216,#162a1d);border:1px solid #4ade8066;border-radius:8px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between}
+.empty-state{padding:22px 16px;text-align:center;background:#0d120d;border:1px dashed #374151;border-radius:8px;color:var(--tx2);font-size:12.5px;line-height:1.5}
+.toast-banner{background:#16301b;border:1px solid #4ade8088;color:#dcfce7;padding:10px 16px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12.5px}
+.trunc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style></head><body><div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script>
+const {useState,useEffect,useMemo}=React,html=htm.bind(React.createElement);
+const pn=x=>{const v=typeof x==='number'?x:parseFloat(String(x??'').replace('%','').replace(',','.'));return isNaN(v)?0:v};
+const num=x=>{if(typeof x==='number')return x;const v=parseFloat(String(x??'').replace(/[^\d,.-]/g,'').replace(/\./g,'').replace(',','.'));return isNaN(v)?0:v};
+const isNum=x=>typeof x==='number'||/^[\sR$€£.,\d-]*\d[\sR$€£.,\d-]*$/.test(String(x));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const f2=x=>Number(x||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const f1=x=>Number(x||0).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const fCompact=(v,cur='')=>{
+  const n=Math.abs(Number(v)||0),sg=v<0?'-':'';
+  const pre=cur?cur+' ':'';
+  if(n>=1e6)return sg+pre+(n/1e6).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'M';
+  if(n>=1e3)return sg+pre+(n/1e3).toLocaleString('pt-BR',{minimumFractionDigits:n>=1e5?0:1,maximumFractionDigits:1})+'k';
+  return sg+pre+Math.round(n).toLocaleString('pt-BR');
+};
+const ptype=p=>/gol|^gr\b/i.test(p)?'g':/zag|lat|^d\s*\(|^da\b/i.test(p)?'d':/vol|meia|^md\b|^m\b|^mo\b/i.test(p)?'m':'a';
+const CATS=()=>[{k:'g',n:'Goleiro',c:'#f4b183'},{k:'d',n:'Defesa',c:'#9dc3e6'},{k:'m',n:'Meio-campo',c:'#a9d18e'},{k:'a',n:'Ataque',c:'#ff4d4d'}];
+const CCAT={g:'g',zag:'d',lat:'d',vol:'m',mei:'m',pon:'a',ata:'a'};
+const TN=['Planejamento & Analytics','Campo Tático'];
+
+const PITCH={
+ padrao:{n:'Padrão',out:'#12162e',st:['#252f66','#1b2150'],ln:'#9fb0d0',tx:'#e8ecf7',ts:'#12162e',sw:'linear-gradient(135deg,#252f66 50%,#1b2150 50%)'},
+ relva:{n:'Relva',out:'#6c7d52',st:['#72a552','#5e9d43'],ln:'#ffffff',w:2.5,o:1,tx:'#ffffff',ts:'#1d3512',sw:'linear-gradient(135deg,#72a552 50%,#5e9d43 50%)'},
+ vermelho:{n:'Vermelho',out:'#2b0d11',st:['#bb2a32','#9b1f27'],ln:'#ffd6d6',tx:'#ffffff',ts:'#2b0d11',sw:'linear-gradient(135deg,#bb2a32 50%,#9b1f27 50%)'},
+ preto:{n:'Preto',out:'#07080b',st:['#232830','#15181e'],ln:'#8d95a8',tx:'#e8ecf7',ts:'#07080b',sw:'linear-gradient(135deg,#232830 50%,#15181e 50%)'},
+ branco:{n:'Branco',out:'#c9ced9',st:['#ffffff','#e9ecf3'],ln:'#6b7490',tx:'#12162e',ts:'#ffffff',sw:'linear-gradient(135deg,#ffffff 50%,#e9ecf3 50%)'},
+ gramado:{n:'Gramado',out:'#143023',st:['#5a8236','#3f6723'],ln:'#ffffff',w:2.5,o:.9,tx:'#ffffff',ts:'#10220f',sw:'linear-gradient(135deg,#5a8236 50%,#3f6723 50%)'},
+ custom:{n:'Personalizada',out:'#143023',st:['#5a8236','#3f6723'],ln:'#ffffff',o:.9,tx:'#ffffff',ts:'#10220f',sw:'conic-gradient(#e53935,#fdd835,#43a047,#00acc1,#3949ab,#d81b60,#e53935)'}
+};
+const SwCtx=React.createContext({sel:null,setSel:()=>{}});
+const TP=[[90,343,'#ffee00',1],[272,234,'#1f4aa0',3],[264,436,'#1f4aa0',4],[267,582,'#1f4aa0',2],[272,98,'#1f4aa0',6],[438,422,'#19e619',5],[501,232,'#19e619',8],[766,146,'#e03030',11],[761,342,'#19e619',10],[758,540,'#e03030',7],[880,342,'#e03030',9]];
+const TAC=d=>d.form.slice(0,11).map((r,i)=>({x:TP[i][0],y:TP[i][1],c:TP[i][2],n:String(TP[i][3]),i}));
+const emo=p=>/gol|^gr\b/i.test(p)?'🧤':/zag|lat|^d\s*\(/i.test(p)?'🧱':/vol|^md\b/i.test(p)?'🛡️':/meia|^m\b|^mo\b/i.test(p)?'⚙️':'🎯';
+
+const nz=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9% ]/g,' ').replace(/\s+/g,' ').trim();
+const parseMoney=t=>{
+ const s=String(t||'').trim();if(!s||s==='-')return 0;
+ const m=s.match(/(\d[\d.,]*)\s*([mMkK]?)/);if(!m)return 0;
+ const suf=m[2];let n=m[1];
+ n=n.includes(',')?n.replace(/\./g,'').replace(',','.'):(suf?n:n.replace(/\./g,''));
+ const v=parseFloat(n);if(isNaN(v))return 0;
+ return Math.round(v*(suf==='M'?1e6:(suf==='m'||suf==='k'||suf==='K')?1e3:1));
+};
+const parseRange=t=>{
+ const s=String(t||'').trim();if(!s||s==='-')return{min:0,max:0,mid:0};
+ const parts=s.split(/\s*-\s*/);
+ const v1=parseMoney(parts[0]),v2=parts[1]?parseMoney(parts[1]):v1;
+ const mn=Math.min(v1,v2),mx=Math.max(v1,v2);
+ return{min:mn,max:mx,mid:Math.round((mn+mx)/2)};
+};
+const parseSal=t=>parseMoney(t);
+const parseGames=t=>{
+ const s=String(t||'').trim();if(!s||s==='-')return{st:0,sub:0,tot:0};
+ const m=s.match(/(\d+)\s*(?:\((\d+)\))?/);if(!m)return{st:0,sub:0,tot:0};
+ const st=+m[1]||0,sub=+(m[2]||0);return{st,sub,tot:st+sub};
+};
+const parseMins=t=>{const d=String(t||'').replace(/\D/g,'');return d?+d:0};
+const expYear=t=>{const m=String(t||'').match(/20\d{2}/);return m?+m[0]:null};
+
+const getMainClub=imp=>{
+ const cnt={};(imp||[]).forEach(r=>{const c=String(r.club||'').trim();if(c&&c!=='-')cnt[c]=(cnt[c]||0)+1});
+ const ent=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
+ return ent.length?ent[0][0]:'';
+};
+const activeImp=imp=>{
+ const mc=getMainClub(imp);if(!mc)return imp||[];
+ return(imp||[]).filter(r=>!r.club||r.club==='-'||r.club.trim()===mc);
+};
+
+const norm=d=>{
+ if(!d.bm3){d.ballMode=d.ballMode==='crest'?'crest':'det';d.bm3=1}
+ if(d.heads&&d.heads[2]==='Jovens / Para trabalhar')d.heads[2]='Jovens e/ou Substitutos';
+ if(d.nh==='Nota')d.nh='Nota Média';
+ if(!d.cats){const c=d.colors||{},b=CATS();b[1].c=c.d||b[1].c;b[2].c=c.m||b[2].c;b[3].c=c.a||b[3].c;d.cats=b}
+ d.tips=d.tips||[];
+ if(!d.tac){d.tac=TAC(d);d.tacv=3}else if(d.tacv!==3){d.tac=d.tac.map((b,j)=>({...b,x:TP[j]?TP[j][0]:525,y:TP[j]?TP[j][1]:340}));d.tacv=3}
+ d.draw=d.draw||[];
+ if(!d.tacs){d.tacs=[{name:'Tática 1',tac:d.tac,draw:d.draw}];d.tacI=0}
+ if(d.tn){if(d.tn.length>2)d.tn=[d.tn[0],d.tn[2]];if(d.tn[1]==='Notas & Dicas')d.tn[1]='Campinho'}
+ if(!d.titles.campo)d.titles={campo:'Campinho tático',bolas:'Bolinhas',...d.titles};
+ if(!d.titles.desenho)d.titles={desenho:'Desenho',...d.titles};
+ if(!d.titles.taticas)d.titles={taticas:'Táticas',...d.titles};
+ if(!d.titles.imp)d.titles={imp:'Lista importada (Scouting & Elenco)',...d.titles};
+ if(!d.titles.notas)d.titles={notas:'Notas dos titulares',dicas:'Dicas de Administração',...d.titles};
+ if(!d.salMult)d.salMult=12;
+ if(d.limit==null)d.limit=9;
+ if(d.minMins==null)d.minMins=270;
+ if(d.mRef==null)d.mRef=450;
+ if(!d.idxMethod)d.idxMethod='weighted';
+ d.sell=(d.sell||[]).map(r=>({sim:true,reason:'',...r}));
+ d.loan=(d.loan||[]).map(r=>({sim:true,pctSal:100,...r}));
+ return d;
+};
+
+const cc=(d,t)=>(d.cats.find(x=>x.k===t)||d.cats[0]).c;
+const findIdx=(d,name,customId)=>{
+ const L=d.imp||[];
+ if(customId){
+  const cid=String(customId).trim();
+  const byId=L.findIndex(r=>String(r.id||'').trim()===cid||String(r.id||'').replace(/\D/g,'')===cid.replace(/\D/g,''));
+  if(byId>=0)return byId;
+ }
+ const n=nz(name);if(!n)return-1;
+ const t=n.split(' '),M=L.map((r,i)=>({i,k:nz(r.n),t:nz(r.n).split(' ')})).filter(r=>r.k);
+ let c=M.filter(r=>r.k===n);if(c.length)return c[0].i;
+ c=M.filter(r=>t.every(w=>r.t.includes(w))||r.t.every(w=>t.includes(w)));if(c.length===1)return c[0].i;
+ c=M.filter(r=>r.t[r.t.length-1]===t[t.length-1]);return c.length===1?c[0].i:-1;
+};
+const findPlayer=(d,name,customId)=>{
+ const i=findIdx(d,name,customId);if(i>=0)return d.imp[i];
+ return customId?{n:name,id:customId,ng:String(customId).startsWith('r-')}:null;
+};
+const face=id=>id?'https://sortitoutsi.b-cdn.net/uploads/face/face_'+id+'.png':'';
+const initials=n=>String(n||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+
+function Face({id,name,ng,sz=24}){
+ const[bad,setBad]=useState(false);
+ const cleanId=ng?'':String(id||'').replace(/\D/g,'');
+ useEffect(()=>{setBad(false)},[cleanId]);
+ if(cleanId&&!bad){
+  return html`<img src=${face(cleanId)} alt="" draggable=${false} referrerPolicy="no-referrer" onError=${()=>setBad(true)} style=${{height:sz,width:sz,objectFit:'contain',display:'block',margin:'0 auto'}}/>`;
+ }
+ if(!name&&!cleanId)return null;
+ return html`<div title=${ng?'Newgen (sem rosto real no Sortitoutsi)':(name||'')} style=${{height:sz-2,width:sz-2,borderRadius:'50%',background:ng?'#5b21b6':'#263238',color:'#fff',fontSize:Math.max(8,Math.floor(sz*0.4)),fontWeight:800,display:'flex',alignItems:'center',justifyContent:'center',margin:'1px auto',border:'1px solid #ffffff44',userSelect:'none'}}>${initials(name)}</div>`;
+}
+
+const notaOf=(d,sl)=>{const i=findIdx(d,sl&&sl.n,sl&&sl.id),m=i<0?'':String(d.imp[i].med||'').trim();return m&&m!=='-'?m:''};
+const avg=d=>{const a=d.form.map(r=>notaOf(d,r.s[0])).filter(v=>v!=='').map(pn);return a.length?a.reduce((x,y)=>x+y,0)/a.length:0};
+const starsOf=n=>n>=7.5?5:n>=7.1?4.5:n>=6.8?4:n>=6.5?3.5:n>=6?3:n>0?Math.max(0,Math.floor((n-3.5)/.5)*.5+.5):0;
+const SP='M0,-7 L2.06,-2.84 L6.66,-2.16 L3.33,1.08 L4.12,5.66 L0,3.5 L-4.12,5.66 L-3.33,1.08 L-6.66,-2.16 L-2.06,-2.84Z';
+const nc=v=>v>7.5?['#00c853','#39ff14']:v>=6.8?['#1b5e20','#3f9a55']:v>=6.7?['#7bc47f','#c6efce']:v>6.4?['#f0b429','#ffe699']:['#e05555','#f4b6b6'];
+
+function Nota({v}){
+ const has=String(v).trim()!=='',n=pn(v),[,b]=nc(n);
+ return html`<td style=${{background:has?b:'#ddd',minWidth:96}}><div style=${{display:'flex',alignItems:'center',color:'#000'}}>${has&&html`<span title=${starsOf(n)+' de 5 estrelas'} style=${{position:'relative',display:'inline-block',flex:'none',fontSize:11,lineHeight:1,letterSpacing:0,padding:'0 3px',color:'#0003',whiteSpace:'nowrap'}}>★★★★★<span style=${{position:'absolute',left:3,top:0,width:`calc((100% - 6px) * ${starsOf(n)/5})`,overflow:'hidden',whiteSpace:'nowrap',color:'#e0a000',textShadow:'0 0 1px #0008'}}>★★★★★</span></span>`}<span style=${{color:'#000',textAlign:'right',fontWeight:600,flex:1,paddingRight:6}} title="Classificação média importada do HTML do jogo">${has?f2(n):'—'}</span></div></td>`;
+}
+
+const sl=(n='',r='',t=null,id='')=>({n,r,t,f:false,id});
+const row=(pos,a=[],r=[])=>({pos,s:[0,1,2].map(i=>sl(a[i]||'',i==0?r[0]||'':'',r[i+1]||null))});
+const initial=()=>({
+ id:uid(),club:'Novo clube',season:String(new Date().getFullYear()),cur:'€',salMult:12,rate:6,limit:9,limSet:1,minMins:270,mRef:450,idxMethod:'weighted',pct:35,vT:0,vS:0,cid:'',ccust:'',tips:[],
+ cats:CATS(),colors:{p:'#d0d0d0',bg:'#0b0f0b',hd:'#1b2a1b'},
+ titles:{form:'Formação do clube',sell:'Jogadores para Venda / Dispensa',loan:'Jogadores para Empréstimo',fut:'Contratações futuras / Observar',buy:'Compras Planejadas',fin:'Resumo Financeiro & Orçamento',fo:'Estrangeiros'},
+ heads:['Titular','Reservas','Jovens e/ou Substitutos'],fheads:['Observar','Contratados Reservas','Contratados Substitutos'],
+ form:[row('Goleiro'),row('Zagueiro'),row('Zagueiro'),row('Lateral'),row('Lateral'),row('Volante'),row('Volante'),row('Meia armador'),row('Meia armador'),row('Meia armador'),row('Atacante')],
+ sell:Array.from({length:6},()=>({n:'',s:'',v:'',sim:true,reason:''})),
+ loan:Array.from({length:6},()=>({n:'',s:'',u:'',m:'12',sim:true,pctSal:100})),
+ fut:['Goleiro','Zagueiro','Zagueiro','Lateral','Lateral','Volante','Meia central','Meia central','Atacante','Atacante','Atacante'].map(p=>row(p)),
+ buy:Array.from({length:4},()=>({n:'',s:'',c:''}))
+});
+const load=()=>{try{const p=JSON.parse(localStorage.getItem('pe_plans_fm24'));if(p&&p.length)return p}catch(e){}return[initial()]};
+const loadCur=ps=>{try{const c=localStorage.getItem('pe_cur_fm24');if(ps.some(p=>p.id===c))return c}catch(e){}return ps[0].id};
+
+/* --- DATA ENGINE & 3-LAYER STATISTICAL ARCHITECTURE (IDX POS, IDX GERAL, OVR FIFA) --- */
+const HAL={
+ 'posicao escolhida':'escolhido','informacao sobre o estado do jogador':'estado','estado do jogador':'estado',
+ 'numero da camisola':'num','nacionalidade':'nac','valor estimado':'valor','tempo de jogo actual':'tempo',
+ 'passes decisivos':'pd ja','assistencias esperadas':'xa','remates a baliza':'rem alvo','rem %':'rem alvo','remates no alvo':'rem alvo',
+ '% remates':'rem pct','proporcao de remates a baliza':'rem pct','% remates alvo':'rem pct',
+ 'oportunidades claras de golo criadas':'ocg','grandes chances criadas':'ocg','cruzamentos tentados':'cr t','cruzamentos concluidos':'cr c','% cruzamentos':'cr pct',
+ 'cabeceamentos tentados':'cab a','cabeceamentos ganhos':'cabs','% cabeceamentos':'air pct','% jogo aereo':'air pct','melhor jogador em campo':'hdj',
+ 'penaltis cobrados':'pens','penaltis concretizados':'pens m','fintas':'fnt','dribles':'fnt',
+ 'desarmes tentados':'t desa','desarmes conseguidos':'des c','% desarmes':'tk pct','desarmes %':'tk pct','intercepcoes':'crt','interceptacoes':'crt',
+ 'pressoes tentadas':'press tent','pressoes concluidas':'press conc','% pressoes':'pr pct','media de desempenho':'med','cl med':'med',
+ 'passes prog':'passes prog','passes progressivos':'passes prog','pas a':'pas a','passes tentados':'pas a','ps c':'ps c','passes concluidos':'ps c','% passe':'pct passe','% acerto de passe':'pct passe',
+ 'sem golos sofridos':'jsg','jogos sem sofrer golos':'jsg','jogos sem sofrer gols':'jsg','xgp 90':'xgp90','xgp/90':'xgp90','gols evitados':'xgp90','% df':'pct df','% de defesas':'pct df','defesas %':'pct df'
+};
+const DRES={
+ g:[/^(gls|golos|gols|goals)$/],
+ xg:[/^xg$/],
+ a:[/^(ast|assist|assists|ass|assistencias)$/],
+ xa:[/^xa$/],
+ h:[/^(hdj|homem do jogo|potm)$/],
+ fls:[/^(fls|faltas|faltas cometidas)$/],
+ amr:[/^(amr|amarelos)$/],
+ vrm:[/^(vermelhos|vrm)$/],
+ p:[/^(pens|penaltis|pen)$/],
+ pm:[/^pens m$/],
+ f:[/^(fnt|fintas|dribles|drib)$/],
+ tk:[/^(des c|des)$/],
+ tkt:[/^(t desa|des t)$/],
+ tkpct:[/^(tk pct|% desarmes|desarmes %)$/],
+ crt:[/^(crt|int)$/],
+ pr:[/^press tent$/],
+ prc:[/^press conc$/],
+ prpct:[/^(pr pct|% pressoes)$/],
+ cba:[/^(cab a|cab t)$/],
+ cbg:[/^(cabs|cab g)$/],
+ airpct:[/^(air pct|% cabeceamentos|% jogo aereo)$/],
+ pch:[/^(pd ja|passes ch|passes dec)$/],
+ ocg:[/^(ocg|occ)$/],
+ prog:[/^passes prog$/],
+ pasa:[/^(pas a|passes t)$/],
+ psc:[/^(ps c|passes c)$/],
+ ppct:[/^(pct passe|% passe|% acerto de passe)$/],
+ ct:[/^(cr t|cruz t)$/],
+ cc:[/^(cr c|cruz c)$/],
+ crpct:[/^(cr pct|% cruzamentos)$/],
+ rem:[/^(remates|rem|rem t|shots)$/],
+ remon:[/^(rem alvo|rem %|chutes no gol|remates no alvo)$/],
+ rempct:[/^(rem pct|% remates|% remates alvo)$/],
+ sofr:[/^(sofr|gols sof)$/],
+ jsg:[/^(jsg|sem golos sofridos|jogos sem sofrer golos|jogos sem sofrer gols)$/],
+ xgp90:[/^(xgp90|xgp|gols evitados)$/],
+ dfpct:[/^(pct df|% df|% de defesas|defesas %)$/]
+};
+
+const DG=(r,res)=>{const x=r.x||{};for(const k in x){const k2=HAL[k]||k;if(res.some(q=>q.test(k2)))return x[k]}return undefined};
+const dnum=v=>{if(v===undefined||v===null)return null;const t=String(v).replace('%','').replace(',','.').trim();if(t===''||t==='-')return null;const n=parseFloat(t);return isNaN(n)?null:n};
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+
+const posCat=p=>{
+ const f=String(p||'').split(',')[0].trim().toUpperCase();if(!f)return null;
+ const m=f.match(/^([^(]*?)\s*(?:\(([^)]*)\))?$/);if(!m)return null;
+ const a=m[1].trim().split('/'),par=m[2]||'',h=a[0],
+ l=['D','E','C'].filter(x=>par.includes(x)),s=l.length?((par.includes('D')?1:0)-(par.includes('E')?1:0))/l.length:0;let r=null;
+ if(h==='GR'||h==='GOL')r='g';
+ else if(h==='D')r=a.length>1?'lat':par.includes('C')?'zag':'lat';
+ else if(h==='DA')r='lat';
+ else if(h==='MD')r='vol';
+ else if(h==='PL'||h==='ATA')r='ata';
+ else if(h==='MO')r=par.includes('C')?'mei':'pon';
+ else if(h==='M')r=a[1]==='MO'&&!par.includes('C')?'pon':'mei';
+ return r&&{r,s};
+};
+
+// Intra-sector orthogonal pillars (7 distinct tactical sectors including separate PON vs ATA)
+const SECTOR_SPEC={
+ g:{n:'Goleiros (GR)',short:'GR',pillars:[
+  {k:'xgp',l:'Gols Evitados /90 (xGP)',w:0.40,desc:'Defesas difíceis acima do esperado'},
+  {k:'df',l:'% Defesas',w:0.30,desc:'Percentual de finalizações defendidas'},
+  {k:'csPct',l:'Taxa Clean Sheets',w:0.20,desc:'Jogos sem sofrer gols / Total de jogos'},
+  {k:'med',l:'Nota Média',w:0.10,desc:'Consistência geral avaliada pelo motor do jogo'}
+ ]},
+ zag:{n:'Zagueiros (ZAG)',short:'ZAG',pillars:[
+  {k:'airPct',l:'Eficiência Aérea (%)',w:0.30,desc:'Cabeceamentos ganhos / tentados'},
+  {k:'def90',l:'Ações Defensivas /90',w:0.25,desc:'Desarmes ganhos + Interceptações por 90m'},
+  {k:'tkPct',l:'Eficiência Desarme (%)',w:0.20,desc:'Desarmes ganhos / tentados'},
+  {k:'prog90',l:'Passes Progressivos /90',w:0.15,desc:'Saída de bola vertical por 90m'},
+  {k:'med',l:'Nota Média',w:0.10,desc:'Regularidade competitiva'}
+ ]},
+ lat:{n:'Laterais & Alas (LAT)',short:'LAT',pillars:[
+  {k:'cre90',l:'Criação /90 (PD + OCG)',w:0.25,desc:'Passes decisivos + Grandes chances criadas'},
+  {k:'prog90',l:'Passes Progressivos /90',w:0.25,desc:'Progressão territorial por 90m'},
+  {k:'def90',l:'Ações Defensivas /90',w:0.25,desc:'Desarmes + Interceptações por 90m'},
+  {k:'prc90',l:'Pressões Concluídas /90',w:0.15,desc:'Intensidade de recuperação alta'},
+  {k:'med',l:'Nota Média',w:0.10,desc:'Consistência geral'}
+ ]},
+ vol:{n:'Volantes (VOL)',short:'VOL',pillars:[
+  {k:'def90',l:'Ações Defensivas /90',w:0.30,desc:'Desarmes + Interceptações por 90m'},
+  {k:'prog90',l:'Passes Progressivos /90',w:0.25,desc:'Construção e quebra de linhas'},
+  {k:'prPct',l:'Eficiência Pressão (%)',w:0.20,desc:'Pressões concluídas / tentadas'},
+  {k:'cre90',l:'Criação /90 (PD + OCG)',w:0.15,desc:'Apoio ofensivo no terço final'},
+  {k:'med',l:'Nota Média',w:0.10,desc:'Regularidade'}
+ ]},
+ mei:{n:'Meias Centrais & Armadores (MEI)',short:'MEI',pillars:[
+  {k:'cre90',l:'Criação /90 (PD + OCG)',w:0.30,desc:'Passes decisivos + Grandes chances criadas'},
+  {k:'prog90',l:'Passes Progressivos /90',w:0.25,desc:'Condução do ritmo e verticalidade'},
+  {k:'def90',l:'Ações Defensivas /90',w:0.15,desc:'Recomposição sem bola'},
+  {k:'prc90',l:'Pressões Concluídas /90',w:0.15,desc:'Pós-perda e intensidade'},
+  {k:'med',l:'Nota Média',w:0.15,desc:'Consistência geral'}
+ ]},
+ pon:{n:'Pontas & Extremos (PON)',short:'PON',pillars:[
+  {k:'fnt90',l:'Dribles (Fintas) /90',w:0.25,desc:'Desequilíbrio individual 1v1 pelos lados'},
+  {k:'cre90',l:'Criação /90 (PD + OCG)',w:0.25,desc:'Passes decisivos + Grandes chances criadas'},
+  {k:'xgxa90',l:'xG + xA /90',w:0.20,desc:'Geração esperada de perigo real'},
+  {k:'npgA90',l:'npG + Assistências /90',w:0.15,desc:'Participações diretas sem pênaltis por 90m'},
+  {k:'med',l:'Nota Média',w:0.15,desc:'Consistência geral'}
+ ]},
+ ata:{n:'Centroavantes (ATA)',short:'ATA',pillars:[
+  {k:'npgA90',l:'npG + Assistências /90',w:0.35,desc:'Participações diretas sem pênaltis por 90m'},
+  {k:'xgxa90',l:'xG + xA /90',w:0.25,desc:'Presença de área e geração esperada de gols'},
+  {k:'finEff90',l:'Eficiência Finaliz. (G - xG) /90',w:0.15,desc:'Capacidade de converter acima do esperado'},
+  {k:'fnt90',l:'Dribles (Fintas) /90',w:0.10,desc:'Ruptura e drible curto'},
+  {k:'med',l:'Nota Média',w:0.15,desc:'Consistência geral'}
+ ]}
+};
+
+// 6-Pillar FIFA OVR Calibration (External Benchmarks: Série A Avg ~73, Série A Top 77-84, World Elite 93-96)
+const HEX_AXES_OUT=[
+ {k:'FIN',l:'Finalização',short:'FIN'},
+ {k:'CRI',l:'Criação',short:'CRI'},
+ {k:'PAS',l:'Passe & Prog.',short:'PAS'},
+ {k:'DRI',l:'Drible & 1v1',short:'DRI'},
+ {k:'DEF',l:'Defesa & Aéreo',short:'DEF'},
+ {k:'INT',l:'Intensidade & Nota',short:'INT'}
+];
+const HEX_AXES_GK=[
+ {k:'REF',l:'% Defesas',short:'REF'},
+ {k:'XGP',l:'Gols Evitados/90',short:'XGP'},
+ {k:'SEG',l:'% Clean Sheets',short:'SEG'},
+ {k:'JOG',l:'% Passe',short:'JOG'},
+ {k:'AER',l:'% Domínio Aéreo',short:'AER'},
+ {k:'CON',l:'Regularidade',short:'CON'}
+];
+const OVR_WEIGHTS={
+ ata:{FIN:0.34,CRI:0.14,PAS:0.10,DRI:0.16,DEF:0.06,INT:0.20},
+ pon:{FIN:0.22,CRI:0.24,PAS:0.14,DRI:0.22,DEF:0.04,INT:0.14},
+ mei:{FIN:0.14,CRI:0.28,PAS:0.24,DRI:0.14,DEF:0.06,INT:0.14},
+ vol:{FIN:0.06,CRI:0.12,PAS:0.26,DRI:0.08,DEF:0.30,INT:0.18},
+ lat:{FIN:0.06,CRI:0.20,PAS:0.22,DRI:0.12,DEF:0.24,INT:0.16},
+ zag:{FIN:0.04,CRI:0.04,PAS:0.20,DRI:0.04,DEF:0.48,INT:0.20},
+ g:{REF:0.28,XGP:0.28,SEG:0.16,JOG:0.08,AER:0.06,CON:0.14}
+};
+
+// External anchor scaler: floorRef -> 52, avgRef (Série A ~73) -> 73, eliteRef (World Elite) -> 95
+const extScale=(val,floorRef,avgRef,eliteRef)=>{
+ if(val===null||val===undefined||isNaN(val))return 73; // Neutral Série A fallback when optional FM view column is absent
+ if(val<=avgRef){
+  const t=(val-floorRef)/Math.max(1e-6,avgRef-floorRef);
+  return clamp(52+Math.max(-0.35,t)*21,45,73);
+ }
+ const t=(val-avgRef)/Math.max(1e-6,eliteRef-avgRef);
+ return clamp(73+Math.min(1.18,t)*22,73,99);
+};
+
+// Management tier badge for Idx Geral (0-100)
+const getMgmtTier=ger=>{
+ if(ger>=75)return{label:'Pilar',cls:'bdg bdg-pilar',desc:'Peça estrutural inegociável do elenco (75–100)'};
+ if(ger>=58)return{label:'Titular / Rotação',cls:'bdg bdg-tit',desc:'Rendimento competitivo confiável (58–74)'};
+ if(ger>=42)return{label:'Observação',cls:'bdg bdg-obs',desc:'Amostra curta ou oscilação de rendimento (42–57)'};
+ return{label:'Negociável',cls:'bdg bdg-neg',desc:'Abaixo do patamar competitivo esperado (<42)'};
+};
+
+const getOvrClass=ovr=>ovr>=88?'fifa-ovr fifa-ovr-elite':ovr>=75?'fifa-ovr fifa-ovr-gold':ovr>=65?'fifa-ovr fifa-ovr-silv':'fifa-ovr fifa-ovr-brz';
+
+// 3-Layer Synchronized Statistical Engine: Idx Pos (0-100), Idx Geral (0-100), OVR FIFA (45-99)
+const calcScores=(imp,minThr=270,method='weighted',mRef=450)=>{
+ const act=activeImp(imp);
+ const M_REF=Math.max(45,Number(mRef)||450);
+ if(!act.length)return{map:new Map(),posMap:new Map(),gerMap:new Map(),ovrMap:new Map(),details:new Map(),thr:minThr,mRef:M_REF};
+ const maxMin=Math.max(...act.map(r=>parseMins(r.min)),0);
+ const effThr=maxMin>0?Math.min(minThr,Math.max(60,Math.round(maxMin*0.25))):minThr;
+ const minBench=Math.max(maxMin,900);
+
+ const extract=r=>{
+  const mins=Math.max(1,parseMins(r.min)),p90=v=>(v||0)*90/mins,c=posCat(r.pos)?.r||'mei';
+  const gls=dnum(DG(r,DRES.g))||0,xg=dnum(DG(r,DRES.xg))||0,pm=dnum(DG(r,DRES.pm))||0;
+  const ast=dnum(DG(r,DRES.a))||0,xa=dnum(DG(r,DRES.xa))||0;
+  const pd=dnum(DG(r,DRES.pch))||0,ocg=dnum(DG(r,DRES.ocg))||0,prog=dnum(DG(r,DRES.prog))||0;
+  const fnt=dnum(DG(r,DRES.f))||0,tk=dnum(DG(r,DRES.tk))||0,tkt=dnum(DG(r,DRES.tkt))||0;
+  const crt=dnum(DG(r,DRES.crt))||0,prc=dnum(DG(r,DRES.prc))||0,pr=dnum(DG(r,DRES.pr))||0;
+  const cba=dnum(DG(r,DRES.cba))||0,cbg=dnum(DG(r,DRES.cbg))||0;
+  const rem=dnum(DG(r,DRES.rem))||0,remon=dnum(DG(r,DRES.remon))||0;
+  const pasa=dnum(DG(r,DRES.pasa))||0,psc=dnum(DG(r,DRES.psc))||0;
+  const ct=dnum(DG(r,DRES.ct))||0,cc=dnum(DG(r,DRES.cc))||0;
+  const medRaw=dnum(r.med),med=medRaw&&medRaw>0?medRaw:6.75;
+  const xgp=dnum(DG(r,DRES.xgp90)),dfRaw=dnum(DG(r,DRES.dfpct));
+  const sofr=dnum(DG(r,DRES.sofr));
+  const jsg=dnum(DG(r,DRES.jsg))||0,gms=parseGames(r.gms).tot||1;
+
+  // Automatic Fallbacks when FM24 HTML export brings raw counts instead of precomputed %
+  const remPctRaw=dnum(DG(r,DRES.rempct));
+  const remPct=remPctRaw!==null?remPctRaw:(rem>=3?(remon/rem)*100:null);
+
+  const pasPctRaw=dnum(DG(r,DRES.ppct));
+  const pasPct=pasPctRaw!==null?pasPctRaw:(pasa>=5?(psc/pasa)*100:null);
+
+  const tkPctRaw=dnum(DG(r,DRES.tkpct));
+  const tkPct=tkPctRaw!==null?tkPctRaw:(tkt>=3?(tk/tkt)*100:null);
+
+  const prPctRaw=dnum(DG(r,DRES.prpct));
+  const prPct=prPctRaw!==null?prPctRaw:(pr>=5?(prc/pr)*100:null);
+
+  // Guard for goalkeepers without minimum aerial duels recorded (cba < 3 -> null/neutral fallback)
+  const airPctRaw=dnum(DG(r,DRES.airpct));
+  const airPct=(c==='g'&&cba<3&&airPctRaw===null)?null:(airPctRaw!==null?airPctRaw:(cba>=3?(cbg/cba)*100:null));
+
+  const crzPctRaw=dnum(DG(r,DRES.crpct));
+  const crzPct=crzPctRaw!==null?crzPctRaw:(ct>=3?(cc/ct)*100:null);
+
+  // GK Save % fallback if % df column missing
+  const dfPct=dfRaw!==null?dfRaw:(sofr!==null&&gms>0?clamp(76-(sofr/gms)*12,48,88):null);
+  const csPctVal=(jsg/gms)*100;
+
+  return{
+   r,c,mins:parseMins(r.min),hasMed:!!(medRaw&&medRaw>0),
+   hasPrc:DG(r,DRES.prc)!==undefined,
+   hasProg:DG(r,DRES.prog)!==undefined,
+   hasFnt:DG(r,DRES.f)!==undefined,
+   vals:{
+    med,
+    xgp:xgp!==null?xgp:0,
+    df:dfPct!==null?dfPct:70,
+    csPct:jsg/gms,
+    csPct100:csPctVal,
+    airPct:(airPct!==null?airPct:55)/100,
+    airPct100:airPct,
+    def90:p90(tk+crt),
+    tkPct:(tkPct!==null?tkPct:70)/100,
+    tkPct100:tkPct,
+    prPct:(prPct!==null?prPct:35)/100,
+    prPct100:prPct,
+    pasPct100:pasPct,
+    remPct100:remPct,
+    crzPct100:crzPct,
+    prog90:p90(prog),
+    cre90:p90(pd+ocg),
+    prc90:p90(prc),
+    npgA90:p90((gls-pm)+ast),
+    xgxa90:p90(xg+xa),
+    finEff90:p90(gls-xg),
+    fnt90:p90(fnt),
+    gls90:p90(gls-pm),
+    xg90:p90(xg),
+    ast90:p90(ast),
+    xa90:p90(xa)
+   }
+  };
+ };
+
+ const allRows=act.filter(r=>parseMins(r.min)>0).map(extract);
+ const refRows=allRows.filter(o=>o.mins>=effThr);
+ const map=new Map(),posMap=new Map(),gerMap=new Map(),ovrMap=new Map(),details=new Map();
+
+ // Compute 6 FIFA Radar Pillars & External OVR (45-99) for any player object
+ const computeFifaProfile=o=>{
+  const v=o.vals,c=o.c;
+  const cOvr=(o.mins+0.35*M_REF)/(o.mins+M_REF);
+  const damp=raw=>Math.round(clamp(67+cOvr*(raw-67),45,99));
+
+  if(c==='g'){
+   const rawP={
+    REF:extScale(v.df,58,72,84),
+    XGP:extScale(v.xgp,-0.25,0.05,0.42),
+    SEG:extScale(v.csPct100,15,34,55),
+    JOG:extScale(v.pasPct100,60,78,92),
+    AER:extScale(v.airPct100,50,75,95),
+    CON:extScale(v.med,6.45,6.82,7.35)
+   };
+   const pillars=HEX_AXES_GK.map(ax=>({...ax,val:damp(rawP[ax.k]),raw:Math.round(rawP[ax.k])}));
+   const w=OVR_WEIGHTS.g;
+   const rawOvr=pillars.reduce((acc,p)=>acc+p.raw*(w[p.k]||0),0);
+   const compOvr=rawOvr>85?85+(rawOvr-85)*0.72:rawOvr;
+   const ovr=Math.round(clamp(67+cOvr*(compOvr-67),45,99));
+   return{axes:HEX_AXES_GK,pillars,ovr};
+  }
+
+  // Position-calibrated external anchors for outfield players
+  const isFwd=(c==='ata'||c==='pon');
+  const isMid=(c==='mei'||c==='vol'||c==='lat');
+  const finGoal=extScale(v.npgA90,isFwd?0.15:isMid?0.05:0.01,isFwd?0.48:isMid?0.22:0.07,isFwd?1.05:isMid?0.58:0.22);
+  const finXg=extScale(v.xgxa90,isFwd?0.18:isMid?0.08:0.02,isFwd?0.52:isMid?0.26:0.09,isFwd?1.08:isMid?0.62:0.24);
+  const finRem=extScale(v.remPct100,24,40,58);
+  const rawFIN=0.45*finGoal+0.35*finXg+0.20*finRem;
+
+  const criVol=extScale(v.cre90,isFwd||c==='mei'?0.6:0.2,isFwd||c==='mei'?1.9:0.9,isFwd||c==='mei'?3.8:2.1);
+  const criXa=extScale(v.xa90,0.03,isFwd||c==='mei'?0.18:0.09,isFwd||c==='mei'?0.42:0.24);
+  const criCrz=extScale(v.crzPct100,14,26,42);
+  const rawCRI=0.50*criVol+0.35*criXa+0.15*criCrz;
+
+  const pasProg=extScale(v.prog90,c==='zag'?1.5:isFwd?1.2:2.5,c==='zag'?4.2:isFwd?3.5:6.0,c==='zag'?8.5:isFwd?7.0:11.5);
+  const pasAcc=extScale(v.pasPct100,70,82,93);
+  const rawPAS=o.hasProg?(0.55*pasProg+0.45*pasAcc):pasAcc;
+
+  const driFnt=extScale(v.fnt90,c==='zag'?0.1:0.4,c==='pon'?2.4:isFwd||c==='mei'?1.6:0.8,c==='pon'?5.2:isFwd||c==='mei'?3.6:2.0);
+  const rawDRI=o.hasFnt?driFnt:Math.round(0.6*pasProg+0.4*73);
+
+  const defAct=extScale(v.def90,isFwd?0.3:c==='mei'?1.0:1.8,isFwd?1.2:c==='mei'?2.8:4.2,isFwd?2.6:c==='mei'?5.2:7.2);
+  const defTk=extScale(v.tkPct100,55,74,90);
+  const defAir=extScale(v.airPct100,38,58,78);
+  const rawDEF=c==='zag'?(0.40*defAct+0.25*defTk+0.35*defAir):(0.50*defAct+0.30*defTk+0.20*defAir);
+
+  const intPrc=o.hasPrc?extScale(v.prc90,4.0,11.0,20.0):73;
+  const intMed=o.hasMed?extScale(v.med,6.45,6.85,7.55):73;
+  const rawINT=0.45*intPrc+0.55*intMed;
+
+  const rawP={FIN:rawFIN,CRI:rawCRI,PAS:rawPAS,DRI:rawDRI,DEF:rawDEF,INT:rawINT};
+  const pillars=HEX_AXES_OUT.map(ax=>({...ax,val:damp(rawP[ax.k]),raw:Math.round(rawP[ax.k])}));
+  const w=OVR_WEIGHTS[c]||OVR_WEIGHTS.mei;
+  const rawOvr=pillars.reduce((acc,p)=>acc+p.raw*(w[p.k]||0),0);
+  const compOvr=rawOvr>85?85+(rawOvr-85)*0.72:rawOvr;
+  const ovr=Math.round(clamp(67+cOvr*(compOvr-67),45,99));
+  return{axes:HEX_AXES_OUT,pillars,ovr};
+ };
+
+ ['g','zag','lat','vol','mei','pon','ata'].forEach(sec=>{
+  const spec=SECTOR_SPEC[sec];
+  const subAll=allRows.filter(o=>o.c===sec);
+  const subRef=refRows.filter(o=>o.c===sec);
+  const refPool=subRef.length>=2?subRef:subAll;
+  if(!subAll.length)return;
+
+  // Intra-sector mean & std ONLY on eligible sample (refPool)
+  const stats={};
+  spec.pillars.forEach(p=>{
+   const arr=refPool.map(o=>o.vals[p.k]);
+   const mu=arr.reduce((a,b)=>a+b,0)/arr.length;
+   const sd=Math.sqrt(arr.reduce((a,b)=>a+(b-mu)**2,0)/arr.length);
+   stats[p.k]={mu,sd,n:arr.length};
+  });
+
+  // Clamped Z-Score [-2.0, +2.0] on Base 50 (50 + 22*Z) -> eliminates 0-collapse in small sectors
+  const zBaseVec=o=>spec.pillars.map(p=>{
+   const st=stats[p.k],raw=o.vals[p.k];
+   if(st.n<2||st.sd<1e-6)return 50;
+   const z=clamp((raw-st.mu)/st.sd,-2.0,2.0);
+   return clamp(50+22*z,0,100);
+  });
+
+  // Aggregate raw sector score [0..100] via chosen method
+  let rawSectorScores=[];
+  if(method==='topsis'){
+   const wMat=subAll.map(o=>zBaseVec(o).map((v,i)=>(v/100)*spec.pillars[i].w));
+   const refMat=refPool.map(o=>zBaseVec(o).map((v,i)=>(v/100)*spec.pillars[i].w));
+   const vPlus=spec.pillars.map((_,i)=>Math.max(...refMat.map(row=>row[i])));
+   const vMinus=spec.pillars.map((_,i)=>Math.min(...refMat.map(row=>row[i])));
+   rawSectorScores=subAll.map((_,idx)=>{
+    const wv=wMat[idx];
+    const dPlus=Math.sqrt(wv.reduce((acc,val,i)=>acc+(val-vPlus[i])**2,0));
+    const dMinus=Math.sqrt(wv.reduce((acc,val,i)=>acc+(val-vMinus[i])**2,0));
+    const cStar=(dPlus+dMinus)>1e-9?dMinus/(dPlus+dMinus):0.5;
+    return clamp(cStar*100,0,100);
+   });
+  }else if(method==='euclidean'){
+   const maxDist=Math.sqrt(spec.pillars.reduce((acc,p)=>acc+p.w,0));
+   rawSectorScores=subAll.map(o=>{
+    const zv=zBaseVec(o);
+    const dist=Math.sqrt(spec.pillars.reduce((acc,p,i)=>acc+p.w*((1-zv[i]/100)**2),0));
+    return clamp((1-dist/maxDist)*100,0,100);
+   });
+  }else{
+   rawSectorScores=subAll.map(o=>{
+    const zv=zBaseVec(o);
+    return clamp(spec.pillars.reduce((acc,p,i)=>acc+p.w*zv[i],0),0,100);
+   });
+  }
+
+  subAll.forEach((o,idx)=>{
+   const zv=zBaseVec(o);
+   const idxRaw=rawSectorScores[idx];
+   // Layer 1: Idx Pos (0-100) with Bayesian reliability shrinkage C_min = mins / (mins + M_ref) toward 48
+   const cMin=o.mins/(o.mins+M_REF);
+   const idxPos=Math.round(clamp(48+cMin*(idxRaw-48),0,100));
+
+   // Layer 2: Idx Geral (0-100) = 0.45*Idx_Pos + 0.30*Score_NotaFM + 0.25*Score_Minutagem
+   const scNota=o.hasMed?clamp(55+((o.vals.med-6.80)/0.60)*35,0,100):50;
+   const scMin=clamp((o.mins/minBench)*100,0,100);
+   const idxGeral=Math.round(clamp(0.45*idxPos+0.30*scNota+0.25*scMin,0,100));
+   const mgmt=getMgmtTier(idxGeral);
+
+   // Layer 3: OVR FIFA (45-99) + 6 Hexagonal Pillars
+   const fifa=computeFifaProfile(o);
+
+   map.set(o.r,idxGeral);
+   posMap.set(o.r,idxPos);
+   gerMap.set(o.r,idxGeral);
+   ovrMap.set(o.r,fifa.ovr);
+   details.set(o.r,{
+    sec:spec.n,secShort:spec.short,cat:o.c,
+    pillars:spec.pillars,vals:o.vals,norms:zv.map(v=>v/100),zScores:zv,stats,
+    idxRaw:Math.round(idxRaw),idxPos,idxGeral,ovr:fifa.ovr,sc:idxGeral,
+    cMin,scNota:Math.round(scNota),scMin:Math.round(scMin),mgmt,
+    hexAxes:fifa.axes,hexPillars:fifa.pillars,
+    lowMin:o.mins<M_REF,belowThr:o.mins<effThr,mins:o.mins
+   });
+  });
+ });
+ return{map,posMap,gerMap,ovrMap,details,thr:effThr,mRef:M_REF};
+};
+
+/* --- NATIVE SVG HEXAGONAL RADAR COMPONENTS (SINGLE & DUAL OVERLAY) --- */
+function RadarHexSVG({pillars,refVal=73,size=250}){
+ if(!pillars||pillars.length!==6)return null;
+ const cx=size/2,cy=size/2,R=size*0.33;
+ const pt=(i,val)=>{
+  const ang=(-90+i*60)*Math.PI/180;
+  const r=(clamp(val,0,99)/99)*R;
+  return[cx+r*Math.cos(ang),cy+r*Math.sin(ang)];
+ };
+ const poly=vals=>vals.map((v,i)=>pt(i,v).map(n=>n.toFixed(1)).join(',')).join(' ');
+ const rings=[25,50,73,99];
+ return html`<svg viewBox=${`0 0 ${size} ${size}`} style=${{width:'100%',maxWidth:size,height:'auto',display:'block',margin:'0 auto',userSelect:'none'}}>
+  ${rings.map((rv,ri)=>html`<polygon key=${ri} points=${poly([rv,rv,rv,rv,rv,rv])} fill="none" stroke=${rv===refVal?'#ffe60066':'#2c382c'} strokeWidth=${rv===refVal?'1.4':'1'} strokeDasharray=${rv===refVal?'4 3':''}/>`)}
+  ${pillars.map((_,i)=>{
+   const[x2,y2]=pt(i,99);
+   return html`<line key=${i} x1=${cx} y1=${cy} x2=${x2.toFixed(1)} y2=${y2.toFixed(1)} stroke="#263126" strokeWidth="1"/>`;
+  })}
+  <!-- Série A Average Reference (~73) -->
+  <polygon points=${poly([refVal,refVal,refVal,refVal,refVal,refVal])} fill="#ffe6000d" stroke="#ffe600" strokeWidth="1.5" strokeDasharray="4 3"/>
+  <!-- Player Polygon -->
+  <polygon points=${poly(pillars.map(p=>p.val))} fill="#4ade8038" stroke="#4ade80" strokeWidth="2.2" strokeLinejoin="round"/>
+  ${pillars.map((p,i)=>{
+   const[vx,vy]=pt(i,p.val);
+   const[lx,ly]=pt(i,116);
+   return html`<g key=${p.k}>
+    <circle cx=${vx.toFixed(1)} cy=${vy.toFixed(1)} r="3.6" fill="#4ade80" stroke="#0b0f0b" strokeWidth="1.2"/>
+    <text x=${lx.toFixed(1)} y=${(ly-3).toFixed(1)} textAnchor="middle" dominantBaseline="middle" fontSize="9.5" fontWeight="800" fill="#d1d5db">${p.short}</text>
+    <text x=${lx.toFixed(1)} y=${(ly+8).toFixed(1)} textAnchor="middle" dominantBaseline="middle" fontSize="10.5" fontWeight="800" fill="#4ade80">${p.val}</text>
+   </g>`;
+  })}
+ </svg>`;
+}
+
+function DualRadarHexSVG({pillarsA,pillarsB,nameA,nameB,size=260}){
+ if(!pillarsA||!pillarsB||pillarsA.length!==6||pillarsB.length!==6)return null;
+ const cx=size/2,cy=size/2,R=size*0.33;
+ const pt=(i,val)=>{
+  const ang=(-90+i*60)*Math.PI/180;
+  const r=(clamp(val,0,99)/99)*R;
+  return[cx+r*Math.cos(ang),cy+r*Math.sin(ang)];
+ };
+ const poly=vals=>vals.map((v,i)=>pt(i,v).map(n=>n.toFixed(1)).join(',')).join(' ');
+ return html`<div style=${{background:'#0b0f0b',border:'1px solid #263126',borderRadius:8,padding:'10px 8px',marginBottom:12}}>
+  <div style=${{display:'flex',justifyContent:'center',gap:16,fontSize:11,fontWeight:700,marginBottom:4}}>
+   <span style=${{color:'#4ade80'}}>● ${nameA}</span>
+   <span style=${{color:'#60a5fa'}}>● ${nameB}</span>
+   <span style=${{color:'#9ca3af'}}>┄ Série A (73)</span>
+  </div>
+  <svg viewBox=${`0 0 ${size} ${size}`} style=${{width:'100%',maxWidth:size,height:'auto',display:'block',margin:'0 auto',userSelect:'none'}}>
+   ${[25,50,73,99].map((rv,ri)=>html`<polygon key=${ri} points=${poly([rv,rv,rv,rv,rv,rv])} fill="none" stroke=${rv===73?'#9ca3af55':'#232d23'} strokeWidth="1" strokeDasharray=${rv===73?'4 3':''}/>`)}
+   ${pillarsA.map((_,i)=>{
+    const[x2,y2]=pt(i,99);
+    return html`<line key=${i} x1=${cx} y1=${cy} x2=${x2.toFixed(1)} y2=${y2.toFixed(1)} stroke="#232d23" strokeWidth="1"/>`;
+   })}
+   <polygon points=${poly(pillarsA.map(p=>p.val))} fill="#4ade802e" stroke="#4ade80" strokeWidth="2.2" strokeLinejoin="round"/>
+   <polygon points=${poly(pillarsB.map(p=>p.val))} fill="#60a5fa2e" stroke="#60a5fa" strokeWidth="2.2" strokeLinejoin="round"/>
+   ${pillarsA.map((p,i)=>{
+    const[ax,ay]=pt(i,p.val),[bx,by]=pt(i,pillarsB[i].val),[lx,ly]=pt(i,117);
+    return html`<g key=${p.k}>
+     <circle cx=${ax.toFixed(1)} cy=${ay.toFixed(1)} r="3.4" fill="#4ade80" stroke="#0b0f0b" strokeWidth="1"/>
+     <circle cx=${bx.toFixed(1)} cy=${by.toFixed(1)} r="3.4" fill="#60a5fa" stroke="#0b0f0b" strokeWidth="1"/>
+     <text x=${lx.toFixed(1)} y=${(ly-4).toFixed(1)} textAnchor="middle" dominantBaseline="middle" fontSize="9.5" fontWeight="800" fill="#e5e7eb">${p.short}</text>
+     <text x=${lx.toFixed(1)} y=${(ly+8).toFixed(1)} textAnchor="middle" dominantBaseline="middle" fontSize="9.5" fontWeight="800">
+      <tspan fill="#4ade80">${p.val}</tspan><tspan fill="#6b7280"> / </tspan><tspan fill="#60a5fa">${pillarsB[i].val}</tspan>
+     </text>
+    </g>`;
+   })}
+  </svg>
+ </div>`;
+}
+
+/* --- REUSABLE UI COMPONENTS --- */
+function Money({v,on,cur,cls}){
+ const[f,setF]=useState(false);
+ const shown=f||v===''||v==null?(v??''):(isNum(v)?cur+' '+Math.round(num(v)).toLocaleString('pt-BR'):v);
+ return html`<input class=${cls||''} value=${shown} onFocus=${()=>setF(true)} onBlur=${()=>setF(false)} onChange=${e=>on(e.target.value)}/>`;
+}
+
+function Sec({d,u,k,children,cls,fixed,nav,extra}){
+ const nb=(side,t,ti)=>html`<button title=${ti} onClick=${nav&&(side==='left'?(nav.l||nav.go):(nav.r||nav.go))} style=${{position:'absolute',top:'50%',transform:'translateY(-50%)',[side]:8,width:24,height:24,borderRadius:'50%',border:'1px solid #ffffff44',background:'#10140f',color:'#fff',fontSize:14,fontWeight:700,lineHeight:1,cursor:'pointer',padding:0}}>${t}</button>`;
+ return html`<div class="sec"><h3 style=${{background:d.colors.hd,position:'relative'}}>${nav&&nb('left','‹',nav.t)}${nav&&nb('right','›',nav.t)}${fixed?html`<input value=${fixed} readOnly tabIndex=${-1} style=${{pointerEvents:'none',cursor:'default'}}/>`:html`<input value=${d.titles[k]} onChange=${e=>u(x=>{x.titles[k]=e.target.value})}/>`}${extra}</h3><div class="b ${cls||''}">${children}</div></div>`;
+}
+
+function Acts({i,list,u,clr}){
+ const mv=dd=>u(x=>{const a=list(x),j=i+dd;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]]});
+ return html`<td class="act"><button onClick=${()=>mv(-1)} title="Mover para cima">↑</button><button onClick=${()=>mv(1)} title="Mover para baixo">↓</button>${clr?html`<button title=${clr.empty?'Excluir esta linha':'Limpar a posição'} onClick=${()=>clr.empty?u(x=>{list(x).splice(i,1)}):clr.run()}>${clr.empty?'×':'🧽'}</button>`:html`<button title="Excluir linha" onClick=${()=>u(x=>{list(x).splice(i,1)})}>×</button>`}</td>`;
+}
+
+function Slot({s,row,d,u,list,ri,si,k}){
+ const {sel,setSel}=React.useContext(SwCtx),me=!!sel&&sel.k===k&&sel.ri===ri&&sel.si===si,t=s.t||ptype(row.pos),c=cc(d,t);
+ const clr1=()=>u(x=>{const S=x[k][ri].s[si];S.n='';S.f=false;S.t=null;S.id='';if(si===0)S.r=''});
+ const place=j=>{u(x=>{const p=x.imp?.[j],S=x[k][ri].s[si];if(p){S.n=p.n;S.f=!!p.isFor;S.t=null;S.id=p.id||''}});setSel(null)};
+ const sw=()=>{if(sel&&sel.imp!=null)return place(sel.imp);if(!sel)return setSel({k,ri,si});if(me)return setSel(null);u(x=>{const A=x[sel.k]?.[sel.ri]?.s[sel.si],B=x[k][ri].s[si];if(A&&B)for(const f of ['n','f','t','id']){const v=A[f];A[f]=B[f];B[f]=v}});setSel(null)};
+ const set=(k2,v)=>u(x=>{list(x)[ri].s[si][k2]=v});
+ return html`<td class="sl" onDragOver=${e=>e.preventDefault()} onDrop=${e=>{const tx=e.dataTransfer.getData('text/plain');if(tx.startsWith('imp:')){e.preventDefault();place(+tx.slice(4))}}} style=${{background:`linear-gradient(${c},${c}aa)`,boxShadow:me?'inset 0 0 0 3px #fff':'none'}}><div class="in">
+ <input list="imp-names" value=${s.n} placeholder=${k==='fut'&&si===0?'Nome (ou #ID)':''} onChange=${e=>{
+  const val=e.target.value,m=val.match(/^(.+?)\s*#(\d+)$/);
+  if(m){u(x=>{list(x)[ri].s[si].n=m[1].trim();list(x)[ri].s[si].id=m[2]})}
+  else{
+   u(x=>{
+    const S=list(x)[ri].s[si];S.n=val;
+    const idx=findIdx(x,val);
+    if(idx>=0){const p=x.imp[idx];S.id=p.id||'';if(p.isFor)S.f=true}
+   });
+  }
+ }} style=${{fontWeight:700}}/>
+ ${s.n&&html`<button class="cl" title="Limpar jogador" onClick=${clr1}>🧽</button>`}
+ <button class=${'sw'+(me?' on':'')} title=${sel?(sel.imp!=null?'Colocar jogador aqui':me?'Cancelar troca':'Trocar posição'):'Trocar jogador de lugar'} onClick=${sw}>🔁</button>
+ <button class="dot" title="Trocar cor do jogador" onClick=${()=>{const ks=d.cats.map(x=>x.k);set('t',ks[(ks.indexOf(t)+1)%ks.length])}}>●</button>
+ <input type="checkbox" class="fk" title="Estrangeiro" checked=${s.f} onChange=${e=>set('f',e.target.checked)}/></div></td>`;
+}
+
+const ESC_MAP=[
+ {re:/^(GR|GOL)$/i,pos:'Goleiro',idx:0},
+ {re:/^(DD|LD|DAD)$/i,pos:'Lateral',idx:3},
+ {re:/^(DCD|ZCD|ZD)$/i,pos:'Zagueiro',idx:1},
+ {re:/^(DCE|ZCE|ZE)$/i,pos:'Zagueiro',idx:2},
+ {re:/^(DE|LE|DAE)$/i,pos:'Lateral',idx:4},
+ {re:/^(MD|VOL|MDC)$/i,pos:'Volante',idx:5},
+ {re:/^(MCD|MC|M\s*\(D\))$/i,pos:'Meia central',idx:6},
+ {re:/^(MCE|M\s*\(E\))$/i,pos:'Meia central',idx:7},
+ {re:/^(MOC|MAD|MOD|MEI|MAE|MOE)$/i,pos:'Meia armador',idx:8},
+ {re:/^(PLCD|PL|ATA|ATAD)$/i,pos:'Atacante',idx:9},
+ {re:/^(PLCE|ATAE)$/i,pos:'Atacante',idx:10}
+];
+
+function Squad({d,u,k,heads,rate}){
+ const list=x=>x[k];
+ const autoFill=()=>{
+  const act=activeImp(d.imp);
+  const picked=act.filter(r=>r.esc&&r.esc!=='-'&&!/^S\d+$/i.test(r.esc));
+  if(!picked.length)return alert('Nenhum titular encontrado na coluna "Posição Escolhida" da lista importada.');
+  u(x=>{
+   while(x.form.length<11)x.form.push(row('Atacante'));
+   const usedIdx=new Set();
+   picked.forEach(p=>{
+    const m=ESC_MAP.find(e=>e.re.test(p.esc.trim()));
+    let slotIdx=m?m.idx:-1;
+    if(slotIdx<0||usedIdx.has(slotIdx)){
+     slotIdx=[0,1,2,3,4,5,6,7,8,9,10].find(i=>!usedIdx.has(i));
+    }
+    if(slotIdx!=null&&slotIdx>=0){
+     usedIdx.add(slotIdx);
+     if(m)x.form[slotIdx].pos=m.pos;
+     x.form[slotIdx].s[0]={n:p.n,r:'',t:null,f:!!p.isFor,id:p.id||''};
+    }
+   });
+   const subs=act.filter(r=>/^S\d+$/i.test(String(r.esc||'').trim())).sort((a,b)=>(+a.esc.slice(1))-(+b.esc.slice(1)));
+   subs.forEach((p,idx)=>{
+    const cat=ptype(p.pos);
+    let rIdx=x.form.findIndex((r,ri)=>ptype(r.pos)===cat&&!r.s[1].n);
+    if(rIdx<0)rIdx=idx<x.form.length&&!x.form[idx].s[1].n?idx:-1;
+    if(rIdx>=0)x.form[rIdx].s[1]={n:p.n,r:'',t:null,f:!!p.isFor,id:p.id||''};
+   });
+  });
+ };
+ const extraBtn=rate&&html`<button onClick=${autoFill} title="Preenche os 11 titulares e reservas automaticamente usando a coluna 'Posição Escolhida' do FM 2024" style=${{position:'absolute',right:8,top:'50%',transform:'translateY(-50%)',fontSize:11,padding:'3px 9px',background:'#1d6fe0',borderColor:'#60a5fa',color:'#fff',fontWeight:700}}>⚡ Auto-XI (FM)</button>`;
+ return html`<${Sec} d=${d} u=${u} k=${k} extra=${extraBtn}><table><thead><tr><th>Posição</th><th></th>${rate?html`<th></th>`:null}${heads.map((h,i)=>html`${i===1&&rate?html`<th><input class="c" value=${d.nh||'Nota Média'} onChange=${e=>u(x=>{x.nh=e.target.value})}/></th>`:null}<th><input class="c" value=${h} onChange=${e=>u(x=>{x[k==='form'?'heads':'fheads'][i]=e.target.value})}/></th>`)}<th></th></tr></thead><tbody>
+ ${d[k].map((r,ri)=>{
+  const p0=findPlayer(d,r.s[0].n,r.s[0].id);
+  return html`<tr key=${ri}><td class="pos" style=${{background:cc(d,ptype(r.pos))}}><input value=${r.pos} style=${{color:'#000'}} onChange=${e=>u(x=>{x[k][ri].pos=e.target.value})}/></td><td class="c" style=${{background:cc(d,ptype(r.pos))}}><input class="c" style=${{color:'#000',fontSize:15,width:36}} value=${r.e??emo(r.pos)} onChange=${e=>u(x=>{x[k][ri].e=e.target.value})}/></td>${rate&&html`<td class="fc" style=${{background:cc(d,ptype(r.pos))}}><${Face} id=${p0?.id} name=${r.s[0].n} ng=${p0?.ng}/></td>`}
+  ${r.s.map((s,si)=>html`<${Slot} key=${si} s=${s} row=${r} d=${d} u=${u} list=${list} ri=${ri} si=${si} k=${k}/>${si===0&&rate?html`<${Nota} v=${notaOf(d,r.s[0])}/>`:null}`)}
+  <${Acts} i=${ri} list=${list} u=${u} clr=${{empty:r.s.every(S=>!S.n.trim()),run:()=>u(x=>{x[k][ri].s.forEach((S,j)=>{S.n='';S.f=false;S.t=null;S.id='';if(j===0)S.r=''})})}}/></tr>`;
+ })}
+ ${rate&&html`<tr><td colspan="4" class="c" style=${{background:'#1c2a3a'}}><input class="c" value=${d.avgL||'Média dos titulares'} onChange=${e=>u(x=>{x.avgL=e.target.value})}/></td><td class="c tnum" style=${{background:'#ffe600',color:'#000',fontWeight:800,fontStyle:'italic'}}>${f2(avg(d))}</td><td colspan="3" style=${{background:'#1c2a3a'}}></td></tr>`}
+ </tbody></table><button class="add" onClick=${()=>u(x=>{x[k].push(row('Atacante'))})}>+ jogador / linha</button><div class="pad" style=${{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center'}}>${d.cats.map(x=>html`<span key=${x.k} style=${{background:x.c,color:'#000',padding:'2px 8px',borderRadius:8,fontSize:11,fontWeight:700}}>${x.n}</span>`)}${!rate&&html`<span style=${{opacity:.75,fontSize:11,marginLeft:'auto'}}>Dica: digite "Nome #ID" (ex: Endrick #2000123456) para puxar o rosto no campinho.</span>`}</div></${Sec}>`;
+}
+
+function Tbl({d,u,k,cols,dlId}){
+ const cur=d.cur;
+ const onNameChange=(i,val)=>{
+  u(x=>{
+   x[k][i].n=val;
+   const idx=findIdx(x,val);
+   if(idx>=0){
+    const p=x.imp[idx];
+    if(!x[k][i].s&&p.sal)x[k][i].s=parseSal(p.sal);
+    if(k==='sell'&&!x[k][i].v&&p.valMid)x[k][i].v=p.valMid;
+    if(k==='buy'&&!x[k][i].c&&p.valMid)x[k][i].c=p.valMid;
+   }
+  });
+ };
+ return html`<table><thead><tr>${cols.map(c=>html`<th>${c[1]}</th>`)}<th></th></tr></thead><tbody>
+ ${d[k].map((r,i)=>{
+  const impP=(k==='sell'||k==='buy')?findPlayer(d,r.n):null;
+  const valKey=k==='sell'?'v':'c';
+  return html`<tr key=${i}>${cols.map(c=>html`<td class=${c[2]}>${c[3]?html`<div style=${{display:'flex',alignItems:'center'}}><${Money} v=${r[c[0]]} cur=${cur} on=${v=>u(x=>{x[k][i][c[0]]=v})}/>${(k==='sell'||k==='buy')&&c[0]===valKey&&impP&&impP.valMax>0&&html`<div style=${{display:'flex',gap:2,paddingRight:3,flex:'none'}}><button class="vbtn" title="Valor Mínimo Estimado" onClick=${()=>u(x=>{x[k][i][valKey]=impP.valMin})}>Mín</button><button class="vbtn" title="Valor Médio Estimado" onClick=${()=>u(x=>{x[k][i][valKey]=impP.valMid})}>Méd</button><button class="vbtn" title="Valor Máximo Estimado" onClick=${()=>u(x=>{x[k][i][valKey]=impP.valMax})}>Máx</button></div>`}</div>`:html`<input list=${c[0]==='n'&&dlId?dlId:''} value=${r[c[0]]} onChange=${e=>c[0]==='n'?onNameChange(i,e.target.value):u(x=>{x[k][i][c[0]]=e.target.value})}/>`}</td>`)}
+  <${Acts} i=${i} list=${x=>x[k]} u=${u}/></tr>`;
+ })}</tbody></table>
+ <button class="add" onClick=${()=>u(x=>{x[k].push(Object.fromEntries(Object.keys(x[k][0]||{n:1}).map(q=>[q,''])))})}>+ linha</button>`;
+}
+
+function Escudo({d,u}){
+ const[st,setSt]=useState('load'),id=String(d.cid??'').replace(/\D/g,'');
+ useEffect(()=>{setSt('load')},[id]);
+ const url=d.ccust||`https://sortitoutsi.b-cdn.net/uploads/team/club_${id}.png`;
+ const setCustom=()=>{const v=prompt('Cole a URL de um escudo PNG/JPG (ou deixe vazio para usar o Club ID do Sortitoutsi):',d.ccust||'');if(v!==null)u(x=>{x.ccust=v.trim()})};
+ return html`<div class="sec"><h3 style=${{background:d.colors.hd}}><input value=${d.titles.escudo??'Escudo do clube'} onChange=${e=>u(x=>{x.titles.escudo=e.target.value})}/></h3>
+ <div class="crest"><div class="cid"><span>Club ID:</span><input inputMode="numeric" title="ID do clube" value=${d.cid??''} onChange=${e=>u(x=>{x.cid=e.target.value.replace(/\D/g,'');x.ccust=''})}/></div>
+ <div class="cbox" onClick=${setCustom} title="Clique para definir uma URL personalizada (útil para times de patch)">${(id||d.ccust)&&st!=='err'&&html`<img key=${url} src=${url} alt="Escudo" referrerPolicy="no-referrer" onLoad=${()=>setSt('ok')} onError=${()=>setSt('err')} style=${{opacity:st==='ok'?1:0}}/>`}
+  ${st!=='ok'&&html`<div class="cmsg">${!id&&!d.ccust?'Digite o Club ID (ou clique para colar URL)':st==='err'?'Escudo indisponível. Confira o ID ou clique para colar URL.':'Carregando…'}</div>`}</div></div></div>`;
+}
+
+/* --- MODULE A: OVERVIEW BENTO (FINANCIALS, TOP 3 SALARIES, AGE PYRAMID, FOREIGNERS) --- */
+function OverviewBento({d,u,scoresObj,ageFilter,setAgeFilter,posFilter,setPosFilter,onInspect}){
+ const cur=d.cur,mult=d.salMult||12,perTxt=mult===52?'por semana':'por mês';
+ const act=useMemo(()=>activeImp(d.imp),[d.imp]);
+ const scores=scoresObj.map;
+ const expYears=act.map(r=>expYear(r.exp)).filter(Boolean);
+ const baseYear=expYears.length?Math.min(...expYears):new Date().getFullYear();
+
+ // Filter active squad if posFilter is active
+ const filteredAct=useMemo(()=>{
+  if(posFilter==='all')return act;
+  return act.filter(r=>{
+   const cat=posCat(r.pos)?.r||ptype(r.pos);
+   if(posFilter==='g')return cat==='g';
+   if(posFilter==='d')return cat==='zag'||cat==='lat'||cat==='d';
+   if(posFilter==='m')return cat==='vol'||cat==='mei'||cat==='m';
+   if(posFilter==='a')return cat==='pon'||cat==='ata'||cat==='a';
+   return true;
+  });
+ },[act,posFilter]);
+
+ // Payroll, Average, Median, Top 3
+ const salBase=d.salBase==='form'?'form':'imp';
+ const salRows=salBase==='form'?[...new Set(d.form.map(r=>findIdx(d,r.s[0].n,r.s[0].id)).filter(i=>i>=0))].map(i=>d.imp[i]):filteredAct;
+ const salList=salRows.map(r=>({r,n:r.n,pos:r.pos,v:parseSal(r.sal)})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+ const totSal=salList.reduce((a,b)=>a+b.v,0);
+ const avgSal=salList.length?totSal/salList.length:0;
+ const medSal=useMemo(()=>{
+  if(!salList.length)return 0;
+  const s=[...salList].map(x=>x.v).sort((a,b)=>a-b);
+  const mid=Math.floor(s.length/2);
+  return s.length%2?s[mid]:(s[mid-1]+s[mid])/2;
+ },[salList]);
+ const top3=salList.slice(0,3);
+
+ const budgetCap=num(d.vS);
+ const capPct=budgetCap>0?Math.min(100,Math.round((totSal/budgetCap)*100)):null;
+
+ // Active Foreigners (from imported active squad OR manual checkboxes if no import)
+ const impForeigners=useMemo(()=>act.filter(r=>r.isFor).sort((a,b)=>(scores.get(b)??-1)-(scores.get(a)??-1)),[act,scores]);
+ const manualFors=[...d.form,...d.fut].flatMap(r=>r.s).filter(s=>s.f&&s.n);
+ const forCount=impForeigners.length||manualFors.length;
+ const limit=num(d.limit)||9;
+ const isUnlimited=limit>=99;
+ const forPct=isUnlimited?0:Math.min(100,Math.round((forCount/Math.max(1,limit))*100));
+ const expSoonFors=impForeigners.filter(r=>(expYear(r.exp)&&expYear(r.exp)<=baseYear)||r.exp==='-').length;
+
+ // Age Pyramid (Career Maturity Stages vs Year-by-Year)
+ const[ageMode,setAgeMode]=useState('stage');
+ const totalMins=filteredAct.reduce((a,r)=>a+parseMins(r.min),0)||1;
+ const pyramidData=useMemo(()=>{
+  if(ageMode==='year'){
+   const byY={};
+   filteredAct.forEach(r=>{
+    const a=+r.age;if(!a)return;
+    if(!byY[a])byY[a]={k:String(a),label:`${a} anos`,minAge:a,maxAge:a,players:[],mins:0,scSum:0,scCnt:0};
+    byY[a].players.push(r);
+    byY[a].mins+=parseMins(r.min);
+    const sc=scores.get(r);if(sc!=null){byY[a].scSum+=sc;byY[a].scCnt++}
+   });
+   return Object.values(byY).sort((a,b)=>b.minAge-a.minAge).map(g=>({
+    ...g,cnt:g.players.length,minPct:Math.round((g.mins/totalMins)*100),avgSc:g.scCnt?f1(g.scSum/g.scCnt):'—'
+   }));
+  }
+  const stages=[
+   {k:'33+',label:'33+ (Veteranos)',minAge:33,maxAge:99},
+   {k:'29-32',label:'29–32 (Experientes)',minAge:29,maxAge:32},
+   {k:'25-28',label:'25–28 (Auge)',minAge:25,maxAge:28},
+   {k:'22-24',label:'22–24 (Transição)',minAge:22,maxAge:24},
+   {k:'<=21',label:'≤ 21 (Base / Sub-21)',minAge:0,maxAge:21}
+  ];
+  return stages.map(st=>{
+   const pls=filteredAct.filter(r=>{const a=+r.age;return a>0&&a>=st.minAge&&a<=st.maxAge});
+   const mins=pls.reduce((a,r)=>a+parseMins(r.min),0);
+   const scs=pls.map(r=>scores.get(r)).filter(v=>v!=null);
+   return{
+    ...st,players:pls,cnt:pls.length,
+    minPct:filteredAct.length?Math.round((mins/totalMins)*100):0,
+    avgSc:scs.length?f1(scs.reduce((a,b)=>a+b,0)/scs.length):'—'
+   };
+  });
+ },[filteredAct,ageMode,scores,totalMins]);
+
+ const sendForeignerToSell=p=>u(x=>{
+  if(x.sell.some(r=>nz(r.n)===nz(p.n)))return;
+  const empty=x.sell.findIndex(r=>!r.n.trim());
+  const item={n:p.n,s:parseSal(p.sal)||'',v:p.valMid||'',sim:true,reason:'Vaga Estrangeiro'};
+  if(empty>=0)x.sell[empty]=item;else x.sell.push(item);
+ });
+
+ return html`<div style=${{display:'flex',flexDirection:'column',gap:20}}>
+  <!-- ROW 1: 3 PRIMARY KPI CARDS (12 COLUMNS = 4 + 4 + 4) -->
+  <div class="bento-12">
+   <div class="card col-4">
+    <div class="card-hd">
+     <h4 class="card-title">💰 Folha Salarial Atual</h4>
+     <div class="seg" style=${{width:155}}>
+      <button class=${salBase==='imp'?'on':''} onClick=${()=>u(x=>{x.salBase='imp'})}>Elenco</button>
+      <button class=${salBase==='form'?'on':''} onClick=${()=>u(x=>{x.salBase='form'})}>XI Titular</button>
+     </div>
+    </div>
+    <div style=${{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:8}}>
+     <div class="kpi-val" title=${cur+' '+Math.round(totSal).toLocaleString('pt-BR')}>${fCompact(totSal,cur)} <span style=${{fontSize:13,fontWeight:600,color:'var(--tx2)'}}>/ ${mult===52?'sem':'mês'}</span></div>
+     ${capPct!=null&&html`<span class=${capPct>100?'bdg bdg-ctr':capPct>85?'bdg bdg-wrn':'bdg bdg-sc'}>${capPct}% do teto</span>`}
+    </div>
+    <div class="pbar"><div style=${{width:(capPct!=null?capPct:Math.min(100,salList.length*3.5))+'%',background:capPct>100?'#ef4444':capPct>85?'#f59e0b':'#4ade80'}}></div></div>
+    <div class="kpi-sub">${salList.length} atletas remunerados · Projeção anual: <b>${fCompact(totSal*mult,cur)}/ano</b></div>
+   </div>
+
+   <div class="card col-4">
+    <div class="card-hd">
+     <h4 class="card-title">📊 Média & Mediana Salarial</h4>
+     <span class="bdg bdg-sc">${posFilter==='all'?'Todo Elenco':'Filtro: '+posFilter.toUpperCase()}</span>
+    </div>
+    <div style=${{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:12}}>
+     <div>
+      <div style=${{fontSize:11,color:'var(--tx2)',marginBottom:2}}>MÉDIA POR ATLETA</div>
+      <div class="kpi-val">${fCompact(avgSal,cur)}</div>
+     </div>
+     <div style=${{textAlign:'right',borderLeft:'1px solid var(--ln)',paddingLeft:14}}>
+      <div style=${{fontSize:11,color:'var(--tx2)',marginBottom:2}}>MEDIANA REAL</div>
+      <div class="kpi-val" style=${{fontSize:22,color:'#60a5fa'}}>${fCompact(medSal,cur)}</div>
+     </div>
+    </div>
+    <div class="kpi-sub">${avgSal>medSal*1.35?'⚠️ Folha assimétrica: poucas estrelas puxam a média para cima.':'Distribuição salarial equilibrada entre titulares e rotação.'}</div>
+   </div>
+
+   <div class="card col-4">
+    <div class="card-hd">
+     <h4 class="card-title">🌍 Estrangeiros Ativos</h4>
+     <div style=${{display:'flex',alignItems:'center',gap:4,fontSize:11}}>
+      <span>Limite:</span>
+      <input type="number" min="0" max="99" style=${{width:46,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4,textAlign:'center',fontWeight:700}} value=${d.limit} onChange=${e=>u(x=>{x.limit=num(e.target.value);x.limSet=1})}/>
+     </div>
+    </div>
+    <div style=${{display:'flex',alignItems:'baseline',justifyContent:'space-between',gap:8}}>
+     <div class="kpi-val" style=${{color:!isUnlimited&&forCount>limit?'#f87171':'#ffe600'}}>${forCount} <span style=${{fontSize:15,color:'var(--tx2)'}}>/ ${isUnlimited?'∞':limit} vagas</span></div>
+     ${!isUnlimited&&html`<span class=${forCount>limit?'bdg bdg-ctr':'bdg bdg-est'}>${forCount>limit?`Excedido (+${forCount-limit})`:`${Math.max(0,limit-forCount)} vagas livres`}</span>`}
+    </div>
+    <div class="pbar"><div style=${{width:(isUnlimited?25:forPct)+'%',background:!isUnlimited&&forCount>limit?'#ef4444':forPct>=85?'#f59e0b':'#3b82f6'}}></div></div>
+    <div class="kpi-sub">${expSoonFors>0?`⚠️ ${expSoonFors} estrangeiro(s) com contrato vencendo em ${baseYear}.`:'Nenhum contrato estrangeiro em risco imediato de vencimento.'}</div>
+   </div>
+  </div>
+
+  <!-- ROW 2: PIRÂMIDE ETÁRIA (7 COLS) + TOP 3 SALÁRIOS & ESTRANGEIROS ATIVOS (5 COLS) -->
+  <div class="bento-12">
+   <div class="card col-7">
+    <div class="card-hd">
+     <div>
+      <h4 class="card-title">📈 Pirâmide Etária Tática & Ciclo do Elenco</h4>
+      <div style=${{fontSize:11.5,color:'var(--tx2)',marginTop:2}}>Clique em qualquer faixa para destacar/filtrar jogadores na tabela abaixo</div>
+     </div>
+     <div style=${{display:'flex',gap:6,alignItems:'center'}}>
+      ${ageFilter&&html`<button onClick=${()=>setAgeFilter(null)} style=${{background:'#7f1d1d',borderColor:'#f87171',color:'#fff',fontSize:11,fontWeight:700}}>× Limpar Faixa (${ageFilter.label})</button>`}
+      <div class="seg" style=${{width:170}}>
+       <button class=${ageMode==='stage'?'on':''} onClick=${()=>setAgeMode('stage')}>Por Faixas</button>
+       <button class=${ageMode==='year'?'on':''} onClick=${()=>setAgeMode('year')}>Ano a Ano</button>
+      </div>
+     </div>
+    </div>
+
+    ${!filteredAct.length?html`<div class="empty-state">Sem dados de idade e minutagem. Importe o HTML do elenco do FM 2024 com as colunas <b>Idade</b> e <b>Mins</b> para visualizar a distribuição do ciclo de carreira.</div>`:html`
+     <div style=${{display:'grid',gridTemplateColumns:'145px 46px 1fr 64px',gap:10,padding:'0 10px',fontSize:11,fontWeight:700,color:'var(--tx2)'}}>
+      <span>Faixa Etária</span><span class="c">Qtd</span><span>Participação nos Minutos (%)</span><span class="c">Idx Médio</span>
+     </div>
+     <div style=${{display:'flex',flexDirection:'column',gap:7,maxHeight:320,overflowY:'auto'}}>
+      ${pyramidData.map(g=>{
+       const isAct=ageFilter&&ageFilter.k===g.k;
+       const barCol=g.k==='25-28'?'#4ade80':g.k==='22-24'?'#60a5fa':g.k==='<=21'?'#a78bfa':g.k==='29-32'?'#fbbf24':'#f87171';
+       return html`<div key=${g.k} class=${'pyr-row'+(isAct?' active':'')} onClick=${()=>setAgeFilter(isAct?null:{k:g.k,label:g.label,minAge:g.minAge,maxAge:g.maxAge})}>
+        <div style=${{fontWeight:700,fontSize:12.5}}>${g.label}</div>
+        <div class="c tnum" style=${{fontWeight:800,fontSize:13}}>${g.cnt}</div>
+        <div style=${{display:'flex',alignItems:'center',gap:8}}>
+         <div class="pbar" style=${{flex:1,height:10}}><div style=${{width:g.minPct+'%',background:barCol}}></div></div>
+         <span class="tnum" style=${{width:38,textAlign:'right',fontWeight:700,fontSize:12}}>${g.minPct}%</span>
+        </div>
+        <div class="c tnum">${g.avgSc!=='—'?html`<span class="bdg bdg-sc">${g.avgSc}</span>`:'—'}</div>
+       </div>`;
+      })}
+     </div>
+    `}
+   </div>
+
+   <div class="card col-5">
+    <div class="card-hd">
+     <h4 class="card-title">🏆 Top 3 Maiores Salários</h4>
+     <span style=${{fontSize:11,color:'var(--tx2)'}}>% da folha total</span>
+    </div>
+    ${!top3.length?html`<div class="empty-state" style=${{padding:12}}>Importe o HTML do FM com a coluna <b>Salário</b> para auditar os maiores contratos.</div>`:html`
+     <div style=${{display:'flex',flexDirection:'column',gap:8}}>
+      ${top3.map((item,idx)=>{
+       const share=totSal>0?Math.round((item.v/totSal)*1000)/10:0;
+       return html`<div key=${idx} style=${{background:'#0e130e',border:'1px solid #232b23',borderRadius:6,padding:'8px 10px'}}>
+        <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,marginBottom:4}}>
+         <span class="trunc" title=${item.n} style=${{fontWeight:700,fontSize:13}}>${idx+1}. ${item.n} <span style=${{fontSize:11,color:'var(--tx2)',fontWeight:500}}>· ${item.pos||''}</span></span>
+         <span class="tnum" style=${{fontWeight:800,color:'var(--accent)',flex:'none'}}>${fCompact(item.v,cur)} <span style=${{fontSize:11,color:'var(--tx2)'}}>(${f1(share)}%)</span></span>
+        </div>
+        <div class="pbar" style=${{height:6}}><div style=${{width:Math.min(100,share*2.5)+'%',background:idx===0?'#f59e0b':'#60a5fa'}}></div></div>
+       </div>`;
+      })}
+     </div>
+    `}
+
+    <div class="card-hd" style=${{marginTop:4}}>
+     <h4 class="card-title">🛂 Detalhamento Estrangeiros Ativos</h4>
+     <span style=${{fontSize:11,color:'var(--tx2)'}}>${impForeigners.length} no elenco</span>
+    </div>
+    ${!impForeigners.length?html`<div style=${{fontSize:12,color:'var(--tx2)',padding:'6px 0'}}>${manualFors.length?`Marcados manualmente na prancheta: ${manualFors.map(s=>s.n).join(', ')}`:'Nenhum jogador estrangeiro detectado no elenco ativo.'}</div>`:html`
+     <div style=${{maxHeight:185,overflow:'auto',border:'1px solid #232b23',borderRadius:6}}>
+      <table class="mv-tbl"><thead><tr><th>Jogador</th><th>Pos</th><th class="c">OVR</th><th class="c">Ger</th><th>Salário</th><th>Contrato</th><th></th></tr></thead><tbody>
+       ${impForeigners.map((p,i)=>{
+        const det=scoresObj.details.get(p),sc=scores.get(p),ey=expYear(p.exp),isWarn=(ey&&ey<=baseYear)||p.exp==='-'||(sc!=null&&sc<42);
+        return html`<tr key=${i} style=${{background:isWarn?'#291d0e':'transparent'}}>
+         <td style=${{fontWeight:700,cursor:'pointer'}} onClick=${()=>onInspect(p)} title="Abrir Carta FIFA">${p.n}</td>
+         <td style=${{fontSize:11}}>${p.pos||'—'}</td>
+         <td class="c tnum">${det?html`<b style=${{color:'#ffe600'}}>${det.ovr}</b>`:'—'}</td>
+         <td class="c tnum">${sc!=null?html`<span class=${sc>=75?'bdg bdg-pilar':sc<42?'bdg bdg-neg':'bdg bdg-sc'}>${sc}</span>`:'—'}</td>
+         <td class="tnum" style=${{fontSize:11.5}}>${p.sal?fCompact(parseSal(p.sal),cur):'—'}</td>
+         <td class="tnum" style=${{fontSize:11.5}}>${ey&&ey<=baseYear?html`<span class="bdg bdg-ctr">${p.exp}</span>`:(p.exp||'—')}</td>
+         <td class="c"><button onClick=${()=>sendForeignerToSell(p)} title="Adicionar à lista de Vendas para liberar vaga" style=${{fontSize:10,padding:'2px 5px'}}>Vender</button></td>
+        </tr>`;
+       })}
+      </tbody></table>
+     </div>
+    `}
+   </div>
+  </div>
+ </div>`;
+}
+
+/* --- MODULE B: WIDE SQUAD MOVEMENT (SELL, LOAN & INTEGRATED FINANCIAL SIMULATOR) --- */
+function MovementSection({d,u,scoresObj,onInspect}){
+ const cur=d.cur,mult=d.salMult||12;
+ const act=useMemo(()=>activeImp(d.imp),[d.imp]);
+ const scores=scoresObj.map;
+ const expYears=act.map(r=>expYear(r.exp)).filter(Boolean);
+ const baseYear=expYears.length?Math.min(...expYears):new Date().getFullYear();
+
+ // Auto-detect loan candidates (<=22 years old with low minutes)
+ const u23LowMin=useMemo(()=>{
+  const listed=new Set(d.loan.map(r=>nz(r.n)));
+  return act.filter(r=>{
+   const age=+r.age,mins=parseMins(r.min);
+   return age>0&&age<=22&&mins<600&&!listed.has(nz(r.n));
+  }).slice(0,4);
+ },[act,d.loan]);
+
+ const addLoanCandidate=p=>u(x=>{
+  const empty=x.loan.findIndex(r=>!r.n.trim());
+  const item={n:p.n,s:parseSal(p.sal)||'',u:0,m:'12',sim:true,pctSal:100};
+  if(empty>=0)x.loan[empty]=item;else x.loan.push(item);
+ });
+
+ // Simulated impact calculations
+ const simSells=d.sell.filter(r=>r.n.trim()&&r.sim!==false);
+ const simLoans=d.loan.filter(r=>r.n.trim()&&r.sim!==false);
+ const ecoSell=simSells.reduce((a,r)=>a+num(r.s),0);
+ const ecoLoan=simLoans.reduce((a,r)=>a+(num(r.s)*((r.pctSal??100)/100)),0);
+ const totEcoPeriod=ecoSell+ecoLoan;
+ const totEcoAnnual=totEcoPeriod*mult;
+ const lucroVendas=simSells.reduce((a,r)=>a+num(r.v),0);
+ const verbaTransfGerada=lucroVendas*(num(d.pct)/100);
+ const taxaEmpGasto=simLoans.reduce((a,r)=>a+num(r.u),0);
+ const gBuy=d.buy.reduce((a,r)=>a+(r.n||r.c||r.s?num(r.c)+num(r.s)*mult:0),0);
+ const balLiquido=(totEcoAnnual+verbaTransfGerada)-gBuy-taxaEmpGasto;
+ const vagasEstLiberadas=[...simSells,...simLoans].filter(r=>{
+  const p=findPlayer(d,r.n);
+  return p&&p.isFor;
+ }).length;
+
+ const detectSellTag=(r,p)=>{
+  if(r.reason)return r.reason;
+  if(!p)return 'Planejado';
+  const sc=scores.get(p),ey=expYear(p.exp);
+  if((ey&&ey<=baseYear)||p.exp==='-')return 'Fim de Contrato';
+  if(p.isFor&&sc!=null&&sc<55)return 'Vaga Est. / Baixo Idx';
+  if(sc!=null&&sc<45)return 'Baixo Rendimento';
+  return 'Oportunidade Caixa';
+ };
+
+ return html`<div style=${{display:'flex',flexDirection:'column',gap:16}}>
+  <div class="bento-12">
+   <!-- LEFT 6 COLS: JOGADORES PARA VENDA / DISPENSA -->
+   <div class="card col-6" style=${{borderColor:'#c9bfa055'}}>
+    <div class="card-hd">
+     <h4 class="card-title" style=${{color:'#e5dcc3'}}>💸 ${d.titles.sell}</h4>
+     <span style=${{fontSize:11,color:'var(--tx2)'}}>${simSells.length} ativo(s) no simulador</span>
+    </div>
+    <div style=${{overflowX:'auto'}}>
+     <table class="mv-tbl">
+      <thead><tr>
+       <th style=${{width:34}} class="c" title="Incluir na simulação">Sim</th>
+       <th>Jogador</th>
+       <th class="c">Pos / Id</th>
+       <th class="c">Idx</th>
+       <th>Salário (${cur})</th>
+       <th>Valor Venda (${cur})</th>
+       <th>Motivo / Contrato</th>
+       <th class="c">Ações</th>
+      </tr></thead>
+      <tbody>
+       ${d.sell.map((r,i)=>{
+        const p=findPlayer(d,r.n);
+        const sc=p?scores.get(p):null;
+        const tag=r.n.trim()?detectSellTag(r,p):'';
+        return html`<tr key=${i} style=${{opacity:r.n.trim()&&r.sim===false?0.5:1}}>
+         <td class="c"><input type="checkbox" checked=${r.sim!==false} onChange=${e=>u(x=>{x.sell[i].sim=e.target.checked})} style=${{width:14,height:14,cursor:'pointer'}}/></td>
+         <td style=${{minWidth:140}}><input list="imp-names" placeholder="Selecionar jogador..." value=${r.n} onChange=${e=>{
+          const val=e.target.value;
+          u(x=>{
+           x.sell[i].n=val;
+           const idx=findIdx(x,val);
+           if(idx>=0){const pl=x.imp[idx];if(!x.sell[i].s&&pl.sal)x.sell[i].s=parseSal(pl.sal);if(!x.sell[i].v&&pl.valMid)x.sell[i].v=pl.valMid}
+          });
+         }} style=${{fontWeight:700}}/></td>
+         <td class="c tnum" style=${{fontSize:11,whiteSpace:'nowrap'}}>${p?`${p.pos||'—'} · ${p.age||'?'}a`:'—'}</td>
+         <td class="c tnum">${sc!=null?html`<span class="bdg bdg-sc">${sc}</span>`:'—'}</td>
+         <td style=${{minWidth:95}}><${Money} cls="tnum" v=${r.s} cur=${cur} on=${v=>u(x=>{x.sell[i].s=v})}/></td>
+         <td style=${{minWidth:135}}>
+          <div style=${{display:'flex',alignItems:'center',gap:2}}>
+           <${Money} cls="tnum" v=${r.v} cur=${cur} on=${v=>u(x=>{x.sell[i].v=v})}/>
+           ${p&&p.valMax>0&&html`<button class="vbtn" style=${{background:'#374151',color:'#fff',borderColor:'#6b7280'}} title="Usar Valor Médio Estimado" onClick=${()=>u(x=>{x.sell[i].v=p.valMid})}>Méd</button>`}
+          </div>
+         </td>
+         <td>${tag&&html`<span class=${tag.includes('Contrato')||tag.includes('Est')?'bdg bdg-wrn':'bdg bdg-sc'}>${tag}</span>`}</td>
+         <${Acts} i=${i} list=${x=>x.sell} u=${u}/>
+        </tr>`;
+       })}
+      </tbody>
+     </table>
+    </div>
+    <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+     <button onClick=${()=>u(x=>{x.sell.push({n:'',s:'',v:'',sim:true,reason:''})})}>+ Adicionar jogador à venda</button>
+     <span class="tnum" style=${{fontSize:12,color:'var(--tx2)'}}>Economia: <b style=${{color:'#4ade80'}}>${fCompact(ecoSell,cur)}/${mult===52?'sem':'mês'}</b></span>
+    </div>
+   </div>
+
+   <!-- RIGHT 6 COLS: JOGADORES PARA EMPRÉSTIMO (SUB-23 & MINUTAGEM) -->
+   <div class="card col-6" style=${{borderColor:'#60a5fa44'}}>
+    <div class="card-hd">
+     <h4 class="card-title" style=${{color:'#93c5fd'}}>🔄 ${d.titles.loan}</h4>
+     <span style=${{fontSize:11,color:'var(--tx2)'}}>Foco Sub-23 & Alívio Salarial</span>
+    </div>
+    ${u23LowMin.length>0&&html`<div style=${{background:'#0d1520',border:'1px solid #1e3a8a',borderRadius:6,padding:'7px 10px',display:'flex',flexWrap:'wrap',gap:6,alignItems:'center',fontSize:11.5}}>
+     <span style=${{color:'#93c5fd',fontWeight:700}}>💡 Jovens (≤22a) com poucos minutos:</span>
+     ${u23LowMin.map((p,idx)=>html`<button key=${idx} onClick=${()=>addLoanCandidate(p)} style=${{fontSize:11,padding:'2px 7px',background:'#1e3a8a',borderColor:'#3b82f6',color:'#dbeafe'}}>+ ${p.n} (${p.age}a, ${parseMins(p.min)}')</button>`)}
+    </div>`}
+    <div style=${{overflowX:'auto'}}>
+     <table class="mv-tbl">
+      <thead><tr>
+       <th style=${{width:34}} class="c" title="Incluir na simulação">Sim</th>
+       <th>Jogador</th>
+       <th class="c">Idade / Min</th>
+       <th class="c">Idx</th>
+       <th>Salário (${cur})</th>
+       <th class="c">% Pago</th>
+       <th>Taxa (${cur})</th>
+       <th class="c">Ações</th>
+      </tr></thead>
+      <tbody>
+       ${d.loan.map((r,i)=>{
+        const p=findPlayer(d,r.n);
+        const sc=p?scores.get(p):null;
+        const mins=p?parseMins(p.min):null;
+        return html`<tr key=${i} style=${{opacity:r.n.trim()&&r.sim===false?0.5:1}}>
+         <td class="c"><input type="checkbox" checked=${r.sim!==false} onChange=${e=>u(x=>{x.loan[i].sim=e.target.checked})} style=${{width:14,height:14,cursor:'pointer'}}/></td>
+         <td style=${{minWidth:140}}><input list="imp-names" placeholder="Selecionar jogador..." value=${r.n} onChange=${e=>{
+          const val=e.target.value;
+          u(x=>{
+           x.loan[i].n=val;
+           const idx=findIdx(x,val);
+           if(idx>=0){const pl=x.imp[idx];if(!x.loan[i].s&&pl.sal)x.loan[i].s=parseSal(pl.sal)}
+          });
+         }} style=${{fontWeight:700}}/></td>
+         <td class="c tnum" style=${{fontSize:11,whiteSpace:'nowrap'}}>${p?html`${p.age||'?'}a · <span style=${{color:mins<450?'#fbbf24':'inherit'}}>${mins}'</span>`:'—'}</td>
+         <td class="c tnum">${sc!=null?html`<span class="bdg bdg-sc">${sc}</span>`:'—'}</td>
+         <td style=${{minWidth:95}}><${Money} cls="tnum" v=${r.s} cur=${cur} on=${v=>u(x=>{x.loan[i].s=v})}/></td>
+         <td class="c" style=${{width:56}}><input type="number" min="0" max="100" class="c tnum" value=${r.pctSal??100} onChange=${e=>u(x=>{x.loan[i].pctSal=num(e.target.value)})}/></td>
+         <td style=${{minWidth:85}}><${Money} cls="tnum" v=${r.u} cur=${cur} on=${v=>u(x=>{x.loan[i].u=v})}/></td>
+         <${Acts} i=${i} list=${x=>x.loan} u=${u}/>
+        </tr>`;
+       })}
+      </tbody>
+     </table>
+    </div>
+    <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+     <button onClick=${()=>u(x=>{x.loan.push({n:'',s:'',u:'',m:'12',sim:true,pctSal:100})})}>+ Adicionar jogador ao empréstimo</button>
+     <span class="tnum" style=${{fontSize:12,color:'var(--tx2)'}}>Alívio salarial: <b style=${{color:'#60a5fa'}}>${fCompact(ecoLoan,cur)}/${mult===52?'sem':'mês'}</b></span>
+    </div>
+   </div>
+  </div>
+
+  <!-- FLOATING / FOOTER IMPACT SIMULATOR BAR -->
+  <div class="sim-bar">
+   <div>
+    <div style=${{fontSize:11,textTransform:'uppercase',letterSpacing:'.4px',color:'#86efac',fontWeight:800}}>⚡ Simulador de Impacto no Elenco & Orçamento</div>
+    <div style=${{fontSize:12,color:'var(--tx2)',marginTop:2}}>Marque/desmarque os jogadores acima para testar pacotes de saídas e empréstimos em tempo real.</div>
+   </div>
+   <div style=${{display:'flex',flexWrap:'wrap',gap:20,alignItems:'center'}}>
+    <div>
+     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>ECONOMIA SALARIAL</div>
+     <div class="tnum" style=${{fontSize:17,fontWeight:800,color:'#4ade80'}}>+${fCompact(totEcoPeriod,cur)}/${mult===52?'sem':'mês'} <span style=${{fontSize:11.5,fontWeight:500}}>($${fCompact(totEcoAnnual,cur)}/ano)</span></div>
+    </div>
+    <div>
+     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>VERBA GERADA (RET. ${d.pct}%)</div>
+     <div class="tnum" style=${{fontSize:17,fontWeight:800,color:'#ffe600'}}>${fCompact(verbaTransfGerada,cur)}</div>
+    </div>
+    <div>
+     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>VAGAS ESTRANGEIROS</div>
+     <div class="tnum" style=${{fontSize:17,fontWeight:800,color:'#60a5fa'}}>+${vagasEstLiberadas} vaga(s)</div>
+    </div>
+    <div>
+     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>BALANÇO LÍQUIDO PROJETADO</div>
+     <div class="tnum" style=${{fontSize:17,fontWeight:800,color:balLiquido<0?'#f87171':'#4ade80'}}>${balLiquido>=0?'+':''}${fCompact(balLiquido,cur)}</div>
+    </div>
+   </div>
+  </div>
+ </div>`;
+}
+
+/* --- MODULE C: PARETO FRONTIER SCATTER PLOT (MULTI-METRIC Y-AXIS + NO LABEL COLLISION) --- */
+function ParetoChart({act,scoresObj,cur,posFilter,ageFilter,onInspect}){
+ const[xMode,setXMode]=useState('sal'); // 'sal' or 'age'
+ const[yMode,setYMode]=useState('ger'); // 'ger' (Idx Geral), 'pos' (Idx Pos), 'ovr' (OVR FIFA)
+ const[hov,setHov]=useState(null);
+ const mRef=scoresObj.mRef||450;
+
+ const yMeta=yMode==='ovr'
+  ?{label:'OVR FIFA (45–99)',short:'OVR',minFloor:45,maxCeil:99,hiLabel:79}
+  :yMode==='pos'
+  ?{label:'ÍNDICE POSICIONAL (0–100)',short:'Idx Pos',minFloor:0,maxCeil:100,hiLabel:76}
+  :{label:'ÍNDICE GERAL (0–100)',short:'Idx Geral',minFloor:0,maxCeil:100,hiLabel:75};
+
+ const pts=useMemo(()=>{
+  return act.map(r=>{
+   const det=scoresObj.details.get(r);
+   if(!det)return null;
+   const sc=yMode==='ovr'?det.ovr:yMode==='pos'?det.idxPos:det.idxGeral;
+   if(sc==null)return null;
+   if(posFilter!=='all'){
+    const cat=posCat(r.pos)?.r||ptype(r.pos);
+    if(posFilter==='g'&&cat!=='g')return null;
+    if(posFilter==='d'&&cat!=='zag'&&cat!=='lat'&&cat!=='d')return null;
+    if(posFilter==='m'&&cat!=='vol'&&cat!=='mei'&&cat!=='m')return null;
+    if(posFilter==='a'&&cat!=='pon'&&cat!=='ata'&&cat!=='a')return null;
+   }
+   if(ageFilter){
+    const a=+r.age;if(!a||a<ageFilter.minAge||a>ageFilter.maxAge)return null;
+   }
+   const xVal=xMode==='sal'?parseSal(r.sal):(+r.age||0);
+   if(xVal<=0)return null;
+   return{r,det,sc,xVal,mins:parseMins(r.min),lowMin:parseMins(r.min)<mRef};
+  }).filter(Boolean);
+ },[act,scoresObj,posFilter,ageFilter,xMode,yMode,mRef]);
+
+ // Compute Pareto Frontier (Maximize selected Y metric sc, Minimize Cost/Age xVal)
+ const paretoSet=useMemo(()=>{
+  const sorted=[...pts].filter(p=>!p.lowMin).sort((a,b)=>a.xVal-b.xVal||b.sc-a.sc);
+  const front=[];let bestY=-1;
+  sorted.forEach(p=>{if(p.sc>bestY){front.push(p);bestY=p.sc}});
+  return new Set(front.map(p=>p.r));
+ },[pts]);
+
+ if(pts.length<3){
+  return html`<div class="card"><div class="card-hd"><h4 class="card-title">📐 Fronteira Eficiente de Pareto (Métrica × Custo/Idade)</h4></div>
+   <div class="empty-state">Importe ao menos 3 atletas com minutagem, salário/idade e métricas estatísticas para traçar a Fronteira Eficiente de Pareto.</div></div>`;
+ }
+
+ const W=640,H=275,PL=48,PR=24,PT=22,PB=34;
+ const xs=pts.map(p=>p.xVal),ys=pts.map(p=>p.sc);
+ const minX=Math.min(...xs)*0.92,maxX=Math.max(...xs)*1.06;
+ const minY=Math.max(yMeta.minFloor,Math.min(...ys)-5),maxY=Math.min(yMeta.maxCeil,Math.max(...ys)+5);
+ const sx=v=>PL+((v-minX)/Math.max(1e-6,maxX-minX))*(W-PL-PR);
+ const sy=v=>H-PB-((v-minY)/Math.max(1e-6,maxY-minY))*(H-PT-PB);
+
+ const frontLine=[...pts].filter(p=>paretoSet.has(p.r)).sort((a,b)=>a.xVal-b.xVal);
+ const polyPts=frontLine.map(p=>`${sx(p.xVal).toFixed(1)},${sy(p.sc).toFixed(1)}`).join(' ');
+
+ const placed=[];
+ const showLabel=p=>{
+  if(!paretoSet.has(p.r)&&p.sc<yMeta.hiLabel)return false;
+  const cx=sx(p.xVal),cy=sy(p.sc);
+  if(placed.some(q=>Math.abs(q.x-cx)<68&&Math.abs(q.y-cy)<16))return false;
+  placed.push({x:cx,y:cy});
+  return true;
+ };
+
+ return html`<div class="card">
+  <div class="card-hd" style=${{flexWrap:'wrap',gap:8}}>
+   <div>
+    <h4 class="card-title">📐 Fronteira Eficiente de Pareto (Custo-Benefício)</h4>
+    <div style=${{fontSize:11.5,color:'var(--tx2)'}}>Pontos em <b style=${{color:'#4ade80'}}>verde</b> entregam o maior <b>${yMeta.short}</b> para aquele nível de ${xMode==='sal'?'salário':'idade'}.</div>
+   </div>
+   <div style=${{display:'flex',gap:6,flexWrap:'wrap'}}>
+    <div class="seg" style=${{width:230}}>
+     <button class=${yMode==='ger'?'on':''} onClick=${()=>setYMode('ger')}>Idx Geral</button>
+     <button class=${yMode==='pos'?'on':''} onClick=${()=>setYMode('pos')}>Idx Pos</button>
+     <button class=${yMode==='ovr'?'on':''} onClick=${()=>setYMode('ovr')}>OVR FIFA</button>
+    </div>
+    <div class="seg" style=${{width:155}}>
+     <button class=${xMode==='sal'?'on':''} onClick=${()=>setXMode('sal')}>× Salário</button>
+     <button class=${xMode==='age'?'on':''} onClick=${()=>setXMode('age')}>× Idade</button>
+    </div>
+   </div>
+  </div>
+  <div style=${{position:'relative'}}>
+   <svg viewBox=${`0 0 ${W} ${H}`} style=${{width:'100%',height:'auto',background:'#0b0f0b',borderRadius:6,border:'1px solid #232b23',display:'block'}}>
+    ${[0.25,0.5,0.75].map(t=>{
+     const y=PT+t*(H-PT-PB),v=Math.round(maxY-t*(maxY-minY));
+     return html`<g key=${t}><line x1=${PL} y1=${y} x2=${W-PR} y2=${y} stroke="#1f291f" strokeDasharray="3 3"/><text x=${PL-6} y=${y+4} textAnchor="end" fontSize="10" fill="#9ca3af">${v}</text></g>`;
+    })}
+    <line x1=${PL} y1=${PT} x2=${PL} y2=${H-PB} stroke="#374151"/>
+    <line x1=${PL} y1=${H-PB} x2=${W-PR} y2=${H-PB} stroke="#374151"/>
+    <text x=${PL-34} y=${(PT+H-PB)/2} transform=${`rotate(-90 ${PL-34} ${(PT+H-PB)/2})`} textAnchor="middle" fontSize="10" fontWeight="700" fill="#d1d5db">${yMeta.label}</text>
+    <text x=${(PL+W-PR)/2} y=${H-8} textAnchor="middle" fontSize="10" fontWeight="700" fill="#d1d5db">${xMode==='sal'?`SALÁRIO (${cur}) →`:'IDADE (ANOS) →'}</text>
+    ${frontLine.length>1&&html`<polyline points=${polyPts} fill="none" stroke="#4ade80" strokeWidth="2" strokeDasharray="5 3" opacity="0.85"/>`}
+    ${pts.map((p,i)=>{
+     const cx=sx(p.xVal),cy=sy(p.sc),isP=paretoSet.has(p.r),lbl=showLabel(p);
+     return html`<g key=${i} style=${{cursor:'pointer'}} onMouseEnter=${()=>setHov(p)} onMouseLeave=${()=>setHov(null)} onClick=${()=>onInspect(p.r)}>
+      <circle cx=${cx} cy=${cy} r=${isP?6.5:4.5} fill=${isP?'#4ade80':p.lowMin?'#fbbf24':'#60a5fa'} fillOpacity=${p.lowMin?0.55:0.9} stroke="#0b0f0b" strokeWidth="1.5"/>
+      ${lbl&&html`<text x=${Math.min(W-PR-45,cx+8)} y=${Math.max(PT+10,cy-4)} fontSize="10.5" fontWeight="700" fill="#e5e7eb" stroke="#0b0f0b" strokeWidth="3" paintOrder="stroke">${shortN(p.r.n)} (${p.sc})</text>`}
+     </g>`;
+    })}
+   </svg>
+   ${hov&&html`<div style=${{position:'absolute',top:10,right:12,background:'#151c15',border:'1px solid #4ade80',borderRadius:6,padding:'8px 12px',boxShadow:'0 6px 20px #000c',pointerEvents:'none',fontSize:12}}>
+    <div style=${{fontWeight:800,color:'#ffe600'}}>${hov.r.n} <span style=${{color:'var(--tx2)',fontWeight:500}}>· ${hov.r.pos}</span></div>
+    <div class="tnum" style=${{marginTop:2}}>OVR: <b>${hov.det.ovr}</b> · Idx Pos: <b>${hov.det.idxPos}</b> · Idx Geral: <b>${hov.det.idxGeral}</b></div>
+    <div class="tnum" style=${{marginTop:2,color:'var(--tx2)'}}>${xMode==='sal'?`Salário: ${fCompact(hov.xVal,cur)}`:`Idade: ${hov.xVal} anos`} · Min: ${hov.mins}'</div>
+    ${paretoSet.has(hov.r)&&html`<div style=${{color:'#4ade80',fontSize:11,fontWeight:700,marginTop:2}}>★ Na Fronteira Eficiente de Pareto</div>`}
+    ${hov.lowMin&&html`<div style=${{color:'#fbbf24',fontSize:11,marginTop:2}}>⚠️ Amostra abaixo de M_ref (${mRef}')</div>`}
+   </div>`}
+  </div>
+ </div>`;
+}
+
+/* --- MODULE C: SLIDE-OVER DRAWER "METODOLOGIA & MOTOR 3 CAMADAS (v5)" --- */
+function MethodologyDrawer({d,u,scoresObj,onClose}){
+ const act=activeImp(d.imp);
+ const mRef=scoresObj.mRef||450;
+ const sampleEntry=useMemo(()=>{
+  for(const r of act){
+   const det=scoresObj.details.get(r);
+   if(det&&det.mins>=mRef)return{r,det};
+  }
+  const first=act.find(r=>scoresObj.details.has(r));
+  return first?{r:first,det:scoresObj.details.get(first)}:null;
+ },[act,scoresObj,mRef]);
+
+ return html`<div class="drawer-bg" onClick=${onClose}><div class="drawer" onClick=${e=>e.stopPropagation()}>
+  <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',borderBottom:'1px solid var(--ln)',paddingBottom:12}}>
+   <div>
+    <h3 style=${{margin:0,fontSize:18,color:'#ffe600'}}>📐 Motor Estatístico v5 (3 Camadas)</h3>
+    <div style=${{fontSize:12,color:'var(--tx2)',marginTop:2}}>Suavização Bayesiana, Z-Score Robusto e Âncoras Externas FIFA</div>
+   </div>
+   <button onClick=${onClose} style=${{fontSize:16,padding:'4px 10px'}}>×</button>
+  </div>
+
+  <!-- Method & M_ref controls inside drawer -->
+  <div style=${{background:'#0d120d',padding:12,borderRadius:8,border:'1px solid var(--ln)',display:'flex',flexDirection:'column',gap:10}}>
+   <div>
+    <div style=${{fontSize:11.5,fontWeight:700,marginBottom:6}}>Método de Agregação Intra-Setor (Idx Pos):</div>
+    <div class="seg">
+     <button class=${(d.idxMethod||'weighted')==='weighted'?'on':''} onClick=${()=>u(x=>{x.idxMethod='weighted'})}>Ponderado Setorial</button>
+     <button class=${d.idxMethod==='topsis'?'on':''} onClick=${()=>u(x=>{x.idxMethod='topsis'})}>TOPSIS</button>
+     <button class=${d.idxMethod==='euclidean'?'on':''} onClick=${()=>u(x=>{x.idxMethod='euclidean'})}>Dist. Euclidiana</button>
+    </div>
+   </div>
+   <div style=${{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,borderTop:'1px solid #232b23',paddingTop:8}}>
+    <div style=${{fontSize:11.5}}>
+     <b>Referência Bayesiana (M_ref):</b>
+     <div style=${{fontSize:10.5,color:'var(--tx2)'}}>Minutos necessários para 50% de peso estatístico (padrão: 450')</div>
+    </div>
+    <input type="number" min="45" step="45" style=${{width:76,background:'#151c15',border:'1px solid var(--ln)',borderRadius:4,textAlign:'center',fontWeight:700}} value=${mRef} onChange=${e=>u(x=>{x.mRef=Math.max(45,num(e.target.value))})}/>
+   </div>
+  </div>
+
+  <div>
+   <h4 style=${{margin:'0 0 6px',fontSize:14,color:'#4ade80'}}>Camada 1 · Idx Pos (0–100) — Disputa na Função</h4>
+   <p style=${{margin:'0 0 8px',color:'var(--tx2)',lineHeight:1.5}}>Compara o atleta apenas contra pares do mesmo setor (com separação entre <b>PON</b> e <b>ATA</b>) usando Z-Score limitado <code>[-2, +2]</code> sobre base <code>50</code>, puxando amostras curtas em direção à linha neutra <code>48</code>:</p>
+   <div class="formula-box">Z_clamp = clamp((x - μ_setor) / σ_setor, -2.0, +2.0)
+Pilar_Base = 50 + 22 · Z_clamp
+C_min = Minutos / (Minutos + ${mRef})
+Idx_Pos = 48 + C_min · (Idx_Bruto - 48)</div>
+  </div>
+
+  <div>
+   <h4 style=${{margin:'0 0 6px',fontSize:14,color:'#93c5fd'}}>Camada 2 · Idx Geral (0–100) — Ranking Transversal</h4>
+   <p style=${{margin:'0 0 8px',color:'var(--tx2)',lineHeight:1.5}}>Combina eficiência posicional, nota média do motor do FM e volume real de utilização para ordenar todo o plantel (1º ao 30º):</p>
+   <div class="formula-box">Idx_Geral = 0.45·Idx_Pos + 0.30·Score_NotaFM + 0.25·Score_Minutagem</div>
+   <div style=${{display:'flex',flexWrap:'wrap',gap:6,marginTop:8}}>
+    <span class="bdg bdg-pilar">Pilar (75–100)</span>
+    <span class="bdg bdg-tit">Titular / Rotação (58–74)</span>
+    <span class="bdg bdg-obs">Observação (42–57)</span>
+    <span class="bdg bdg-neg">Negociável (&lt;42)</span>
+   </div>
+  </div>
+
+  <div>
+   <h4 style=${{margin:'0 0 6px',fontSize:14,color:'#ffe600'}}>Camada 3 · OVR FIFA (45–99) — Régua Externa de Mercado</h4>
+   <p style=${{margin:'0 0 8px',color:'var(--tx2)',lineHeight:1.5}}>Calibrado por âncoras externas fixas (independentes do elenco interno) nos <b>6 pilares hexagonais</b> específicos de cada posição:</p>
+   <table class="mv-tbl"><thead><tr><th>Patamar de Referência</th><th class="c">Faixa OVR</th><th>Perfil Competitivo</th></tr></thead><tbody>
+    <tr><td><b>Elite Mundial</b></td><td class="c tnum" style=${{color:'#38bdf8',fontWeight:800}}>93 – 96</td><td style=${{fontSize:11.5}}>Top 1% global (Bola de Ouro / Champions)</td></tr>
+    <tr><td><b>Destaque Série A</b></td><td class="c tnum" style=${{color:'#ffe600',fontWeight:800}}>77 – 84</td><td style=${{fontSize:11.5}}>Titular de topo no Brasileirão / Seleção</td></tr>
+    <tr><td><b>Média Série A</b></td><td class="c tnum" style=${{color:'#4ade80',fontWeight:800}}>~73</td><td style=${{fontSize:11.5}}>Polígono pontilhado de referência no Radar</td></tr>
+   </tbody></table>
+  </div>
+
+  <div>
+   <h4 style=${{margin:'0 0 6px',fontSize:14,color:'#93c5fd'}}>Auditoria ao Vivo de Atleta do Elenco</h4>
+   ${sampleEntry?html`<div style=${{background:'#0e1610',border:'1px solid #4ade8066',borderRadius:8,padding:12}}>
+    <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8,gap:8}}>
+     <div>
+      <b style=${{fontSize:13.5,color:'#ffe600'}}>${sampleEntry.r.n}</b>
+      <div style=${{fontSize:11,color:'var(--tx2)'}}>${sampleEntry.det.sec} · ${sampleEntry.det.mins}' (C_min = ${Math.round(sampleEntry.det.cMin*100)}%)</div>
+     </div>
+     <div style=${{display:'flex',gap:6,alignItems:'center'}}>
+      <span class="bdg bdg-sc-hi">OVR ${sampleEntry.det.ovr}</span>
+      <span class="bdg bdg-sc">Pos ${sampleEntry.det.idxPos}</span>
+      <span class=${sampleEntry.det.mgmt.cls}>Ger ${sampleEntry.det.idxGeral}</span>
+     </div>
+    </div>
+    <table class="mv-tbl"><thead><tr><th>Pilar Setorial</th><th class="c">Peso</th><th class="c">Valor/90</th><th class="c">Z-Base</th></tr></thead><tbody>
+     ${sampleEntry.det.pillars.map((p,idx)=>html`<tr key=${p.k}>
+      <td style=${{fontSize:11.5}}>${p.l}</td>
+      <td class="c tnum">${Math.round(p.w*100)}%</td>
+      <td class="c tnum">${f2(sampleEntry.det.vals[p.k])}</td>
+      <td class="c tnum" style=${{color:'#4ade80',fontWeight:700}}>${Math.round(sampleEntry.det.zScores[idx])}</td>
+     </tr>`)}
+    </tbody></table>
+   </div>`:html`<div class="empty-state" style=${{padding:12}}>Importe o HTML do elenco do FM 2024 para visualizar a auditoria completa de um atleta real do seu save.</div>`}
+  </div>
+ </div></div>`;
+}
+
+/* --- FIFA CARD & HEXAGONAL RADAR PLAYER MODAL --- */
+function PlayerModal({p,det,d,u,onClose}){
+ if(!p)return null;
+ const mins=parseMins(p.min),p90=v=>mins>0?f2((v||0)*90/mins):'—';
+ const mRef=d?.mRef??450;
+ const gls=dnum(DG(p,DRES.g)),ast=dnum(DG(p,DRES.a)),xg=dnum(DG(p,DRES.xg)),xa=dnum(DG(p,DRES.xa));
+ const pd=dnum(DG(p,DRES.pch)),ocg=dnum(DG(p,DRES.ocg)),prog=dnum(DG(p,DRES.prog));
+ const tk=dnum(DG(p,DRES.tk)),crt=dnum(DG(p,DRES.crt)),prc=dnum(DG(p,DRES.prc));
+
+ const sendToSell=()=>u(x=>{
+  if(!x.sell.some(r=>nz(r.n)===nz(p.n))){
+   const empty=x.sell.findIndex(r=>!r.n.trim());
+   const rowObj={n:p.n,s:parseSal(p.sal)||'',v:p.valMid||'',sim:true,reason:'Análise Individual'};
+   if(empty>=0)x.sell[empty]=rowObj;else x.sell.push(rowObj);
+  }
+  onClose();
+ });
+
+ const sendToLoan=()=>u(x=>{
+  if(!x.loan.some(r=>nz(r.n)===nz(p.n))){
+   const empty=x.loan.findIndex(r=>!r.n.trim());
+   const rowObj={n:p.n,s:parseSal(p.sal)||'',u:0,m:'12',sim:true,pctSal:100};
+   if(empty>=0)x.loan[empty]=rowObj;else x.loan.push(rowObj);
+  }
+  onClose();
+ });
+
+ // Automated Diagnostic from 6 Hexagonal Pillars
+ const hexPillars=det?.hexPillars||[];
+ const strongPillars=hexPillars.filter(ax=>ax.val>=77).sort((a,b)=>b.val-a.val);
+ const weakPillars=hexPillars.filter(ax=>ax.val<66).sort((a,b)=>a.val-b.val);
+
+ return html`<div class="modal-bg" onClick=${onClose}><div class="modal" style=${{maxWidth:680}} onClick=${e=>e.stopPropagation()}>
+  <!-- FIFA CARD HEADER -->
+  <div class="fifa-card">
+   <div style=${{display:'flex',gap:14,alignItems:'center'}}>
+    ${det&&html`<div class=${getOvrClass(det.ovr)} style=${{minWidth:64}}>
+     <div class="tnum" style=${{fontSize:26,fontWeight:900,lineHeight:1}}>${det.ovr}</div>
+     <div style=${{fontSize:10,fontWeight:800,letterSpacing:'.5px',marginTop:2}}>${det.secShort}</div>
+     <div style=${{fontSize:8.5,fontWeight:700,opacity:.8,marginTop:1}}>OVR</div>
+    </div>`}
+    <div style=${{width:62,height:62,flex:'none'}}><${Face} id=${p.id} name=${p.n} ng=${p.ng} sz=${62}/></div>
+    <div style=${{flex:1,minWidth:0}}>
+     <div style=${{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+      <span style=${{fontSize:18,fontWeight:900,color:'#ffe600',letterSpacing:'-.2px'}}>${p.n}</span>
+      ${p.num&&html`<span class="bdg" style=${{background:'#ffffff18',color:'#fff'}}>#${p.num}</span>`}
+      ${det&&html`<span class=${det.mgmt.cls} title=${det.mgmt.desc}>${det.mgmt.label}</span>`}
+     </div>
+     <div style=${{fontSize:12,color:'#d1d5db',marginTop:3}}>${p.pos||'—'} · ${p.age?p.age+' anos':''} · ${p.nat||'—'} · ID: ${p.id}</div>
+     <div style=${{fontSize:11.5,color:'var(--tx2)',marginTop:2}}>Contrato: <b style=${{color:'#fff'}}>${p.exp||'—'}</b> · Salário: <b style=${{color:'#4ade80'}}>${p.sal||'—'}</b> · Valor: <b style=${{color:'#ffe600'}}>${p.valStr||'—'}</b></div>
+    </div>
+    <button onClick=${onClose} style=${{fontSize:16,alignSelf:'flex-start',padding:'3px 9px'}}>×</button>
+   </div>
+
+   <!-- 3-LAYER SYNCHRONIZED METRICS STRIP -->
+   ${det&&html`<div style=${{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8,marginTop:12,paddingTop:10,borderTop:'1px solid #ffffff1a'}}>
+    <div style=${{background:'#0b0f0b99',borderRadius:6,padding:'6px 10px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+     <div><div style=${{fontSize:9.5,color:'var(--tx2)',fontWeight:700}}>IDX POS (${det.secShort})</div><div style=${{fontSize:10,color:'#9ca3af'}}>Confiabilidade: ${Math.round(det.cMin*100)}%</div></div>
+     <div class="tnum" style=${{fontSize:20,fontWeight:900,color:'#4ade80'}}>${det.idxPos}</div>
+    </div>
+    <div style=${{background:'#0b0f0b99',borderRadius:6,padding:'6px 10px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+     <div><div style=${{fontSize:9.5,color:'var(--tx2)',fontWeight:700}}>IDX GERAL</div><div style=${{fontSize:10,color:'#9ca3af'}}>45% Pos · 30% Nota · 25% Min</div></div>
+     <div class="tnum" style=${{fontSize:20,fontWeight:900,color:'#60a5fa'}}>${det.idxGeral}</div>
+    </div>
+    <div style=${{background:'#0b0f0b99',borderRadius:6,padding:'6px 10px',display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+     <div><div style=${{fontSize:9.5,color:'var(--tx2)',fontWeight:700}}>OVR EXTERNO</div><div style=${{fontSize:10,color:'#9ca3af'}}>Série A: 77–84 · Elite: 93+</div></div>
+     <div class="tnum" style=${{fontSize:20,fontWeight:900,color:'#ffe600'}}>${det.ovr}</div>
+    </div>
+   </div>`}
+  </div>
+
+  <!-- HEXAGONAL RADAR (SVG) + 6 PILLAR BARS -->
+  ${det&&hexPillars.length===6&&html`<div style=${{display:'grid',gridTemplateColumns:'minmax(220px,1fr) minmax(240px,1.15fr)',gap:14,marginTop:12,background:'#0d120d',border:'1px solid #263126',borderRadius:10,padding:12,alignItems:'center'}}>
+   <div>
+    <${RadarHexSVG} pillars=${hexPillars} refVal=${73} size=${235}/>
+    <div style=${{display:'flex',justifyContent:'center',gap:12,fontSize:10.5,color:'var(--tx2)',marginTop:2}}>
+     <span style=${{color:'#4ade80',fontWeight:700}}>■ Atleta (${det.ovr})</span>
+     <span style=${{color:'#ffe600'}}>┄ Média Série A (~73)</span>
+    </div>
+   </div>
+   <div style=${{display:'flex',flexDirection:'column',gap:8}}>
+    <div style=${{fontSize:11.5,fontWeight:800,color:'#e5e7eb',borderBottom:'1px solid #232b23',paddingBottom:4}}>Atributos Técnicos & Táticos (0–99)</div>
+    ${hexPillars.map(ax=>{
+     const col=ax.val>=80?'#4ade80':ax.val>=73?'#60a5fa':ax.val>=65?'#fbbf24':'#f87171';
+     return html`<div key=${ax.k}>
+      <div style=${{display:'flex',justifyContent:'space-between',fontSize:11,marginBottom:2}}>
+       <span style=${{fontWeight:700}}>${ax.l} <span style=${{color:'var(--tx2)',fontSize:10}}>({ax.short})</span></span>
+       <span class="tnum" style=${{fontWeight:800,color:col}}>${ax.val} <span style=${{fontSize:9.5,color:'#9ca3af',fontWeight:500}}>(ref: 73)</span></span>
+      </div>
+      <div class="pbar" style=${{height:7,position:'relative'}}>
+       <div style=${{width:ax.val+'%',background:col}}></div>
+       <div title="Média Série A (73)" style=${{position:'absolute',left:'73%',top:0,bottom:0,width:2,background:'#ffe600'}}></div>
+      </div>
+     </div>`;
+    })}
+   </div>
+  </div>`}
+
+  <!-- AUTOMATED DIAGNOSTIC CALLOUTS -->
+  ${det&&html`<div style=${{display:'flex',flexDirection:'column',gap:6,marginTop:10}}>
+   ${det.lowMin&&html`<div style=${{background:'#451a03',border:'1px solid #d9770688',color:'#fde68a',borderRadius:6,padding:'6px 10px',fontSize:11.5}}>
+    ⚠️ <b>Aviso de Amostra Curta (${mins}' &lt; ${mRef}'):</b> Confiabilidade bayesiana em <b>${Math.round(det.cMin*100)}%</b>. O Idx Pos foi suavizado em direção à linha neutra (48) para evitar distorções de poucos jogos.
+   </div>`}
+   <div style=${{background:'#101812',border:'1px solid #263528',borderRadius:6,padding:'7px 10px',fontSize:11.5,display:'flex',flexDirection:'column',gap:3}}>
+    <div><b style=${{color:'#4ade80'}}>✦ Pontos Fortes:</b> ${strongPillars.length?strongPillars.map(s=>`${s.l} (${s.val})`).join(', '):'Perfil equilibrado sem picos extremos acima de 77.'}</div>
+    <div><b style=${{color:'#fbbf24'}}>✦ Pontos de Atenção:</b> ${weakPillars.length?weakPillars.map(s=>`${s.l} (${s.val})`).join(', '):'Nenhuma lacuna crítica abaixo de 66.'}</div>
+   </div>
+  </div>`}
+
+  <!-- PER-90 RAW TELEMETRY GRID -->
+  <div style=${{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8,marginTop:10}}>
+   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1px solid #2c332c'}}><div style=${{fontSize:10,opacity:.75}}>JOGOS / MIN</div><div class="tnum" style=${{fontWeight:800}}>${p.gms||'—'} (${mins}')</div></div>
+   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1px solid #2c332c'}}><div style=${{fontSize:10,opacity:.75}}>NOTA MÉDIA</div><div class="tnum" style=${{fontWeight:800,color:'#ffe600'}}>${p.med||'—'}</div></div>
+   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1px solid #2c332c'}}><div style=${{fontSize:10,opacity:.75}}>GOLS / xG</div><div class="tnum" style=${{fontWeight:800}}>${gls??'—'} / ${xg!=null?f2(xg):'—'}</div></div>
+   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1px solid #2c332c'}}><div style=${{fontSize:10,opacity:.75}}>ASSIST / xA</div><div class="tnum" style=${{fontWeight:800}}>${ast??'—'} / ${xa!=null?f2(xa):'—'}</div></div>
+   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1px solid #2c332c'}}><div style=${{fontSize:10,opacity:.75}}>PASSES PROG /90</div><div class="tnum" style=${{fontWeight:800}}>${prog!=null?p90(prog):'—'}</div></div>
+   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1px solid #2c332c'}}><div style=${{fontSize:10,opacity:.75}}>PD + OCG /90</div><div class="tnum" style=${{fontWeight:800}}>${(pd!=null||ocg!=null)?p90((pd||0)+(ocg||0)):'—'}</div></div>
+   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1px solid #2c332c'}}><div style=${{fontSize:10,opacity:.75}}>DES + INT /90</div><div class="tnum" style=${{fontWeight:800}}>${(tk!=null||crt!=null)?p90((tk||0)+(crt||0)):'—'}</div></div>
+   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1px solid #2c332c'}}><div style=${{fontSize:10,opacity:.75}}>PRESSÕES /90</div><div class="tnum" style=${{fontWeight:800}}>${prc!=null?p90(prc):'—'}</div></div>
+  </div>
+
+  <div style=${{display:'flex',gap:8,justifyContent:'flex-end',marginTop:14,flexWrap:'wrap'}}>
+   <button onClick=${sendToLoan} style=${{background:'#1e3a8a',borderColor:'#3b82f6',color:'#dbeafe',fontWeight:700}}>🔄 Enviar para Empréstimos</button>
+   <button onClick=${sendToSell} style=${{background:'#b45309',borderColor:'#f59e0b',color:'#fff',fontWeight:700}}>💰 Enviar para Vendas/Dispensas</button>
+   <button onClick=${onClose}>Fechar</button>
+  </div>
+ </div></div>`;
+}
+
+/* --- SCOUTING & IMPORTED SQUAD LIST (STICKY COLUMN + LOW SAMPLE BADGES + TOOLTIPS) --- */
+function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImportDiag,onInspect}){
+ const L=d.imp||[],{sel,setSel}=React.useContext(SwCtx),S=d.impSort||null,flt=d.impFlt||'act';
+ const[q,setQ]=useState('');
+ const mainClub=getMainClub(L);
+ const scores=scoresObj.map,thr=scoresObj.thr;
+ const expYears=L.map(r=>expYear(r.exp)).filter(Boolean);
+ const baseYear=expYears.length?Math.min(...expYears):new Date().getFullYear();
+
+ const qn=nz(q);
+ const filteredIdx=L.map((r,i)=>i).filter(i=>{
+  const r=L[i];
+  if(flt==='act'&&mainClub&&r.club&&r.club!=='-'&&r.club!==mainClub)return false;
+  if(flt==='loan'&&(!mainClub||!r.club||r.club==='-'||r.club===mainClub))return false;
+  if(posFilter!=='all'){
+   const cat=posCat(r.pos)?.r||ptype(r.pos);
+   if(posFilter==='g'&&cat!=='g')return false;
+   if(posFilter==='d'&&cat!=='zag'&&cat!=='lat'&&cat!=='d')return false;
+   if(posFilter==='m'&&cat!=='vol'&&cat!=='mei'&&cat!=='m')return false;
+   if(posFilter==='a'&&cat!=='pon'&&cat!=='ata'&&cat!=='a')return false;
+  }
+  if(ageFilter){
+   const a=+r.age;if(!a||a<ageFilter.minAge||a>ageFilter.maxAge)return false;
+  }
+  if(qn&&!nz(r.n).includes(qn)&&!nz(r.pos).includes(qn)&&!nz(r.nat).includes(qn))return false;
+  return true;
+ });
+
+ const val=(r,k)=>{
+  const det=scoresObj.details.get(r);
+  if(k==='n')return r.n;
+  if(k==='id')return +String(r.id).replace(/\D/g,'')||0;
+  if(k==='num')return +r.num||0;
+  if(k==='med')return pn(r.med);
+  if(k==='ovr')return det?det.ovr:-1;
+  if(k==='pos')return det?det.idxPos:-1;
+  if(k==='ger'||k==='sc')return det?det.idxGeral:-1;
+  if(k==='min')return parseMins(r.min);
+  return parseSal(r.sal);
+ };
+ const ord=[...filteredIdx];
+ if(S){
+  const m=S.dir==='desc'?-1:1;
+  const isScoreKey=k=>['ovr','pos','ger','sc'].includes(k);
+  ord.sort((a,b)=>{
+   const A=L[a],B=L[b],ea=S.k==='n'?!A.n.trim():(isScoreKey(S.k)?!scoresObj.details.has(A):!val(A,S.k)),eb=S.k==='n'?!B.n.trim():(isScoreKey(S.k)?!scoresObj.details.has(B):!val(B,S.k));
+   if(ea!==eb)return ea?1:-1;if(ea)return a-b;
+   const x=S.k==='n'?A.n.localeCompare(B.n,'pt-BR',{sensitivity:'base'}):val(A,S.k)-val(B,S.k);
+   return x?x*m:a-b;
+  });
+ }
+ const sortBy=k=>{setSel(null);u(x=>{const c=x.impSort;x.impSort=c&&c.k===k?{k,dir:c.dir==='asc'?'desc':'asc'}:{k,dir:['sal','med','ovr','pos','ger','sc','min'].includes(k)?'desc':'asc'}})};
+ const ar=k=>S&&S.k===k?(S.dir==='asc'?' ▲':' ▼'):'';
+
+ const imp=e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  f.text().then(t=>{
+   const rows=[...new DOMParser().parseFromString(t,'text/html').querySelectorAll('tr')];
+   if(!rows.length)return alert('Não encontrei nenhuma tabela nesse arquivo.');
+   const hdRaw=[...rows[0].children].map(c=>String(c.textContent||'').trim());
+   const hd2=hdRaw.map(h=>HAL[nz(h)]||nz(h));
+   const hd=hdRaw.map(h=>nz(h));
+
+   const ci=hd.findIndex(h=>['idu','id unica','unique id','id'].includes(h)||/unique|id unic/.test(h));
+   const ni=hd.findIndex(h=>['nome','jogador','name','player','jugador'].includes(h));
+   const ui=hd.findIndex(h=>/^(n|no|num|numero|number|numero da camisola)$/.test(h));
+   const si=hd.findIndex(h=>/salar|salary|sueldo|wage/.test(h));
+   const pi=hd.findIndex(h=>/^(posic|position)/.test(h)&&!/escolhid/.test(h));
+   const mi=hd.findIndex(h=>/^(mins|minut|minutes|min)$/.test(h));
+   const ai=hd.findIndex(h=>/^(cl med|med|avg|average|media)/.test(h));
+   const ei=hd.findIndex(h=>/^(escolhid|selected|chosen|posicao escolhid)/.test(h));
+   const gi=hd.findIndex(h=>/^(idade|age)/.test(h));
+   const ti=hd.findIndex(h=>/^(nac|naca|nation|nacion)/.test(h));
+   const sti=hd.findIndex(h=>/estado/.test(h));
+   const exi=hd.findIndex(h=>/expir/.test(h));
+   const vli=hd.findIndex(h=>/valor/.test(h));
+   const tji=hd.findIndex(h=>/tempo de jogo/.test(h));
+   const cli=hd.findIndex(h=>/^(clube|club)$/.test(h));
+   const jgi=hd.findIndex(h=>/^(jogos|partidas|apps)$/.test(h));
+
+   if(ci<0||ni<0)return alert('Não achei as colunas "Nome/Jogador" e "IDU/Unique ID". Colunas encontradas: '+hdRaw.join(', '));
+   let isWeekly=false;
+   const out=rows.slice(1).map(r=>{
+    const c=[...r.children];
+    const get=idx=>idx>=0?(c[idx]?.textContent||'').trim():'';
+    const rawId=get(ci),ng=/^r-/i.test(rawId),cleanId=rawId.replace(/\D/g,'');
+    const salStr=get(si).replace(/^-$/,'');
+    if(/p\/s|p\/w/i.test(salStr))isWeekly=true;
+    const nat=get(ti).replace(/^-$/,'');
+    const est=get(sti).replace(/^-$/,'');
+    const valStr=get(vli).replace(/^-$/,'');
+    const rng=parseRange(valStr);
+    const isFor=/\bEst\b/i.test(est)||(nat&&nat.toUpperCase()!=='BRA');
+    return{
+     n:get(ni),id:ng?'r-'+cleanId:cleanId,ng,
+     num:(get(ui).match(/^\d{1,3}$/)||[''])[0],
+     sal:salStr,
+     pos:get(pi).replace(/^-$/,''),
+     min:get(mi).replace(/\D/g,''),
+     med:get(ai).replace(/^-$/,''),
+     esc:get(ei).replace(/^-$/,''),
+     age:(get(gi).match(/\d+/)||[''])[0],
+     nat,est,isFor,
+     exp:get(exi).replace(/^-$/,''),
+     valStr,valMin:rng.min,valMid:rng.mid,valMax:rng.max,
+     tempo:get(tji).replace(/^-$/,''),
+     club:get(cli).replace(/^-$/,''),
+     gms:get(jgi).replace(/^-$/,''),
+     x:Object.fromEntries(hd2.map((h,k)=>[h,get(k)]))
+    };
+   }).filter(r=>r.n&&r.id);
+
+   if(!out.length)return alert('Nenhum jogador com ID foi encontrado nesse arquivo.');
+   if(L.length&&!confirm('Substituir a lista atual ('+L.length+' jogadores) pelos '+out.length+' do arquivo?'))return;
+   const mc=getMainClub(out);
+   const actCount=out.filter(r=>!mc||!r.club||r.club==='-'||r.club===mc).length;
+   const lowSampleCount=out.filter(r=>parseMins(r.min)<(d.minMins||270)).length;
+   onImportDiag(`${out.length} jogadores importados • ${actCount} no elenco ativo, ${out.length-actCount} emprestados • ${lowSampleCount} abaixo do corte mínimo (${d.minMins||270}') isolados da escala base.`);
+   u(x=>{
+    x.imp=out;
+    x.salMult=isWeekly?52:12;
+    if(mc&&(x.club==='Novo clube'||!x.club))x.club=mc;
+   });
+  });
+ };
+
+ const actCnt=L.filter(r=>!mainClub||!r.club||r.club==='-'||r.club===mainClub).length;
+ const loanCnt=L.length-actCnt;
+
+ return html`<${Sec} d=${d} u=${u} k="imp"><div class="pad">
+  <div class="tools" style=${{marginBottom:6}}>
+   <label style=${{flexDirection:'row',cursor:'pointer'}}><span class="tb" style=${{fontSize:12,border:'1px solid #60a5fa',borderRadius:5,background:'#1d6fe0',color:'#fff',fontWeight:700,padding:'5px 10px'}}>📥 Importar HTML (FM)</span><input type="file" accept=".html,.htm" style=${{display:'none'}} onChange=${imp}/></label>
+   <button onClick=${()=>u(x=>{(x.imp=x.imp||[]).push({n:'',id:'',num:'',sal:'',pos:'',min:'',med:'',esc:''})})}>+ linha</button>
+   <button onClick=${()=>{if(L.length&&confirm('Limpar toda a lista importada?'))u(x=>{x.imp=[]})}}>Limpar</button>
+   ${S&&html`<button title="Voltar à ordem original" onClick=${()=>u(x=>{x.impSort=null})}>↺ Ordem</button>`}
+  </div>
+  <div class="seg">
+   <button class=${flt==='act'?'on':''} onClick=${()=>u(x=>{x.impFlt='act'})}>Elenco Ativo (${actCnt})</button>
+   <button class=${flt==='loan'?'on':''} onClick=${()=>u(x=>{x.impFlt='loan'})}>Emprestados (${loanCnt})</button>
+   <button class=${flt==='all'?'on':''} onClick=${()=>u(x=>{x.impFlt='all'})}>Todos (${L.length})</button>
+  </div>
+  <div style=${{display:'flex',gap:4,marginTop:6,alignItems:'center'}}>
+   <input class="sbox" placeholder="🔍 Filtrar nome, posição ou país..." value=${q} onChange=${e=>setQ(e.target.value)}/>
+   ${q&&html`<button onClick=${()=>setQ('')} style=${{padding:'3px 6px'}}>×</button>`}
+  </div>
+  <div class="pfilt">
+   ${[['all','Todos'],['g','GOL'],['d','DEF'],['m','MEI'],['a','ATA']].map(([k,l])=>html`<button key=${k} class=${posFilter===k?'on':''} onClick=${()=>setPosFilter(k)}>${l}</button>`)}
+  </div>
+  ${(posFilter!=='all'||ageFilter)&&html`<div style=${{display:'flex',flexWrap:'wrap',gap:4,marginTop:6,alignItems:'center',fontSize:11}}>
+   <span style=${{color:'var(--tx2)'}}>Filtros ativos:</span>
+   ${posFilter!=='all'&&html`<button onClick=${()=>setPosFilter('all')} style=${{fontSize:10.5,padding:'2px 6px',background:'#166534',borderColor:'#4ade80'}}>Posição: ${posFilter.toUpperCase()} ×</button>`}
+   ${ageFilter&&html`<button onClick=${()=>setAgeFilter(null)} style=${{fontSize:10.5,padding:'2px 6px',background:'#166534',borderColor:'#4ade80'}}>Idade: ${ageFilter.label} ×</button>`}
+  </div>`}
+ </div>
+ ${!L.length?html`<div class="pad"><div class="empty-state">Nenhum atleta importado.<br/>Exporte a vista do elenco no FM 2024 (<b>Ctrl+P → Página Web HTML</b>) contendo colunas como <i>IDU, Nome, Posição, Idade, Mins, Cl Méd, Salário</i>.</div></div>`:html`
+ <div style=${{height:380,overflow:'auto'}}><table><thead><tr>
+  <th style=${{width:34}}></th>
+  <th class="sh sticky-col" title="Ordenar por Nome (A–Z / Z–A)" onClick=${()=>sortBy('n')}>Jogador${ar('n')}</th>
+  <th class="sh" style=${{width:40}} title="Nota Média do FM" onClick=${()=>sortBy('med')}>Méd${ar('med')}</th>
+  <th class="sh" style=${{width:40}} title="OVR FIFA Externo (45–99 · Série A: 77–84)" onClick=${()=>sortBy('ovr')}>OVR${ar('ovr')}</th>
+  <th class="sh" style=${{width:40}} title="Idx Pos (0–100 · Disputa intra-setor com suavização bayesiana)" onClick=${()=>sortBy('pos')}>Pos${ar('pos')}</th>
+  <th class="sh" style=${{width:42}} title="Idx Geral (0–100 · Ranking transversal + Selo de Gestão)" onClick=${()=>sortBy('ger')}>Ger${ar('ger')}</th>
+  <th class="sh" style=${{width:44}} title="Minutos Jogados (M_ref bayesiano: ${scoresObj.mRef||450}')" onClick=${()=>sortBy('min')}>Min${ar('min')}</th>
+  <th class="sh" style=${{width:82}} title="Salário (${d.salMult===52?'Semanal':'Mensal'})" onClick=${()=>sortBy('sal')}>Salário${ar('sal')}</th>
+  <th></th>
+ </tr></thead><tbody>
+ ${ord.map(i=>{
+  const r=L[i],det=scoresObj.details.get(r),ey=expYear(r.exp),isLoaned=mainClub&&r.club&&r.club!=='-'&&r.club!==mainClub;
+  const mins=parseMins(r.min),mRef=scoresObj.mRef||450,isLowMin=mins>0&&mins<mRef;
+  const ovrCol=det?(det.ovr>=84?'#38bdf8':det.ovr>=77?'#ffe600':det.ovr>=70?'#4ade80':'#9ca3af'):'#9ca3af';
+  const posCls=det?(det.idxPos>=72?'bdg bdg-sc-hi':det.idxPos<42?'bdg bdg-sc-lo':'bdg bdg-sc'):'';
+  const gerCls=det?det.mgmt.cls:'';
+  return html`<tr key=${i}>
+   <td class="fc imp" draggable="true" title="Arraste para um espaço do elenco" onDragStart=${e=>{e.dataTransfer.setData('text/plain','imp:'+i);e.dataTransfer.effectAllowed='copy'}} style=${{cursor:'grab'}}><${Face} id=${r.id} name=${r.n} ng=${r.ng}/></td>
+   <td class="imp sticky-col" style=${{padding:'3px 6px',cursor:'pointer',minWidth:145}} title="Clique para abrir Carta FIFA & Radar Hexagonal" onClick=${()=>onInspect(r)}>
+    <div style=${{fontWeight:700,fontSize:12,lineHeight:1.2}}>${r.n}</div>
+    <div style=${{fontSize:10,opacity:.85,marginTop:2,display:'flex',flexWrap:'wrap',gap:2}}>
+     <span>${r.pos||''}</span>
+     ${r.ng&&html`<span class="bdg bdg-ng">NEWGEN</span>`}
+     ${r.isFor&&html`<span class="bdg bdg-est">EST</span>`}
+     ${isLowMin&&html`<span class="bdg bdg-lowmin" title=${`Amostra curta (${mins}' < M_ref ${mRef}'): suavização bayesiana ativa`}>⚠️ ${mins}'</span>`}
+     ${/\bLes\b/i.test(r.est||'')&&html`<span class="bdg bdg-les">LES</span>`}
+     ${(ey&&ey<=baseYear||r.exp==='-')&&html`<span class="bdg bdg-ctr" title="Contrato expirando">CTR ${r.exp||''}</span>`}
+     ${ey===baseYear+1&&html`<span class="bdg bdg-wrn" title="Expira próximo ano">CTR ${ey}</span>`}
+     ${isLoaned&&html`<span class="bdg bdg-ln">Emp: ${r.club}</span>`}
+    </div>
+   </td>
+   <td class="imp c tnum" style=${{fontWeight:700,fontSize:11.5}}>${r.med||'—'}</td>
+   <td class="imp c tnum" style=${{background:'#121812'}} title=${det?`OVR Externo: ${det.ovr} (${det.secShort})`:''}>${det?html`<b style=${{color:ovrCol,fontSize:12}}>${det.ovr}</b>`:'—'}</td>
+   <td class="imp c tnum" title=${det?`Idx Posicional (${det.secShort}): ${det.idxPos}/100`:''}>${det?html`<span class=${posCls} style=${{padding:'1px 5px'}}>${det.idxPos}</span>`:'—'}</td>
+   <td class="imp c tnum" title=${det?`Idx Geral: ${det.idxGeral}/100 · ${det.mgmt.label}`:''}>${det?html`<span class=${gerCls} style=${{padding:'1px 5px'}}>${det.idxGeral}</span>`:'—'}</td>
+   <td class="imp c tnum" style=${{fontSize:11}}>${mins?mins+"'":'—'}</td>
+   <td class="imp"><input class="tnum" value=${r.sal||''} onChange=${e=>u(x=>{x.imp[i].sal=e.target.value})}/></td>
+   <td class="act" style=${{width:56}}><button title="Colocar no elenco: clique aqui e depois no 🔁 do espaço" style=${{background:sel&&sel.imp===i?'#f59e0b':'',color:'#fff'}} onClick=${()=>setSel(sel&&sel.imp===i?null:{imp:i})}>➕</button><button style=${{color:'#fff'}} onClick=${()=>{setSel(null);u(x=>{x.imp.splice(i,1)})}}>×</button></td>
+  </tr>`;
+ })}</tbody></table></div>`}
+ <div class="pad" style=${{opacity:.8,fontSize:11}}><b>Legenda v5:</b> <b>OVR</b> (Escala FIFA 45–99) · <b>Pos</b> (Intra-setor bayesiano) · <b>Ger</b> (Ranking geral + Selo de gestão). Clique no atleta para abrir a <b>Carta FIFA</b>.</div>
+ </${Sec}>`;
+}
+
+/* --- STATISTICS PANEL (TOTAL vs POR 90 MIN + 5 PAGES + H2H COMPARE) --- */
+const disDef=r=>{const c=posCat(String(r.pos||'').split(',')[0]);return !!c&&(c.r==='zag'||c.r==='lat'||c.r==='vol')};
+const disAtk=r=>/(^|\/)(PL|ATA|MO)(\/|\s*\()/i.test(String(r.pos||'').split(',')[0].trim());
+
+function CompareModal({act,scoresObj,onClose}){
+ const[iA,setIA]=useState(0),[iB,setIB]=useState(Math.min(1,Math.max(0,act.length-1)));
+ if(!act.length)return null;
+ const A=act[iA]||act[0],B=act[iB]||act[0];
+ const detA=scoresObj.details.get(A),detB=scoresObj.details.get(B);
+ const mA=parseMins(A.min)||1,mB=parseMins(B.min)||1;
+ const sameRadarType=detA&&detB&&(detA.cat==='g')===(detB.cat==='g');
+ const metrics=[
+  {l:'OVR FIFA Externo',a:detA?.ovr??0,b:detB?.ovr??0,fmt:v=>v},
+  {l:'Idx Pos (Intra-Setor)',a:detA?.idxPos??0,b:detB?.idxPos??0,fmt:v=>v},
+  {l:'Idx Geral (Ranking)',a:detA?.idxGeral??0,b:detB?.idxGeral??0,fmt:v=>v},
+  {l:'Nota Média',a:pn(A.med),b:pn(B.med),fmt:v=>f2(v)},
+  {l:'Minutos Jogados',a:parseMins(A.min),b:parseMins(B.min),fmt:v=>v+"'" },
+  {l:'Gols + Assist /90',a:((dnum(DG(A,DRES.g))||0)+(dnum(DG(A,DRES.a))||0))*90/mA,b:((dnum(DG(B,DRES.g))||0)+(dnum(DG(B,DRES.a))||0))*90/mB,fmt:v=>f2(v)},
+  {l:'xG + xA /90',a:((dnum(DG(A,DRES.xg))||0)+(dnum(DG(A,DRES.xa))||0))*90/mA,b:((dnum(DG(B,DRES.xg))||0)+(dnum(DG(B,DRES.xa))||0))*90/mB,fmt:v=>f2(v)},
+  {l:'Passes Dec. + OCG /90',a:((dnum(DG(A,DRES.pch))||0)+(dnum(DG(A,DRES.ocg))||0))*90/mA,b:((dnum(DG(B,DRES.pch))||0)+(dnum(DG(B,DRES.ocg))||0))*90/mB,fmt:v=>f2(v)},
+  {l:'Passes Progressivos /90',a:(dnum(DG(A,DRES.prog))||0)*90/mA,b:(dnum(DG(B,DRES.prog))||0)*90/mB,fmt:v=>f2(v)},
+  {l:'Desarmes + Intercep. /90',a:((dnum(DG(A,DRES.tk))||0)+(dnum(DG(A,DRES.crt))||0))*90/mA,b:((dnum(DG(B,DRES.tk))||0)+(dnum(DG(B,DRES.crt))||0))*90/mB,fmt:v=>f2(v)},
+  {l:'Pressões Concluídas /90',a:(dnum(DG(A,DRES.prc))||0)*90/mA,b:(dnum(DG(B,DRES.prc))||0)*90/mB,fmt:v=>f2(v)},
+  {l:'Dribles (Fintas) /90',a:(dnum(DG(A,DRES.f))||0)*90/mA,b:(dnum(DG(B,DRES.f))||0)*90/mB,fmt:v=>f2(v)}
+ ];
+ return html`<div class="modal-bg" onClick=${onClose}><div class="modal" style=${{maxWidth:650}} onClick=${e=>e.stopPropagation()}>
+  <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}><b style=${{fontSize:15}}>⚖️ Comparador Direto (Radar Hexagonal & Por 90 min)</b><button onClick=${onClose}>×</button></div>
+  <div style=${{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:12}}>
+   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1.5px solid #4ade8088'}}>
+    <select value=${iA} onChange=${e=>setIA(+e.target.value)} style=${{width:'100%',fontWeight:700}}>${act.map((r,i)=>html`<option key=${i} value=${i}>${r.n} (${r.pos})</option>`)}</select>
+    <div style=${{display:'flex',alignItems:'center',gap:8,marginTop:8}}><${Face} id=${A.id} name=${A.n} ng=${A.ng} sz=${38}/><div style=${{fontSize:11,opacity:.9}}><b style=${{color:'#4ade80'}}>OVR ${detA?.ovr??'—'}</b> · ${A.age||'?'} anos · ${A.sal||'—'}</div></div>
+   </div>
+   <div style=${{background:'#0d120d',padding:8,borderRadius:6,border:'1.5px solid #60a5fa88'}}>
+    <select value=${iB} onChange=${e=>setIB(+e.target.value)} style=${{width:'100%',fontWeight:700}}>${act.map((r,i)=>html`<option key=${i} value=${i}>${r.n} (${r.pos})</option>`)}</select>
+    <div style=${{display:'flex',alignItems:'center',gap:8,marginTop:8}}><${Face} id=${B.id} name=${B.n} ng=${B.ng} sz=${38}/><div style=${{fontSize:11,opacity:.9}}><b style=${{color:'#60a5fa'}}>OVR ${detB?.ovr??'—'}</b> · ${B.age||'?'} anos · ${B.sal||'—'}</div></div>
+   </div>
+  </div>
+  ${sameRadarType&&html`<${DualRadarHexSVG} pillarsA=${detA.hexPillars} pillarsB=${detB.hexPillars} nameA=${shortN(A.n)} nameB=${shortN(B.n)} size=${265}/>`}
+  <table><thead><tr><th style=${{background:'#14532d'}}>Jogador A</th><th>Métrica</th><th style=${{background:'#1e3a8a'}}>Jogador B</th></tr></thead><tbody>
+   ${metrics.map((m,i)=>{
+    const winA=m.a>m.b+1e-4,winB=m.b>m.a+1e-4;
+    return html`<tr key=${i}>
+     <td class="c tnum" style=${{fontWeight:700,background:winA?'#166534':'transparent',color:winA?'#dcfce7':'#fff'}}>${m.fmt(m.a)}</td>
+     <td class="c" style=${{fontSize:11.5,opacity:.88}}>${m.l}</td>
+     <td class="c tnum" style=${{fontWeight:700,background:winB?'#1e3a8a':'transparent',color:winB?'#dbeafe':'#fff'}}>${m.fmt(m.b)}</td>
+    </tr>`;
+   })}
+  </tbody></table>
+ </div></div>`;
+}
+
+function Dados({d,u,scoresObj}){
+ const[pg,setPg]=useState(0),[rk,setRk]=useState({}),[p90,setP90]=useState(true),[cmp,setCmp]=useState(false);
+ const act=useMemo(()=>activeImp(d.imp),[d.imp]);
+ const scores=scoresObj.map,minReq=p90?scoresObj.thr:0;
+
+ const elig=useMemo(()=>act.filter(r=>parseMins(r.min)>=minReq),[act,minReq]);
+ const v90=(r,val)=>{const m=parseMins(r.min);return m>0?(val*90)/m:0};
+
+ const topList=(pool,fn,fmt,minVal=0.0001)=>{
+  return pool.map(r=>({r,v:fn(r)})).filter(o=>o.v!==null&&!isNaN(o.v)&&o.v>=minVal)
+   .sort((a,b)=>b.v-a.v||parseMins(b.r.min)-parseMins(a.r.min)).slice(0,5)
+   .map(o=>({r:o.r,t:fmt(o)}));
+ };
+
+ const pctList=(pool,nk,dk,minDen=3,flt)=>{
+  const L=pool.filter(r=>!flt||flt(r)).map(r=>({r,n:dnum(DG(r,DRES[nk]))||0,d:dnum(DG(r,DRES[dk]))||0})).filter(o=>o.d>=minDen);
+  return L.map(o=>({...o,v:o.n/o.d})).sort((a,b)=>b.v-a.v||b.d-a.d).slice(0,5)
+   .map(o=>({r:o.r,t:Math.round(o.v*100)+'% ('+o.n+'/'+o.d+')'}));
+ };
+
+ const DSTAT={
+  idx:{n:'Score Eficiência (0–100)',run:()=>topList(elig,r=>scores.get(r)??null,o=>o.v+' pts · '+(posCat(o.r.pos)?.r||'').toUpperCase(),1)},
+  art:{n:'Artilheiro',run:()=>topList(elig,r=>{const g=dnum(DG(r,DRES.g));return g===null?null:(p90?v90(r,g):g)},o=>p90?f2(o.v)+'/90':o.v+' gol'+(o.v>1?'s':''))},
+  npg:{n:'Gols sem Pênalti (npG)',run:()=>topList(elig,r=>{const g=dnum(DG(r,DRES.g)),pm=dnum(DG(r,DRES.pm))||0;return g===null?null:(p90?v90(r,g-pm):(g-pm))},o=>p90?f2(o.v)+'/90':o.v+' npG')},
+  xg:{n:'Gols Esperados (xG)',run:()=>topList(elig,r=>{const x=dnum(DG(r,DRES.xg));return x===null?null:(p90?v90(r,x):x)},o=>p90?f2(o.v)+'/90':f2(o.v)+' xG')},
+  effg:{n:'Eficiência Finalização (Gls - xG)',run:()=>topList(elig,r=>{const g=dnum(DG(r,DRES.g)),x=dnum(DG(r,DRES.xg));if(g===null||x===null)return null;const df=g-x;return p90?v90(r,df):df},o=>(o.v>0?'+':'')+f2(o.v)+(p90?'/90':''),-99)},
+  fin:{n:'Pontaria (% Remates no Alvo)',run:()=>pctList(elig,'remon','rem',5)},
+  con:{n:'Conversão (Gols / Remates)',run:()=>pctList(elig,'g','rem',5,r=>(dnum(DG(r,DRES.g))||0)>=1)},
+  pen:{n:'Conversão de Pênaltis',run:()=>pctList(act,'pm','p',1)},
+  fnt:{n:'Melhor Driblador (Fintas)',run:()=>topList(elig,r=>{const f=dnum(DG(r,DRES.f));return f===null?null:(p90?v90(r,f):f)},o=>p90?f2(o.v)+'/90':o.v+' fintas')},
+
+  ass:{n:'Maior Assistente',run:()=>topList(elig,r=>{const a=dnum(DG(r,DRES.a));return a===null?null:(p90?v90(r,a):a)},o=>p90?f2(o.v)+'/90':o.v+' assist.')},
+  par:{n:'Participações em Gol (G+A)',run:()=>topList(elig,r=>{const g=dnum(DG(r,DRES.g))||0,a=dnum(DG(r,DRES.a))||0;return p90?v90(r,g+a):(g+a)},o=>p90?f2(o.v)+'/90':o.v+' (G+A)')},
+  effa:{n:'Eficiência Criativa (Ast - xA)',run:()=>topList(elig,r=>{const a=dnum(DG(r,DRES.a)),x=dnum(DG(r,DRES.xa));if(a===null||x===null)return null;const df=a-x;return p90?v90(r,df):df},o=>(o.v>0?'+':'')+f2(o.v)+(p90?'/90':''),-99)},
+  cri:{n:'Índice Criativo Composto',run:()=>topList(elig,r=>{const a=dnum(DG(r,DRES.a))||0,xa=dnum(DG(r,DRES.xa))||0,ocg=dnum(DG(r,DRES.ocg))||0,pd=dnum(DG(r,DRES.pch))||0;const sc=a*1.5+xa+ocg*1.5+pd;return p90?v90(r,sc):sc},o=>f1(o.v)+(p90?' pts/90':' pts'))},
+  pch:{n:'Passes Decisivos (PD-JA)',run:()=>topList(elig,r=>{const v=dnum(DG(r,DRES.pch));return v===null?null:(p90?v90(r,v):v)},o=>p90?f2(o.v)+'/90':o.v+' passes')},
+  ocg:{n:'Grandes Chances Criadas (OCG)',run:()=>topList(elig,r=>{const v=dnum(DG(r,DRES.ocg));return v===null?null:(p90?v90(r,v):v)},o=>p90?f2(o.v)+'/90':o.v+' OCG')},
+  prog:{n:'Passes Progressivos',run:()=>topList(elig,r=>{const v=dnum(DG(r,DRES.prog));return v===null?null:(p90?v90(r,v):v)},o=>p90?f2(o.v)+'/90':o.v+' prog.')},
+  crz:{n:'Melhor Cruzamento (%)',run:()=>pctList(elig,'cc','ct',5)},
+
+  hdj:{n:'Melhor em Campo (HdJ)',run:()=>topList(act,r=>dnum(DG(r,DRES.h)),o=>o.v+'x HdJ')},
+  med:{n:'Melhor Classificação Média',run:()=>topList(elig,r=>dnum(r.med),o=>f2(o.v),1)},
+  tkn:{n:'Desarmes Ganhos',run:()=>topList(elig,r=>{const v=dnum(DG(r,DRES.tk));return v===null?null:(p90?v90(r,v):v)},o=>p90?f2(o.v)+'/90':o.v+' desarmes')},
+  tkp:{n:'Eficiência no Desarme (%)',run:()=>pctList(elig,'tk','tkt',5)},
+  rb:{n:'Ações Defensivas (Des + Int)',run:()=>topList(elig,r=>{const tk=dnum(DG(r,DRES.tk))||0,crt=dnum(DG(r,DRES.crt))||0;return p90?v90(r,tk+crt):(tk+crt)},o=>p90?f2(o.v)+'/90':o.v+' ações')},
+  pr:{n:'Pressões Concluídas',run:()=>topList(elig,r=>{const v=dnum(DG(r,DRES.prc));return v===null?null:(p90?v90(r,v):v)},o=>p90?f2(o.v)+'/90':o.v+' press.')},
+  prp:{n:'Eficiência na Pressão (%)',run:()=>pctList(elig,'prc','pr',10)},
+  ard:{n:'Jogo Aéreo Defensivo (%)',run:()=>pctList(elig,'cbg','cba',5,disDef)},
+  ara:{n:'Jogo Aéreo Ofensivo (%)',run:()=>pctList(elig,'cbg','cba',5,disAtk)},
+
+  gk_xgp:{n:'Gols Evitados (xGP)',run:()=>{const gks=act.filter(r=>posCat(r.pos)?.r==='g'&&parseMins(r.min)>0);return topList(gks,r=>{const x=dnum(DG(r,DRES.xgp90));if(x===null)return null;return p90?x:x*(parseMins(r.min)/90)},o=>(o.v>0?'+':'')+f2(o.v)+(p90?'/90':' gols'),-99)}},
+  gk_df:{n:'Percentual de Defesas (% Df)',run:()=>{const gks=act.filter(r=>posCat(r.pos)?.r==='g'&&parseMins(r.min)>0);return topList(gks,r=>dnum(DG(r,DRES.dfpct)),o=>Math.round(o.v)+'% defesas',1)}},
+  gk_cs:{n:'Clean Sheets (Sem Sofrer Gol)',run:()=>{const gks=act.filter(r=>posCat(r.pos)?.r==='g'&&parseMins(r.min)>0);return topList(gks,r=>{const cs=dnum(DG(r,DRES.jsg)),gms=parseGames(r.gms).tot||1;if(cs===null)return null;return p90?(cs/gms)*100:cs},o=>p90?Math.round(o.v)+'% jogos':o.v+' jogos',0)}},
+  gk_sf:{n:'Gols Sofridos',run:()=>{const gks=act.filter(r=>posCat(r.pos)?.r==='g'&&parseMins(r.min)>0);return topList(gks,r=>{const sf=dnum(DG(r,DRES.sofr));if(sf===null)return null;return p90?v90(r,sf):sf},o=>p90?f2(o.v)+'/90':o.v+' sofridos',0)}}
+ };
+
+ const DPG=[
+  {t:'GERAL & ÍNDICE',k:['idx','art','ass','par','med','hdj','fnt']},
+  {t:'ATAQUE & xG',k:['art','npg','xg','effg','fin','con','pen']},
+  {t:'CRIAÇÃO & PASSE',k:['cri','ass','effa','pch','ocg','prog','crz']},
+  {t:'DEFESA & PRESSÃO',k:['rb','tkn','tkp','pr','prp','ard','ara']},
+  {t:'GOLEIROS (GR)',k:['gk_xgp','gk_df','gk_cs','gk_sf']}
+ ];
+ const P=DPG[pg];
+ const cell={padding:'4px 6px',borderBottom:'1px solid #2c332c',fontSize:12};
+
+ return html`<${Sec} d=${d} u=${u} k="dados" fixed=${P.t} nav=${{l:()=>setPg((pg+DPG.length-1)%DPG.length),r:()=>setPg((pg+1)%DPG.length),t:'Mudar categoria estatística'}}>
+  <div style=${{display:'flex',gap:6,alignItems:'center',padding:'6px 8px',background:'#0d120d',borderBottom:'1px solid #2c332c'}}>
+   <div class="seg" style=${{flex:1}}>
+    <button class=${!p90?'on':''} onClick=${()=>setP90(false)}>Totais</button>
+    <button class=${p90?'on':''} onClick=${()=>setP90(true)}>Por 90 min (≥${scoresObj.thr}')</button>
+   </div>
+   ${act.length>=2&&html`<button onClick=${()=>setCmp(true)} title="Comparar dois jogadores lado a lado" style=${{fontSize:11,padding:'4px 8px',background:'#1c2a3a',borderColor:'#3b82f6'}}>⚖️ Comparar</button>`}
+  </div>
+  <table style=${{width:'100%',tableLayout:'fixed',borderCollapse:'collapse',background:'#10140f',color:'#fff'}}><colgroup><col style=${{width:'36%'}}/><col style=${{width:24}}/><col style=${{width:'33%'}}/><col style=${{width:24}}/><col/></colgroup><tbody>
+  ${P.k.map(k=>{
+   const S=DSTAT[k],R=act.length?S.run():'Importe a lista do FM',ok=Array.isArray(R),i=ok&&R.length?Math.min(rk[pg+k]||0,R.length-1):0,it=ok?R[i]:null;
+   const go=dd=>setRk(z=>({...z,[pg+k]:(i+dd+R.length)%R.length}));
+   const ab={background:'#1b2a1b',color:'#fff',border:'1px solid #ffffff44',borderRadius:4,cursor:'pointer',padding:'0 5px',lineHeight:'18px'};
+   return html`<tr key=${k}><td style=${{...cell,fontWeight:700,lineHeight:'14px'}}>${S.n}</td>${ok&&R.length?html`<td style=${{...cell,padding:'3px 2px'}}><button style=${ab} onClick=${()=>go(-1)}>‹</button></td><td style=${{...cell,overflow:'hidden',whiteSpace:'nowrap'}}><div style=${{display:'flex',alignItems:'center',gap:6,minWidth:0}}><span style=${{display:'block',width:24,height:24,flex:'none'}}><${Face} id=${it.r.id} name=${it.r.n} ng=${it.r.ng} sz=${24}/></span><span style=${{overflow:'hidden',textOverflow:'ellipsis',minWidth:0}}>${i+1}. ${it.r.n.length>16&&it.r.n.includes(' ')?it.r.n[0]+'. '+it.r.n.split(' ').slice(1).join(' '):it.r.n}</span></div></td><td style=${{...cell,padding:'3px 2px'}}><button style=${ab} onClick=${()=>go(1)}>›</button></td><td class="tnum" style=${{...cell,color:'#ffe600',fontWeight:700,textAlign:'left',lineHeight:'14px'}}>${it.t}</td>`:html`<td colSpan="4" style=${{...cell,opacity:.65,fontSize:11}}>${ok?'Sem dados suficientes':R}</td>`}</tr>`;
+  })}</tbody></table>
+  ${cmp&&html`<${CompareModal} act=${act} scoresObj=${scoresObj} onClose=${()=>setCmp(false)}/>`}
+ </${Sec}>`;
+}
+
+/* --- MINI XI & TACTICAL PITCH (TAB 1) --- */
+const FORMS=[
+ {n:'4-2-3-1',c:{zag:2,lat:2,vol:2,mei:1,pon:2,ata:1},L:[[['zag','lat'],270],[['vol'],430],[['mei','pon'],630],[['ata'],850]]},
+ {n:'4-2-3-1',c:{zag:2,lat:2,vol:2,mei:3,pon:0,ata:1},L:[[['zag','lat'],270],[['vol'],430],[['mei'],630],[['ata'],850]]},
+ {n:'4-4-2',c:{zag:2,lat:2,vol:2,mei:0,pon:2,ata:2},L:[[['zag','lat'],270],[['vol','pon'],540],[['ata'],840]]},
+ {n:'4-2-2-2',c:{zag:2,lat:2,vol:2,mei:2,pon:0,ata:2},L:[[['zag','lat'],270],[['vol'],450],[['mei','pon'],640],[['ata'],850]]},
+ {n:'4-3-3',c:{zag:2,lat:2,vol:1,mei:2,pon:2,ata:1},L:[[['zag','lat'],270],[['vol'],430],[['mei'],600],[['pon','ata'],850]]},
+ {n:'4-1-4-1',c:{zag:2,lat:2,vol:1,mei:2,pon:2,ata:1},L:[[['zag','lat'],270],[['vol'],420],[['mei','pon'],640],[['ata'],850]]}
+];
+const buildXI=(imp,key)=>{
+ const act=activeImp(imp);
+ const P=act.map(r=>{
+  const cs=String(r.pos||'').split(',').map(t=>{const c=posCat(t);return c&&{...c,da:/^\s*DA(\/|\s|\(|$)/i.test(t)}}).filter(Boolean);
+  if(!cs.length)return null;
+  let c0=cs[0];const da=cs.find(x=>x.da&&x.r==='lat');if(c0.r==='zag'&&da)c0=da;
+  const ex=[];String(r.pos||'').split(',').forEach(t=>{const q=t.trim().match(/^([^(]*?)\s*(?:\(([^)]*)\))?$/);if(q&&q[1].includes('/'))q[1].split('/').forEach(h=>{const c=posCat(h.trim()+(q[2]?' ('+q[2]+')':''));if(c)ex.push(c)})});
+  const rs={};cs.concat(ex).forEach(x=>{if(!(x.r in rs))rs[x.r]=x.s});rs[c0.r]=c0.s;
+  let role=c0.r,sd0=c0.s,alt=false;const esc=String(r.esc||'').trim(),e=/^S\d*$/i.test(esc)||esc==='-'?null:posCat(esc);if(e&&e.r!==c0.r){role=e.r;sd0=e.s;rs[e.r]=e.s;alt=true}
+  return{r,role,s:sd0,alt,role0:c0.r,s0:c0.s,rs,min:parseMins(r.min),med:pn(r.med),sal:parseSal(r.sal)};
+ }).filter(Boolean);
+ const mx=P.reduce((a,p)=>Math.max(a,p.min),0),$=key==='sal';if(!$&&!mx)return null;if($&&!P.some(p=>p.sal>0))return null;
+ const thr=$?0:mx*.45,top=P.find(p=>p.min===mx),el=P.filter(p=>(p.min>=thr||$)&&p[key]>0),eS=new Set(el),low=$?[]:P.filter(p=>!eS.has(p)&&p.min>0),
+  srt=(a,b)=>b[key]-a[key]||b.min-a.min,srtM=(a,b)=>b.min-a.min,RL=['g','zag','lat','vol','mei','pon','ata'];
+ low.forEach(p=>{p.role=p.role0;p.s=p.s0;p.alt=false});let best=null;
+ for(const F of FORMS){
+  const used=new Set(),slots=[],got={};let sc=0;RL.forEach(r=>got[r]=0);
+  const need=r=>r==='g'?1:F.c[r]||0,
+   add=(p,role,oop,w)=>{used.add(p);slots.push({p,role,sd:p.rs[role]??p.s,oop,alt:!oop&&!!p.alt});sc+=p[key]*w;got[role]++},
+   cand=(pool,role,sec)=>pool.filter(p=>!used.has(p)&&(sec?(p.role!==role&&role in p.rs&&(pool!==el||pool.filter(q=>q.role===p.role&&!used.has(q)).length>need(p.role)-got[p.role])):p.role===role));
+  RL.forEach(r=>{const sh=need(r)-el.filter(p=>p.role===r).length;for(let i=0;i<sh;i++){const p=cand(el,r,true).sort(srt)[0];if(p)add(p,r,!(r==='mei'&&p.role==='pon'&&p.alt),.5)}});
+  RL.forEach(r=>{const n=need(r)-got[r];if(n<=0)return;const c=cand(el,r,false).sort(srt),o=[];
+   const t2=c.slice(0,2);if((r==='lat'||r==='pon')&&n===2&&t2.length===2&&(t2.every(p=>p.s>0)||t2.every(p=>p.s<0))){const R=c.find(p=>p.s>0),L=c.find(p=>p.s<0);if(R&&L)o.push(R,L)}
+   for(const p of c){if(o.length>=n)break;if(!o.includes(p))o.push(p)}o.forEach(p=>add(p,r,false,1))});
+  RL.forEach(r=>{let n=need(r)-got[r];while(n-->0){const lo=cand(low,r,false).sort(srtM);let pool=lo.length?lo:cand(low,r,true).sort(srtM);
+   if(r==='lat'||r==='pon'){const ex=slots.filter(s=>s.role===r&&s.p).map(s=>s.sd);if(ex.length===1&&ex[0]!==0){const op=pool.filter(p=>(p.rs[r]??0)*ex[0]<0);if(op.length)pool=op}}
+   const p=pool[0];if(p)add(p,r,true,.25);else slots.push({p:null,role:r,sd:0,oop:false})}});
+  if(!best||sc>best.sc)best={F,slots,sc};
+ }
+ const pos=[],g=best.slots.find(s=>s.role==='g');if(g)pos.push({...g,x:90,y:340});
+ best.F.L.forEach(([roles,x])=>{
+  const L=best.slots.filter(s=>roles.includes(s.role)),ks=new Map(),f=v=>v<0?-2:v>0?2:0,W=['lat','pon'];
+  W.forEach(rl=>{const lat=L.filter(s=>s.role===rl&&s.p);
+   if(lat.length===2){let A=f(lat[0].sd),B=f(lat[1].sd);if(A===B){if(!A){A=-2;B=2}else B=-A}else{if(!A)A=-B;else if(!B)B=-A}ks.set(lat[0],A);ks.set(lat[1],B)}else lat.forEach(s=>ks.set(s,f(s.sd)))});
+  const sd=s=>ks.has(s)?ks.get(s):(s.p?s.sd:0);L.sort((a,b)=>sd(a)-sd(b));
+  const n=L.length,st=n<2?0:Math.min(n===2?170:n===3?200:165,480/(n-1));L.forEach((s,i)=>pos.push({...s,x,y:340+(i-(n-1)/2)*st}));
+ });
+ return{F:best.F,pos,mx,thr,top};
+};
+const shortN=n=>{const t=String(n||'').trim().split(/\s+/);return t[t.length-1]||''};
+const pitchTh=d=>{const th0=PITCH[d.pitch]||PITCH.padrao,pcl=d.pcol||{a:'#5a8236',b:'#3f6723',ln:'#ffffff',out:'#143023'};return{th:d.pitch==='custom'?{...th0,st:[pcl.a,pcl.b],ln:pcl.ln,out:pcl.out,ts:pcl.out}:th0,rings:d.pstyle==='rings'}};
+
+function Mini({d,u}){
+ const[t,setT]=useState(0),fol=d.miniPitch==='follow',PT=pitchTh(d),th=PT.th,rg=PT.rings,tx=fol?th.tx:'#e8ecf7',ts=fol?th.ts:'#12162e',ln=fol?th.ln:'#9fb0d0',bgc=fol?th.out:'#12162e',key=['min','med','sal'][t],X=buildXI(d.imp,key),has=activeImp(d.imp).some(r=>parseMins(r.min)>0),nf=v=>Math.round(v).toLocaleString('pt-BR'),
+ lm=c=>{const n=parseInt(String(c).slice(1),16);return(n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114};
+ return html`<div class="sec"><div class="kitbar"><div class="seg" style=${{width:'100%'}}><button class=${t===0?'on':''} onClick=${()=>setT(0)}>XI: Mais Minutos</button><button class=${t===1?'on':''} onClick=${()=>setT(1)}>Melhor XI (Nota)</button><button class=${t===2?'on':''} onClick=${()=>setT(2)}>XI Mais Caro</button></div></div>
+ ${!X?html`<div class="pad" style=${{opacity:.75,padding:'14px 10px',textAlign:'center'}}>${has?'Sem jogadores elegíveis suficientes.':'Importe o HTML do FM 2024 para gerar o XI automático.'}</div>`:html`
+ <div class="nt" style=${{padding:'0 58px 4px',textAlign:'center',fontSize:10,position:'relative',minHeight:24,display:'flex',alignItems:'center',justifyContent:'center'}}><div class="pk" style=${{position:'absolute',left:6,top:'50%',transform:'translateY(-50%)'}}><button class=${'pkd'+(!fol?' on':'')} title="Cor padrão" style=${{background:'linear-gradient(135deg,#252f66 50%,#1b2150 50%)'}} onClick=${()=>u(x=>{x.miniPitch='padrao'})}/><button class=${'pkd'+(fol?' on':'')} title="Seguir cor do campo tático" style=${{background:'conic-gradient(#e53935,#fdd835,#43a047,#00acc1,#3949ab,#d81b60,#e53935)'}} onClick=${()=>u(x=>{x.miniPitch='follow'})}/></div>${t===2?'Elenco ativo · '+X.F.n:(t?'Maiores médias':'Mais minutos')+' · '+X.F.n+' · ≥ '+nf(X.thr)+' min'}</div>
+ <svg viewBox="0 0 1050 680" style=${{width:'100%',display:'block',background:bgc,userSelect:'none'}}>
+  <defs><linearGradient id="pg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#222a5c"/><stop offset="1" stopColor="#1a2049"/></linearGradient></defs>
+  <rect x="25" y="25" width="1000" height="630" fill=${fol&&th.st?th.st[1]:'url(#pg2)'}/>
+  ${fol&&th.st&&!rg&&[0,2,4,6,8].map(i=>html`<rect key=${i} x=${25+i*100} y="25" width="100" height="630" fill=${th.st[0]}/>`)}
+  ${fol&&th.st&&rg&&html`<g clipPath="url(#pclip2)"><defs><clipPath id="pclip2"><rect x="25" y="25" width="1000" height="630"/></clipPath></defs>${[10,9,8,7,6,5,4,3,2,1].map(k=>html`<circle key=${k} cx="525" cy="340" r=${k*60} fill=${k%2?th.st[0]:th.st[1]}/>`)}</g>`}
+  <g stroke=${ln} strokeWidth=${fol?(th.w||2):2} fill="none" opacity=${fol?(th.o||.9):.9}><rect x="25" y="25" width="1000" height="630"/><line x1="525" y1="25" x2="525" y2="655"/><circle cx="525" cy="340" r="91"/><rect x="25" y="138" width="165" height="404"/><rect x="860" y="138" width="165" height="404"/><rect x="25" y="248" width="55" height="184"/><rect x="970" y="248" width="55" height="184"/><path d="M190 267.5 A91 91 0 0 1 190 412.5"/><path d="M860 412.5 A91 91 0 0 1 860 267.5"/><rect x="5" y="303" width="20" height="74"/><rect x="1025" y="303" width="20" height="74"/></g>
+  <g fill=${ln}><circle cx="525" cy="340" r="3.5"/><circle cx="135" cy="340" r="3"/><circle cx="915" cy="340" r="3"/></g>
+  ${X.pos.map((s,i)=>{const p=s.p;if(!p)return html`<g key=${i}><circle cx=${s.x} cy=${s.y} r="21" fill="none" stroke=${ln} strokeDasharray="5 4"/><text x=${s.x} y=${s.y+8} textAnchor="middle" fontSize="22" fill=${ln}>?</text></g>`;
+   const c=cc(d,CCAT[s.role]),nm=p.r.num||'';
+   return html`<g key=${i}><text x=${s.x} y=${s.y-28} textAnchor="middle" fontSize="25" fontWeight="600" fill=${tx} stroke=${ts} strokeWidth="4" paintOrder="stroke">${shortN(p.r.n)}</text>
+   ${p.r.id&&!p.r.ng&&html`<image href=${face(p.r.id)} x=${s.x-64} y=${s.y-18} width="44" height="44" preserveAspectRatio="xMidYMax meet"/>`}
+   <circle cx=${s.x} cy=${s.y} r="21" fill=${c} stroke="#ffffff88" strokeWidth="2"/>
+   <text x=${s.x} y=${s.y+8} textAnchor="middle" fontSize="21" fontWeight="700" fill=${lm(c)>140?'#000':'#fff'}>${nm}</text>
+   <text x=${s.x} y=${s.y+48} textAnchor="middle" fontSize="19" fontWeight="600" fill=${s.oop||s.alt?'#ffd54a':fol?tx:'#b9c6e6'} stroke=${ts} strokeWidth="4" paintOrder="stroke">${t===2?(p.r.sal||''):t?f2(p.med):nf(p.min)+' min'}${s.oop?'*':s.alt?'**':''}</text></g>`;
+  })}
+ </svg>`}</div>`;
+}
+
+const PRE={'4-3-3':[[90,340],[270,100],[255,255],[255,425],[270,580],[490,190],[460,340],[490,490],[790,120],[850,340],[790,560]],
+'4-4-2':[[90,340],[270,100],[255,255],[255,425],[270,580],[520,100],[480,255],[480,425],[520,580],[820,250],[820,430]],
+'4-2-3-1':[[90,340],[270,100],[255,255],[255,425],[270,580],[430,250],[430,430],[640,110],[620,340],[640,570],[860,340]],
+'3-5-2':[[90,340],[255,170],[240,340],[255,510],[520,60],[470,200],[440,340],[470,480],[520,620],[820,250],[820,430]],
+'5-3-2':[[90,340],[300,60],[260,200],[245,340],[260,480],[300,620],[500,190],[470,340],[500,490],[820,250],[820,430]]};
+const rk=(x,b)=>{const r=x.form[b.i],t=r?(r.s[0].t||ptype(r.pos)):'a',i='gdma'.indexOf(t);return i<0?4:i};
+const dseg=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],l=dx*dx+dy*dy,t=l?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/l)):0;return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+const hit=(s,p)=>{const T=14+(s.w||4)/2,t=s.t||'pen';
+ if(t==='pen')return s.pts.some((q,i)=>i&&dseg(p,s.pts[i-1],q)<T);
+ if(t==='line'||t==='arrow')return dseg(p,s.a,s.b)<T;
+ const x1=Math.min(s.a[0],s.b[0]),x2=Math.max(s.a[0],s.b[0]),y1=Math.min(s.a[1],s.b[1]),y2=Math.max(s.a[1],s.b[1]);
+ if(t==='rect'){if(s.f&&p[0]>=x1&&p[0]<=x2&&p[1]>=y1&&p[1]<=y2)return true;const c=[[x1,y1],[x2,y1],[x2,y2],[x1,y2],[x1,y1]];return c.some((q,i)=>i&&dseg(p,c[i-1],q)<T)}
+ const rx=Math.max(1,(x2-x1)/2),ry=Math.max(1,(y2-y1)/2),n=Math.hypot((p[0]-(x1+x2)/2)/rx,(p[1]-(y1+y2)/2)/ry),m=Math.min(rx,ry);return s.f?n<=1+T/m:Math.abs(n-1)*m<T};
+const rs=(s,i)=>{const t=s.t||'pen',st={stroke:s.c,strokeWidth:s.w,fill:'none',strokeLinecap:'round',strokeLinejoin:'round'};
+ if(t==='pen')return html`<polyline key=${'s'+i} points=${s.pts.map(q=>q.join(',')).join(' ')} ...${st}/>`;
+ if(t==='line'||t==='arrow'){const[x1,y1]=s.a,[x2,y2]=s.b,an=Math.atan2(y2-y1,x2-x1),h=12+s.w*2,P=k=>(x2-h*Math.cos(an+k)).toFixed(1)+','+(y2-h*Math.sin(an+k)).toFixed(1);
+  return html`<g key=${'s'+i}><line x1=${x1} y1=${y1} x2=${x2} y2=${y2} ...${st}/>${t==='arrow'&&html`<polygon points=${x2+','+y2+' '+P(-.42)+' '+P(.42)} fill=${s.c} stroke=${s.c} strokeWidth="1" strokeLinejoin="round"/>`}</g>`}
+ const x=Math.min(s.a[0],s.b[0]),y=Math.min(s.a[1],s.b[1]),w=Math.abs(s.b[0]-s.a[0]),hh=Math.abs(s.b[1]-s.a[1]),f=s.f?{fill:s.c,fillOpacity:.25}:{};
+ return t==='rect'?html`<rect key=${'s'+i} x=${x} y=${y} width=${w} height=${hh} ...${st} ...${f}/>`:html`<ellipse key=${'s'+i} cx=${x+w/2} cy=${y+hh/2} rx=${w/2} ry=${hh/2} ...${st} ...${f}/>`};
+
+function Campo({d,u}){
+ const ref=React.useRef(),er=React.useRef(false),[dg,setDg]=useState(null),[tool,setTool]=useState(''),[fill,setFill]=useState(false),[cur,setCur]=useState(null),[hist,setHist]=useState([]),[po,setPo]=useState(false),[pc,setPc]=useState('#ffd54a'),[pw,setPw]=useState(4),pen=!!tool,T=d.tacs||[],ti=d.tacI||0;
+ const en=b=>{const sl=d.form[b.i]?.s[0],i=findIdx(d,sl?.n,sl?.id),v=i>=0?(d.imp[i].num||''):'';return v||b.n};
+ const kid=String(d.cid??'').replace(/\D/g,''),crestUrl=d.ccust||(kid?'https://sortitoutsi.b-cdn.net/uploads/team/club_'+kid+'.png':''),[crOk,setCrOk]=useState(false);
+ useEffect(()=>{setCrOk(false);if(!crestUrl)return;const im=new Image();im.referrerPolicy='no-referrer';im.onload=()=>setCrOk(true);im.onerror=()=>setCrOk(false);im.src=crestUrl},[crestUrl]);
+ const esc=d.ballMode==='crest'&&!!crestUrl&&crOk;
+ const pt=e=>{const s=ref.current,p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const m=p.matrixTransform(s.getScreenCTM().inverse());return{x:Math.max(30,Math.min(1020,m.x)),y:Math.max(45,Math.min(650,m.y))}};
+ const snap=()=>setHist(h=>[...h.slice(-49),JSON.stringify({tac:d.tac,draw:d.draw||[]})]);
+ const end=()=>{if(dg){const o=d.tac[dg.i];if(o&&(o.x!==dg.x||o.y!==dg.y)){snap();u(x=>{if(x.tac[dg.i]){x.tac[dg.i].x=dg.x;x.tac[dg.i].y=dg.y}})}setDg(null)}
+  if(cur){const ok=cur.t==='pen'?cur.pts.length>1:cur.t==='erase'?false:Math.hypot(cur.b[0]-cur.a[0],cur.b[1]-cur.a[1])>4;if(ok){snap();const s0=cur;u(x=>{(x.draw=x.draw||[]).push(s0)})}setCur(null)}};
+ const undo=()=>{if(!hist.length)return;const q=JSON.parse(hist[hist.length-1]);setHist(hist.slice(0,-1));u(x=>{x.tac=q.tac;x.draw=q.draw})};
+ useEffect(()=>{const onKey=e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&document.activeElement?.tagName!=='INPUT'){e.preventDefault();undo()}};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)});
+ const clr=()=>{if(!(d.draw||[]).length)return;snap();u(x=>{x.draw=[]})};
+ const era=p=>{if(!(d.draw||[]).some(s0=>hit(s0,p)))return;if(!er.current){snap();er.current=true}u(x=>{x.draw=(x.draw||[]).filter(s0=>!hit(s0,p))})};
+ const sync=x=>{const a=x.tacs[x.tacI||0];a.tac=x.tac;a.draw=x.draw||[]};
+ const load=(x,i)=>{x.tacI=i;x.tac=x.tacs[i].tac;x.draw=x.tacs[i].draw};
+ const swT=i=>{setHist([]);setCur(null);u(x=>{sync(x);load(x,i)})};
+ const addT=cp=>{setHist([]);u(x=>{sync(x);x.tacs.push({name:cp?x.tacs[x.tacI||0].name+' (cópia)':'Tática '+(x.tacs.length+1),tac:cp?structuredClone(x.tac):TAC(x),draw:cp?structuredClone(x.draw||[]):[]});load(x,x.tacs.length-1)})};
+ const delT=()=>{if(T.length>1&&confirm('Excluir esta tática?')){setHist([]);u(x=>{x.tacs.splice(x.tacI||0,1);load(x,Math.min(x.tacI||0,x.tacs.length-1))})}};
+ const preset=k=>{const P=PRE[k];if(!P)return;snap();u(x=>{const o=x.tac.map((b,j)=>j).sort((a,b)=>rk(x,x.tac[a])-rk(x,x.tac[b])||a-b);P.forEach((q,j)=>{const b=x.tac[o[j]];if(b){b.x=q[0];b.y=q[1]}})})};
+ const th0=PITCH[d.pitch]||PITCH.padrao,pcl=d.pcol||{a:'#5a8236',b:'#3f6723',ln:'#ffffff',out:'#143023'},th=d.pitch==='custom'?{...th0,st:[pcl.a,pcl.b],ln:pcl.ln,out:pcl.out,ts:pcl.out}:th0,rings=d.pstyle==='rings';
+ const png=async()=>{const sv=ref.current.cloneNode(true),NS='http://www.w3.org/2000/svg';sv.setAttribute('xmlns',NS);sv.setAttribute('width',1050);sv.setAttribute('height',680);sv.removeAttribute('style');sv.setAttribute('font-family','system-ui,Segoe UI,Arial,sans-serif');
+  const bg=document.createElementNS(NS,'rect');['x:0','y:0','width:1050','height:680','fill:'+th.out].forEach(a=>bg.setAttribute(...a.split(':')));sv.insertBefore(bg,sv.firstChild);
+  let miss=false;await Promise.all([...sv.querySelectorAll('image')].map(async im=>{try{const r=await fetch(im.getAttribute('href'),{mode:'cors'}),b=await r.blob();im.setAttribute('href',await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)}))}catch(e){im.remove();miss=true}}));
+  const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sv)],{type:'image/svg+xml;charset=utf-8'})),img=new Image();
+  img.onload=()=>{const c=document.createElement('canvas');c.width=2100;c.height=1360;c.getContext('2d').drawImage(img,0,0,2100,1360);URL.revokeObjectURL(url);c.toBlob(bl=>{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=(d.club||'campinho')+' - '+(T[ti]?.name||'tática')+'.png';a.click()},'image/png');if(miss)alert('PNG gerado sem imagens externas bloqueadas pelo navegador.')};
+  img.onerror=()=>alert('Não foi possível gerar a imagem.');img.src=url};
+ const bc=b=>{const r=d.form[b.i];return r?cc(d,r.s[0].t||ptype(r.pos)):b.c};
+ const lum=c=>{const n=parseInt(c.slice(1),16);return(n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114};
+
+ return html`<div class="wrap"><div style=${{display:'grid',gridTemplateColumns:'minmax(420px,2fr) minmax(400px,1fr)',gap:20}}>
+ <${Sec} d=${d} u=${u} k="campo" fixed="Campo Tático"><div class="kitbar"><div class="pk" role="group">${Object.keys(PITCH).map(k=>html`<button key=${k} class=${'pkd'+((d.pitch||'padrao')===k?' on':'')} title=${PITCH[k].n} style=${{background:PITCH[k].sw}} onClick=${()=>{u(x=>{x.pitch=k});setPo(k==='custom'?(d.pitch==='custom'?!po:true):false)}}/>`)}</div><div class="seg" style=${{width:170}}><button class=${!rings?'on':''} onClick=${()=>u(x=>{x.pstyle='stripes'})}>Listras</button><button class=${rings?'on':''} onClick=${()=>u(x=>{x.pstyle='rings'})}>Circular</button></div>${d.pitch==='custom'&&po&&html`<div style=${{position:'absolute',top:'100%',left:'50%',transform:'translateX(-50%)',zIndex:30,background:'#161c16',border:'1px solid #3a463a',borderRadius:8,padding:'10px 14px',boxShadow:'0 8px 24px #000a',display:'flex',flexDirection:'column',gap:8,minWidth:230}}><div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',fontWeight:700,fontSize:13}}><span>Personalizar campo</span><button onClick=${()=>setPo(false)} style=${{background:'none',border:0,color:'#ccc',cursor:'pointer',fontSize:16}}>×</button></div>${[['a','Cor 1'],['b','Cor 2'],['ln','Linhas'],['out','Borda']].map(([k,l])=>html`<label key=${k} style=${{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexDirection:'row',fontSize:12}}>${l}<input type="color" value=${pcl[k]} onChange=${e=>u(x=>{x.pcol=x.pcol||{a:'#5a8236',b:'#3f6723',ln:'#ffffff',out:'#143023'};x.pcol[k]=e.target.value})} style=${{width:34,height:24,padding:0,border:0}}/></label>`)}<button class="add" onClick=${()=>u(x=>{x.pcol={a:'#5a8236',b:'#3f6723',ln:'#ffffff',out:'#143023'}})}>Restaurar padrão</button></div>`}<div class="seg" style=${{width:340}}><button class=${(d.ballMode||'det')==='det'?'on':''} onClick=${()=>u(x=>{x.ballMode='det'})}>Plantel detalhado</button><button class=${d.ballMode==='crest'?'on':''} onClick=${()=>u(x=>{x.ballMode='crest'})}>Escudo</button><button class=${d.ballMode==='ball'?'on':''} onClick=${()=>u(x=>{x.ballMode='ball'})}>Padrão</button></div></div>
+ <div style=${{position:'relative'}}><svg ref=${ref} viewBox="0 0 1050 680" style=${{width:'100%',maxHeight:'calc(100vh - 150px)',display:'block',touchAction:'none',background:th.out,userSelect:'none',borderRadius:6,cursor:pen?'crosshair':'default'}} onPointerDown=${e=>{if(!tool)return;e.preventDefault();ref.current.setPointerCapture(e.pointerId);const q=pt(e),p=[Math.round(q.x),Math.round(q.y)];if(tool==='erase'){er.current=false;setCur({t:'erase'});era(p)}else if(tool==='pen')setCur({t:'pen',c:pc,w:pw,pts:[p]});else setCur({t:tool,c:pc,w:pw,f:fill,a:p,b:p})}} onPointerMove=${e=>{if(dg)setDg({...dg,...pt(e)});else if(cur){const q=pt(e),p=[Math.round(q.x),Math.round(q.y)];if(cur.t==='erase')era(p);else if(cur.t==='pen'){const l=cur.pts[cur.pts.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])>2)setCur({...cur,pts:[...cur.pts,p]})}else setCur({...cur,b:p})}}} onPointerUp=${end} onPointerCancel=${end}>
+  <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor=${th.g0}/><stop offset="1" stopColor=${th.g1}/></linearGradient></defs>
+  <rect x="25" y="25" width="1000" height="630" fill=${th.st?th.st[1]:'url(#pg)'}/>
+  ${th.st&&!rings&&[0,2,4,6,8].map(i=>html`<rect key=${i} x=${25+i*100} y="25" width="100" height="630" fill=${th.st[0]}/>`)}
+  ${th.st&&rings&&html`<g clipPath="url(#pclip)"><defs><clipPath id="pclip"><rect x="25" y="25" width="1000" height="630"/></clipPath></defs>${[10,9,8,7,6,5,4,3,2,1].map(k=>html`<circle key=${k} cx="525" cy="340" r=${k*60} fill=${k%2?th.st[0]:th.st[1]}/>`)}</g>`}
+  <g stroke=${th.ln} strokeWidth=${th.w||2} fill="none" opacity=${th.o||.9}>
+   <rect x="25" y="25" width="1000" height="630"/><line x1="525" y1="25" x2="525" y2="655"/><circle cx="525" cy="340" r="91"/>
+   <rect x="25" y="138" width="165" height="404"/><rect x="860" y="138" width="165" height="404"/>
+   <rect x="25" y="248" width="55" height="184"/><rect x="970" y="248" width="55" height="184"/>
+   <path d="M190 267.5 A91 91 0 0 1 190 412.5"/><path d="M860 412.5 A91 91 0 0 1 860 267.5"/>
+   <rect x="5" y="303" width="20" height="74"/><rect x="1025" y="303" width="20" height="74"/></g>
+  <g fill=${th.ln}><circle cx="525" cy="340" r="3.5"/><circle cx="135" cy="340" r="3"/><circle cx="915" cy="340" r="3"/></g>
+  ${crestUrl&&crOk&&html`<g key="crest" style=${{pointerEvents:'none'}}><rect x="920" y="550" width="100" height="100" rx="10" fill="#ffffff" fillOpacity=".07" stroke=${th.ln} strokeOpacity=".55" strokeDasharray="5 4"/><image href=${crestUrl} x="925" y="555" width="90" height="90" preserveAspectRatio="xMidYMid meet"/></g>`}
+  ${(d.draw||[]).concat(cur&&cur.t!=='erase'?[cur]:[]).map(rs)}
+  ${d.tac.map((b,i)=>{
+   const p=dg&&dg.i===i?dg:b,std=d.ballMode==='ball',sl=d.form[b.i]?.s[0],P=findPlayer(d,sl?.n,sl?.id),cleanId=P&&!P.ng?String(P.id||'').replace(/\D/g,''):'';
+   return std?html`<g key=${i} style=${{cursor:pen?'crosshair':'grab',pointerEvents:pen?'none':'auto'}} onPointerDown=${e=>{e.preventDefault();ref.current.setPointerCapture(e.pointerId);setDg({i,...pt(e)})}}>
+    <text x=${p.x} y=${p.y-25} textAnchor="middle" fontSize="17" fontWeight="500" fill=${th.tx} stroke=${th.ts} strokeWidth="3" paintOrder="stroke">${sl?.n||''}</text>
+    ${cleanId&&html`<image href=${face(cleanId)} x=${p.x-47} y=${p.y-20} width="36" height="36" preserveAspectRatio="xMidYMax meet"/>`}
+    <circle cx=${p.x} cy=${p.y} r="16" fill=${bc(b)} stroke="#ffffff88" strokeWidth="2"/>
+    <text x=${p.x} y=${p.y+6} textAnchor="middle" fontSize="17" fontWeight="700" fill=${lum(bc(b))>140?'#000':'#fff'}>${en(b)}</text></g>`:html`<g key=${i} style=${{cursor:pen?'crosshair':'grab',pointerEvents:pen?'none':'auto'}} onPointerDown=${e=>{e.preventDefault();ref.current.setPointerCapture(e.pointerId);setDg({i,...pt(e)})}}>
+    ${esc?html`<image href=${crestUrl} x=${p.x-23} y=${p.y-23} width="46" height="46" preserveAspectRatio="xMidYMid meet"/>`:html`<circle cx=${p.x} cy=${p.y} r="16" fill=${bc(b)} stroke="#ffffff88" strokeWidth="2"/>`}
+    ${(()=>{const nt=pn(notaOf(d,sl)),stv=starsOf(nt),fc=p.x-16,y0=p.y+(esc?26:21),nat=P&&P.nat?String(P.nat).trim().slice(0,3).toUpperCase():'',age=P&&P.age?String(P.age):'',cid='cs'+i,nm=sl?.n||'';
+     const pill=(cx,w,t)=>t&&html`<g><rect x=${cx-w/2} y=${y0+3} width=${w} height="13" rx="6.5" fill="#7a3fb5" stroke="#ffffff99" strokeWidth="1"/><text x=${cx} y=${y0+12.5} textAnchor="middle" fontSize="9" fontWeight="700" fill="#fff">${t}</text></g>`;
+     return html`<g>
+     ${cleanId&&html`<image href=${face(cleanId)} x=${p.x-(esc?54:45)} y=${p.y-(esc?10:17)} width="36" height="36" preserveAspectRatio="xMidYMax meet"/>`}
+     <rect x=${fc-38} y=${y0} width="76" height="52" rx="6" fill="#0f2a31" fillOpacity=".92" stroke="#ffffff55" strokeWidth="1.2"/>
+     ${pill(fc-19,32,nat)}${pill(fc+19,28,age)}
+     <g transform=${'translate('+(fc-24)+','+(y0+25)+')'}><defs><clipPath id=${cid}><rect x="-8" y="-9" width=${stv*12+2} height="18"/></clipPath></defs>
+      ${[0,1,2,3,4].map(k=>html`<path key=${k} transform=${'translate('+k*12+',0) scale(.8)'} d=${SP} fill="#00000088" stroke="#ffffff33" strokeWidth="1"/>`)}
+      <g clipPath=${'url(#'+cid+')'}>${[0,1,2,3,4].map(k=>html`<path key=${k} transform=${'translate('+k*12+',0) scale(.8)'} d=${SP} fill="#ffc400" stroke="#8a6a00" strokeWidth="1"/>`)}</g></g>
+     <rect x=${fc-35} y=${y0+34} width="70" height="14" rx="3" fill="#06161a"/>
+     <text x=${fc} y=${y0+44.5} textAnchor="middle" fontSize=${nm.length>12?9:10.5} fontWeight="700" fill="#fff">${nm}</text></g>`})()}
+    <text x=${p.x} y=${p.y+(esc?7:6)} textAnchor="middle" fontSize="17" fontWeight="700" fill=${esc?'#fff':lum(bc(b))>140?'#000':'#fff'} stroke=${esc?'#0b0f20':'none'} strokeWidth=${esc?3:0} paintOrder="stroke">${en(b)}</text></g>`;
+  })}
+ </svg></div></${Sec}>
+ <div style=${{display:'flex',flexDirection:'column',gap:16}}><${Sec} d=${d} u=${u} k="taticas"><div class="pad"><div class="tools">
+  <select value=${ti} onChange=${e=>swT(+e.target.value)} style=${{flex:1,minWidth:120}}>${T.map((t,i)=>html`<option key=${i} value=${i}>${t.name}</option>`)}</select>
+  <button onClick=${()=>addT(false)}>+ Nova</button><button onClick=${()=>addT(true)}>Duplicar</button><button onClick=${delT}>Excluir</button></div>
+  <div class="tools" style=${{marginTop:6}}><input value=${T[ti]?.name||''} onChange=${e=>u(x=>{x.tacs[x.tacI||0].name=e.target.value})} style=${{background:'#222',borderRadius:4,flex:1,minWidth:100}}/>
+  <select value="" onChange=${e=>preset(e.target.value)}><option value="">Formação…</option>${Object.keys(PRE).map(k=>html`<option key=${k} value=${k}>${k}</option>`)}</select>
+  <button onClick=${png}>📷 Baixar PNG</button></div></div></${Sec}>
+ <div class="cp" style=${{display:'grid',gridTemplateColumns:'minmax(0,1.4fr) minmax(0,1fr)',gap:12,alignItems:'start'}}><${Sec} d=${d} u=${u} k="bolas"><div class="pad">
+  ${d.tac.map((b,i)=>html`<div class="bl" key=${i}><span style=${{width:22,height:22,borderRadius:'50%',background:bc(b),border:'2px solid #0006',flex:'none'}}></span><input class="c" style=${{width:38,background:'#222',borderRadius:4}} value=${en(b)} onChange=${e=>{const v=e.target.value;u(x=>{const sl=x.form[x.tac[i].i]?.s[0],j=findIdx(x,sl?.n,sl?.id);if(j>=0&&x.imp[j].num)x.imp[j].num=v;else x.tac[i].n=v})}}/><select value=${b.i} onChange=${e=>u(x=>{x.tac[i].i=+e.target.value})}>${d.form.map((r,j)=>html`<option key=${j} value=${j}>${r.s[0].n||r.pos+' (vazio)'}</option>`)}</select><button onClick=${()=>u(x=>{x.tac.splice(i,1)})}>×</button></div>`)}
+  <button class="add" onClick=${()=>u(x=>{x.tac.push({x:500,y:340,c:'#cccccc',n:String(x.tac.length+1),i:Math.min(x.tac.length,x.form.length-1)})})}>+ bolinha</button><button class="add" onClick=${()=>{if(confirm('Restaurar posições iniciais?'))u(x=>{x.tac=TAC(x)})}}>Restaurar</button>
+ </div></${Sec}>
+ <${Sec} d=${d} u=${u} k="desenho"><div class="pad"><div class="tools">
+  ${[['pen','✏️','Lápis'],['line','➖','Linha'],['arrow','➡️','Seta'],['oval','⭕','Círculo'],['rect','⬜','Retângulo'],['erase','🧹','Borracha']].map(([k,e,t])=>html`<button key=${k} class=${'tb'+(tool===k?' on':'')} title=${t} onClick=${()=>setTool(tool===k?'':k)}>${e}</button>`)}</div>
+  <div class="tools" style=${{marginTop:6}}>
+  <button class="tb" title="Desfazer (Ctrl+Z)" disabled=${!hist.length} onClick=${undo}>↩️</button>
+  <button class="tb" title="Limpar desenhos" onClick=${clr}>🧽</button>
+  <input type="color" value=${pc} onChange=${e=>setPc(e.target.value)} style=${{width:34,height:30,padding:0,border:0}}/>
+  <select value=${pw} onChange=${e=>setPw(+e.target.value)}><option value="2">Fino</option><option value="4">Médio</option><option value="8">Grosso</option></select>
+  <label style=${{display:'flex',alignItems:'center',gap:4}}><input type="checkbox" style=${{width:14}} checked=${fill} onChange=${e=>setFill(e.target.checked)}/>Cheio</label></div></div></${Sec}></div><${Mini} d=${d} u=${u}/></div></div></div>`;
+}
+
+function Dicas({d,u,alerts}){
+ return html`<${Sec} d=${d} u=${u} k="dicas"><div class="pad"><b>Alertas automáticos do elenco</b><ul>${alerts.length?alerts.map((a,i)=>html`<li key=${i} style=${{margin:'4px 0'}}>${a}</li>`):html`<li>Nenhum alerta crítico no momento.</li>`}</ul>
+ <b>Minhas anotações</b>${d.tips.map((t,i)=>html`<div key=${i} style=${{display:'flex',gap:4,alignItems:'center',margin:'3px 0'}}><span>${i+1}.</span><input value=${t} style=${{borderBottom:'1px solid #2c332c'}} onChange=${e=>u(x=>{x.tips[i]=e.target.value})}/><button onClick=${()=>u(x=>{x.tips.splice(i,1)})}>×</button></div>`)}
+ <button class="add" onClick=${()=>u(x=>{x.tips.push('')})}>+ anotação</button></div></${Sec}>`;
+}
+
+function App(){
+ const[plans,setPlans]=useState(load),[cid,setCid]=useState(()=>loadCur(plans));
+ useEffect(()=>{try{localStorage.setItem('pe_plans_fm24',JSON.stringify(plans));localStorage.setItem('pe_cur_fm24',cid)}catch(e){console.warn('Storage cheio',e)}},[plans,cid]);
+ const[pn_,setPn]=useState(false),[rulesOpen,setRulesOpen]=useState(false),[drawerOpen,setDrawerOpen]=useState(false);
+ const[tab,setTab]=useState(0),[sel,setSel]=useState(null);
+ const[posFilter,setPosFilter]=useState('all'),[ageFilter,setAgeFilter]=useState(null);
+ const[inspPlayer,setInspPlayer]=useState(null),[diagMsg,setDiagMsg]=useState('');
+
+ const d=norm(plans.find(p=>p.id===cid)||plans[0]);
+ const u=fn=>setPlans(ps=>ps.map(p=>{if(p.id!==d.id)return p;const n=structuredClone(p);fn(n);return n}));
+ const root=document.documentElement.style,C=d.colors;
+ root.setProperty('--bg',C.bg);root.setProperty('--p',C.p);root.setProperty('--hd',C.hd);
+
+ const scoresObj=useMemo(()=>calcScores(d.imp,d.minMins||270,d.idxMethod||'weighted',d.mRef??450),[d.imp,d.minMins,d.idxMethod,d.mRef]);
+
+ const cur=d.cur,mult=d.salMult||12,fm=x=>cur+' '+Math.round(x).toLocaleString('pt-BR');
+ const simSells=d.sell.filter(r=>r.n.trim()&&r.sim!==false);
+ const simLoans=d.loan.filter(r=>r.n.trim()&&r.sim!==false);
+ const eco=simSells.reduce((a,r)=>a+num(r.s),0)+simLoans.reduce((a,r)=>a+(num(r.s)*((r.pctSal??100)/100)),0);
+ const ecoA=eco*mult,lucro=simSells.reduce((a,r)=>a+num(r.v),0);
+ const verbaGerada=ecoA+(lucro*d.pct/100);
+ const gBuy=d.buy.reduce((a,r)=>a+(r.n||r.c||r.s?num(r.c)+num(r.s)*mult:0),0),
+  gLoan=simLoans.reduce((a,r)=>a+num(r.u),0),
+  bal=verbaGerada-gBuy-gLoan;
+ const saldoTotalDisp=(num(d.vT)+num(d.vS)*mult)+bal;
+
+ const act=useMemo(()=>activeImp(d.imp),[d.imp]);
+ const fors=[...d.form,...d.fut].flatMap(r=>r.s).filter(s=>s.f&&s.n);
+ const xiFors=d.form.map(r=>r.s[0]).filter(s=>s.f&&s.n);
+
+ // Smart Alerts
+ const alerts=[];
+ d.form.forEach(r=>{if(!r.s[0].n.trim())alerts.push(`Titular vazio em "${r.pos}".`)});
+ const low=d.form.filter(r=>r.s[0].n&&notaOf(d,r.s[0])!==''&&pn(notaOf(d,r.s[0]))<7).map(r=>`${r.s[0].n} (${f2(pn(notaOf(d,r.s[0])))})`);
+ if(low.length)alerts.push('Titulares com nota abaixo de 7,00: '+low.join(', ')+'.');
+ if(d.limit<99&&xiFors.length>d.limit)alerts.push(`Limite de estrangeiros excedido no XI Titular: ${xiFors.length}/${d.limit}.`);
+ else if(d.limit<99&&fors.length>d.limit)alerts.push(`Estrangeiros no planejamento: ${fors.length}/${d.limit} (${xiFors.length} no XI titular).`);
+
+ const expYears=act.map(r=>expYear(r.exp)).filter(Boolean);
+ const baseYear=expYears.length?Math.min(...expYears):new Date().getFullYear();
+ const expCrit=act.filter(r=>(expYear(r.exp)&&expYear(r.exp)<=baseYear)||r.exp==='-').map(r=>`${r.n} (${r.exp||'indef.'})`);
+ if(expCrit.length)alerts.push(`Contratos expirando (${baseYear} ou sem prazo): ${expCrit.join(', ')}.`);
+ const unh=act.filter(r=>/\b(RJ|Dsc)\b/i.test(r.est||'')).map(r=>`${r.n} [${r.est}]`);
+ if(unh.length)alerts.push(`Atenção ao vestiário / tempo de jogo: ${unh.join(', ')}.`);
+ if(bal<0)alerts.push('Balanço líquido negativo nas movimentações: '+fm(bal)+'.');
+ if(eco>0)alerts.push(`Simulação libera ${fm(eco)}/${mult===52?'sem':'mês'} (${fm(ecoA)}/ano) em salários + ${fm(lucro*d.pct/100)} (${d.pct}% retenção) em transferências.`);
+
+ const newPlan=(src)=>{const n=src?structuredClone(src):initial();n.id=uid();if(src)n.club+=' (cópia)';else{n.club='Novo clube';n.season=String(new Date().getFullYear());n.form=d.form.map(r=>row(r.pos));n.sell=n.sell.map(()=>({n:'',s:'',v:'',sim:true,reason:''}));n.buy=n.buy.map(()=>({n:'',s:'',c:''}))}
+  setPlans(p=>[...p,n]);setCid(n.id)};
+ const exp=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download=`${d.club}-${d.season}.json`;a.click()};
+ const imp=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const n=JSON.parse(t),k=x=>String(x.club||'').trim().toLowerCase()+'|'+String(x.season||'').trim(),ex=plans.find(x=>k(x)===k(n));n.id=ex?ex.id:uid();setPlans(p=>ex?p.map(x=>x.id===ex.id?n:x):[...p,n]);setCid(n.id)}catch(x){alert('Arquivo inválido')}});e.target.value=''};
+ const col=(k,l)=>html`<label>${l}<input type="color" value=${C[k]} onChange=${e=>u(x=>{x.colors[k]=e.target.value})}/></label>`;
+
+ return html`<div>
+ <datalist id="imp-names">${(d.imp||[]).map((r,i)=>html`<option key=${i} value=${r.n}/>`)}</datalist>
+
+ <!-- TOP HEADER -->
+ <div class="top">
+  <select value=${d.id} onChange=${e=>setCid(e.target.value)}>${plans.map(p=>html`<option key=${p.id} value=${p.id}>${p.club} ${p.season}</option>`)}</select>
+  <button onClick=${()=>newPlan()}>Novo</button><button onClick=${()=>newPlan(d)}>Duplicar</button>
+  <button onClick=${()=>{if(plans.length>1&&confirm('Excluir este planejamento?')){setPlans(p=>p.filter(x=>x.id!==d.id));setCid(plans.find(x=>x.id!==d.id).id)}}}>Excluir</button>
+  <button onClick=${exp}>Exportar</button><label style=${{flexDirection:'row',cursor:'pointer'}}><span style=${{border:'1px solid #2c332c',borderRadius:5,background:'#242d24',padding:'4px 8px'}}>Importar JSON</span><input type="file" accept=".json" style=${{display:'none'}} onChange=${imp}/></label>
+  <input class="club" style=${{color:C.p}} value=${d.club} onChange=${e=>u(x=>{x.club=e.target.value})}/>
+  <input class="season" style=${{color:C.p}} value=${d.season} onChange=${e=>u(x=>{x.season=e.target.value})}/>
+  <div class="top-actions">
+   <button onClick=${()=>setRulesOpen(v=>!v)} style=${{background:'#1b2a1b',borderColor:'#4ade8066',fontWeight:700}}>⚙️ Regras do Save</button>
+   <button onClick=${()=>setDrawerOpen(true)} style=${{background:'#1d4ed8',borderColor:'#60a5fa',color:'#fff',fontWeight:700}}>ℹ️ Como o Índice Funciona</button>
+   <button onClick=${()=>setPn(v=>!v)}>🎨 Cores</button>
+  </div>
+ </div>
+
+ <!-- COMPACT SAVE RULES PANEL -->
+ ${rulesOpen&&html`<div class="pnl">
+  <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+   <b>⚙️ Regras do Save & Parâmetros Estatísticos</b>
+   <button onClick=${()=>setRulesOpen(false)}>Fechar</button>
+  </div>
+  <div class="pr">
+   <label>Moeda<input style=${{width:48,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4}} value=${d.cur} onChange=${e=>u(x=>{x.cur=e.target.value})}/></label>
+   <label>Período Salarial
+    <select value=${mult} onChange=${e=>u(x=>{x.salMult=+e.target.value})}>
+     <option value="12">Mensal (×12)</option>
+     <option value="52">Semanal (×52)</option>
+    </select>
+   </label>
+   <label>Limite Estrangeiros
+    <div style=${{display:'flex',gap:4}}>
+     <input type="number" min="0" max="99" style=${{width:54,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4}} value=${d.limit} onChange=${e=>u(x=>{x.limit=num(e.target.value);x.limSet=1})}/>
+     <button onClick=${()=>u(x=>{x.limit=9;x.limSet=1})}>9 (BRA)</button>
+     <button onClick=${()=>u(x=>{x.limit=5;x.limSet=1})}>5 (EUR)</button>
+     <button onClick=${()=>u(x=>{x.limit=99;x.limSet=1})}>Ilimitado</button>
+    </div>
+   </label>
+   <label>Corte Mín. Minutos (Z-Score)
+    <input type="number" min="0" step="45" style=${{width:76,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4}} value=${d.minMins??270} onChange=${e=>u(x=>{x.minMins=num(e.target.value)})}/>
+   </label>
+   <label title="Minutos de referência para a suavização bayesiana C_min = Min / (Min + M_ref)">Referência Bayesiana (M_ref)
+    <input type="number" min="45" step="45" style=${{width:76,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4}} value=${d.mRef??450} onChange=${e=>u(x=>{x.mRef=Math.max(45,num(e.target.value))})}/>
+   </label>
+   <label>Método do Índice
+    <select value=${d.idxMethod||'weighted'} onChange=${e=>u(x=>{x.idxMethod=e.target.value})}>
+     <option value="weighted">Ponderado Setorial</option>
+     <option value="topsis">TOPSIS</option>
+     <option value="euclidean">Distância Euclidiana</option>
+    </select>
+   </label>
+  </div>
+ </div>`}
+
+ ${pn_&&html`<div class="pnl"><b>🎨 Personalizar cores e nomes</b>
+  <div class="pr">${d.cats.map((x,i)=>html`<div class="ch" key=${x.k}><input type="color" value=${x.c} onChange=${e=>u(z=>{z.cats[i].c=e.target.value})}/><input value=${x.n} onChange=${e=>u(z=>{z.cats[i].n=e.target.value})}/><button onClick=${()=>u(z=>{if(z.cats.length>1)z.cats.splice(i,1)})}>×</button></div>`)}
+  <button onClick=${()=>u(z=>{z.cats.push({k:uid(),n:'Nova cor',c:'#c8a2e8'})})}>+ nova cor</button></div>
+  <div class="pr">${col('p','Principal')}${col('hd','Cabeçalhos')}${col('bg','Fundo')}</div>
+  <div class="pr"><button onClick=${()=>u(z=>{z.cats=CATS();Object.assign(z.colors,{p:'#d0d0d0',bg:'#0b0f0b',hd:'#1b2a1b'})})}>Restaurar padrão</button><button onClick=${()=>setPn(false)}>Fechar</button></div></div>`}
+
+ ${tab===0?html`<${SwCtx.Provider} value=${{sel,setSel}}><div class="wrap">
+  ${diagMsg&&html`<div class="toast-banner"><span>✅ <b>Diagnóstico Pós-Importação:</b> ${diagMsg}</span><button onClick=${()=>setDiagMsg('')} style=${{padding:'2px 8px'}}>×</button></div>`}
+
+  <!-- MODULE A: OVERVIEW BENTO (FINANCIAL KPIs, TOP 3 SALARIES, AGE PYRAMID, FOREIGNERS) -->
+  <${OverviewBento} d=${d} u=${u} scoresObj=${scoresObj} ageFilter=${ageFilter} setAgeFilter=${setAgeFilter} posFilter=${posFilter} setPosFilter=${setPosFilter} onInspect=${setInspPlayer}/>
+
+  <!-- MODULE B: WIDE SPLIT-VIEW SQUAD MOVEMENT (SELL & LOAN + FLOATING IMPACT SIMULATOR) -->
+  <${MovementSection} d=${d} u=${u} scoresObj=${scoresObj} onInspect=${setInspPlayer}/>
+
+  <!-- MAIN WORKSPACE: SQUAD DEPTH + SCOUTING/STATS + PARETO + FINANCES -->
+  <div class="grid-main">
+   <div style=${{display:'flex',flexDirection:'column',gap:20}}>
+    <${Squad} d=${d} u=${u} k="form" heads=${d.heads} rate=${true}/>
+    <${ParetoChart} act=${act} scoresObj=${scoresObj} cur=${cur} posFilter=${posFilter} ageFilter=${ageFilter} onInspect=${setInspPlayer}/>
+    <${Squad} d=${d} u=${u} k="fut" heads=${d.fheads} rate=${false}/>
+    <${Dicas} d=${d} u=${u} alerts=${alerts}/>
+   </div>
+
+   <div style=${{display:'flex',flexDirection:'column',gap:20}}>
+    <${Imp} d=${d} u=${u} scoresObj=${scoresObj} posFilter=${posFilter} setPosFilter=${setPosFilter} ageFilter=${ageFilter} setAgeFilter=${setAgeFilter} onImportDiag=${setDiagMsg} onInspect=${setInspPlayer}/>
+    <${Dados} d=${d} u=${u} scoresObj=${scoresObj}/>
+
+    <!-- BUYS & FULL BUDGET TABLE -->
+    <${Sec} d=${d} u=${u} k="buy" cls="cr">
+     <${Tbl} d=${d} u=${u} k="buy" dlId="imp-names" cols=${[['n','Jogador','cr'],['s','Salário ('+cur+')','cr',1],['c','Compra ('+cur+')','cr',1]]}/>
+    </${Sec}>
+
+    <${Sec} d=${d} u=${u} k="fin">
+     <table class="fin"><tbody>
+      <tr><td class="l">Orçam. Transf. Atual</td><td><${Money} cls="c tnum" v=${d.vT} cur=${cur} on=${v=>u(x=>{x.vT=v})}/></td><td class="l">Orçam. Salarial Atual</td><td><${Money} cls="c tnum" v=${d.vS} cur=${cur} on=${v=>u(x=>{x.vS=v})}/></td></tr>
+      <tr><td class="l">Retenção Dir. <input class="tnum" style=${{width:36,display:'inline',background:'#fff6'}} value=${d.pct} onChange=${e=>u(x=>{x.pct=num(e.target.value)})}/>%</td><td class="v">${fm(lucro*d.pct/100)}</td><td class="l">Câmbio R$ <input class="tnum" style=${{width:40,display:'inline',background:'#fff6'}} value=${d.rate} onChange=${e=>u(x=>{x.rate=num(e.target.value)})}/></td><td class="v">R$ ${(verbaGerada*d.rate).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+      <tr><td class="l">Gasto Compras</td><td class="v" style=${{background:'#ffb3b3',color:'#991b1b'}}>-${fm(gBuy)}</td><td class="l">Taxa Empréstimos</td><td class="v" style=${{background:'#fde68a',color:'#78350f'}}>-${fm(gLoan)}</td></tr>
+      <tr><td class="l">Saldo Pós-Vendas</td><td class="v">${fm(num(d.vS)+eco)} /${mult===52?'sem':'mês'}</td><td class="l">Capacidade Final</td><td class=${saldoTotalDisp<0?'red':'grn'}>${fm(saldoTotalDisp)}</td></tr>
+     </tbody></table>
+    </${Sec}>
+
+    <${Escudo} d=${d} u=${u}/>
+   </div>
+  </div>
+ </div></${SwCtx.Provider}>`:html`<${Campo} d=${d} u=${u}/>`}
+
+ ${sel&&tab===0&&html`<div class="hint">${sel.imp!=null?'Colocar '+(d.imp?.[sel.imp]?.n||'')+': clique no 🔁 do espaço desejado no elenco.':'Trocar '+(d[sel.k]?.[sel.ri]?.s[sel.si]?.n||'(vazio)')+': clique no 🔁 de outro jogador.'}</div>`}
+ ${drawerOpen&&html`<${MethodologyDrawer} d=${d} u=${u} scoresObj=${scoresObj} onClose=${()=>setDrawerOpen(false)}/>`}
+ <${PlayerModal} p=${inspPlayer} det=${inspPlayer?scoresObj.details.get(inspPlayer):null} d=${d} u=${u} onClose=${()=>setInspPlayer(null)}/>
+ <div class="tabs">${TN.map((t,i)=>html`<div key=${i} class=${'tab'+(tab===i?' on':'')} onClick=${()=>setTab(i)}><span class="tl">${t}</span></div>`)}</div></div>`;
+}
+ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
+</script></body></html>
