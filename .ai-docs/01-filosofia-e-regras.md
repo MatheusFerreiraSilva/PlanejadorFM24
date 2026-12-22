@@ -26,15 +26,12 @@ Para eliminar essa distorção de amostra curta e separar funções analíticas 
 
 ## As 7 Leis Invioláveis do Projeto
 
-### Lei 1 — Visual e Estética 100% Intocáveis
-- O bloco `:root` está congelado exatamente como na `v5`:
-  ```css
-  --bg:#0b0f0b;--pn:#151a15;--pn2:#101510;--tx:#f2f2f2;--tx2:#b9c4b9;--ln:#2c332c;--p:#d0d0d0;--hd:#1b2a1b;
-  --accent:#ffe600;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--info:#60a5fa;
-  ```
-- Todas as classes protegidas listadas em `03-design-system-congelado.md` **nunca** devem ser renomeadas, removidas ou alteradas visualmente.
-- É proibido introduzir Tailwind, Bootstrap ou qualquer framework de estilo externo.
-- Futuros controles mínimos (`Meu Clube`, toggle de mercado, envio para `Compras Planejadas`) devem reaproveitar exclusivamente `select`, `.seg` e `button` já existentes.
+### Lei 1 v2 — Obsidian Club OS (60-30-10 Dinâmico & Liquid Glass)
+- *Vigente a partir da Rodada 6 (`v6.5`), substituindo o congelamento visual da `v5`:*
+  - Base fixa obsidian (`#08090c` / `#111319` / `#161922`) com tematização automática **60-30-10** derivada do clube/escudo ativo (`d.clubTheme`) via 3 camadas: Preset Oficial offline (Fluminense `#870A28` / `#00613C` / `#FFFFFF`), extração K-Means determinística (`48×48`) e override manual.
+  - Cores semânticas (`--sem-ok: #34d399`, `--sem-warn: #fbbf24`, `--sem-bad: #fb7185`, `--sem-info: #60a5fa`, `--strat: #a78bfa`) permanecem **estritamente isoladas** das cores do clube.
+  - **Liquid Glass óptico** (`feImage` + `feDisplacementMap` com fallback `@supports`) é exclusivo de superfícies flutuantes únicas no desktop (`>= 1024px`) — **estritamente proibido** em linhas/células de tabelas (`tr`/`td`/`tbody`), listas de 337 atletas ou no canvas/SVG do `Campo Tático`.
+  - Mantém single-file HTML offline (`/index.html`), **zero** Tailwind/Bootstrap/CDN de UI externos e preserva 100% do motor matemático `v6.0` e mecânica do `Campo Tático`.
 
 ### Lei 2 — Médias da Série A Fixas no Código (`SERIE_A_REF`)
 - Decisão arquitetural fechada para a `v6`: as médias empíricas da Série A (`N = 337`, corte `≥ 390'`) serão embutidas como constantes fixas no código.

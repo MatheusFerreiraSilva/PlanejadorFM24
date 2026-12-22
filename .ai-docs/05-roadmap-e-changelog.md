@@ -1,9 +1,9 @@
 # 05 — Roadmap e Changelog (`v5 → v6+`)
 
 ## Status Atual
-- **Versão em execução:** **`v6.0` Funcional (TRAVA COMPLETA R1–R5)** em `/index.html` (identidade, parser, multi-clube, `SERIE_A_REF`, dispersão honesta, `posCat` híbrido, `extract` v6, eixos compostos, fallback `GOL`, motor 3 camadas `Idx Liga`/`Idx Pos`/`Idx Geral`/`OVR 93–96`, cortes `75/58/48`, `schemaVer = 6`, `_impRev`, wiring multi-clube completo, `computeBudgetSummary`, `CompareModal` cruzado, `PlayerModal → d.buy`, `ParetoChart + Mercado` e `MethodologyDrawer v6.0`).
-- **Rodada concluída:** **Rodada 5 (`P5` + `P6`)** — Wiring Multi-Clube, `PlayerModal`/`CompareModal`, Bugs Financeiros, `MethodologyDrawer` & **Trava `v6.0` Funcional**.
-- **PRÓXIMA ETAPA:** **Rodada 6 — Design v2 Fase A (`Obsidian Club OS`)** *(ler `01-filosofia-e-regras.md` + `06-protocolo-design-v2.md` antes de editar; substituir Lei #1 `v5` pela Lei #1 `v2`)*.
+- **Versão em execução:** **`v6.5` Design v2 Fase A (`Obsidian Club OS`)** sobre o motor **`v6.0` Funcional congelado** em `/index.html` (`312.777 B`, antes R6: `248.613 B`).
+- **Rodada concluída:** **Rodada 6 (`v6.5` Design v2 Fase A)** — Lei #1 v2, motor 60-30-10 dinâmico (3 camadas), Liquid Glass óptico desktop, shell flutuante retrátil, dock mobile e 6 super-abas.
+- **PRÓXIMA ETAPA:** **Rodada 7 (`v6.5` Design v2 Fase B — Obsidian Club OS)** *(novo `Início` 3 Hero Cards, `Command Palette Ctrl+K` completa, Carta FIFA tilt 3D e refinamento fino por sub-aba)*.
 
 ---
 
@@ -20,8 +20,8 @@
   - `Idx Liga`, `Idx Pos` (com `N < 2` → `100% Idx_Liga`, piso `sd_eff >= 0.50 * sd_liga` e âncoras fixas `±2.0 * w_norm` no `TOPSIS`/`Euclidean`), `Idx Geral` (`45/25/20/10`), `Score_Nota` centrado por setor (`/ 0.65`), `Score_Min` adaptativo (`< 900'`), `minMins = mRef = 390`, `schemaVer = 6`, cortes `75/58/48`, `OVR` (`cOvr 0.25/0.55`, âncora `73`, floats sincronizados 1:1, `compOvr 86/0.85`), remoção de `extScale`, isolamento de `useMemo` via `_impRev` e criação de `.ai-docs/06-protocolo-design-v2.md` e `.ai-docs/07-protocolo-graficos-v7.md`.
 - **R5 (`P5` + `P6`) — Wiring Multi-Clube, Finanças & Textos (`v6.0` Funcional)** *(concluída — TRAVA ATIVA)*
   - Wiring completo de `squadPool`/`marketPool` nos módulos (`getDet` por `id`), `ageFilter` em `OverviewBento`, `PlayerModal → Compras Planejadas`, `CompareModal` cruzado, `ParetoChart` (`Idx Liga` + overlay `+ Mercado`), correções financeiras (`$$`, `gLoan`, `d.vS`, `pctSal`, `pctCap` sem teto de texto, `computeBudgetSummary`), textos/badges/`MethodologyDrawer v6.0` com `metaV6` ao vivo.
-- **R6 (`v6.5` Design Fase A — Obsidian Club OS)** *(especificação congelada em `.ai-docs/06-protocolo-design-v2.md`)*
-  - Lei #1 v2 (substituirá congelamento `v5`), extração automática de cores pela ID (3 camadas: Canvas K-Means + preset Fluminense `#870A28`/`#00613C`/`#FFFFFF` + override manual), 60-30-10 dinâmico sobre obsidian, Liquid Glass óptico desktop (`feDisplacementMap` + fallback `@supports`), sidebar retrátil flutuante, dock mobile, 6 super-abas (`Início`, `Formação`, `Salários`, `Desempenho`, `Mercado`, `Campo Tático`) e animações (`220ms` out / `580ms` in).
+- **R6 (`v6.5` Design Fase A — Obsidian Club OS)** *(concluída — `FASE A IMPLEMENTADA`)*
+  - Lei #1 v2, motor cromático 3 camadas (`d.clubTheme` fora de `_impRev`, preset Fluminense `#870A28`/`#00613C`/`#FFFFFF`, K-Means `48×48`, controles manuais + upload local `≤ 512 KB`), 60-30-10 sobre `#08090c` com semânticas isoladas, Liquid Glass óptico desktop (`buildLiquidLensMap` → `feImage` + `feDisplacementMap` + fallback `@supports`, zero `backdrop-filter` em linhas de tabela), sidebar flutuante (`236px ↔ 72px`, atalho `[`, `autoCollapseTactics`), topbar Command Pill, dock mobile, 6 super-abas, drawers `Clube & Regras`/`Guia` e animações Silky & Unhurried.
 - **R7 (`v6.5` Design Fase B — Obsidian Club OS)** *(especificação congelada em `.ai-docs/06-protocolo-design-v2.md`)*
   - Caixas saltadas (bordas diagonais, sombras 3 camadas, corner glow), novo `Início` (Hero KPIs + Raio-X da Formação + Trilho de Alertas), `Command Palette (Ctrl+K)`, Carta FIFA tilt 3D, drawers `Clube & Regras` / `Guia`.
 - **R8 (`v7.0` Gráficos Fase A — Telemetry Studio)** *(especificação congelada em `.ai-docs/07-protocolo-graficos-v7.md`)*
@@ -96,4 +96,13 @@
   - `pctSal` / `pctCap`: `pctSal` e `d.pct` com `clampPct(..., 0, 100)`; `pctCap` sem teto de texto (`112,4%`, `'—'` quando `cap <= 0`) e barra CSS limitada `0–100%`.
 - **Wiring & Textos (`P5.1–P5.4` + `P6`):** `getDet` por `id`; `ageFilter` conectado aos KPIs analíticos em `OverviewBento` (com estado vazio sem `NaN` e rótulo `"Elenco completo"` nos globais) + badges `metaV6`; `PlayerModal → + Compras Planejadas` (`buildBuyRowFromPlayer` sem `fee` inventado, sem duplicatas, sem bump `_impRev`); `CompareModal` cruzado (`Todos`/`Meu Elenco`/`Mercado`, `<optgroup>`, `value = id`, deltas `A − B`, guarda `GOL × Linha`, botão `+ Compras Planejadas`); `ParetoChart` (`Idx Liga` + toggle `+ Mercado` sem distorcer fronteira); `MethodologyDrawer`, `<title>`, `Imp` e `PlayerModal` atualizados para **`v6.0`** com bloco `metaV6` ao vivo.
 - **Preservação:** zero alterações em `:root`/CSS, `01-filosofia-e-regras.md`, `03-design-system-congelado.md`, `06`/`07`, fórmulas R3/R4 e mecânica do `Campo Tático`.
-- **TRAVA:** **`v6.0` Funcional CONCLUÍDA.** Próxima etapa: Rodada 6 — Design v2 Fase A (`Obsidian Club OS`).
+- **TRAVA:** **`v6.0` Funcional CONCLUÍDA.**
+
+### Rodada 6 (`2026-12-22`) — Design v2 Fase A: "Obsidian Club OS" (`v6.5`)
+- **Passo 0:** auditados os 10 invariantes R5, `06`/`07`/`src/index.css` (`23 B`) e higiene `<style>`. Tamanho de `/index.html`: `248.613 B` → **`312.777 B`**.
+- **Lei #1 v2 & CSS:** substituído `<style>` legado por `<style id="obsidian-v2-css">` (base `#08090c`, `.obsidian-backdrop`, `.obsidian-grain` `0.025`, `.elev-0/1/2`, `.liquid-glass` / `.liquid-glass-pill`, botões em 3 níveis, `--ease-silky`, `prefers-reduced-motion`, `.tactics-stage.is-interacting`). Zero `backdrop-filter` em `tr`/`td`/`tbody` ou palco interativo do `Campo Tático`.
+- **Motor 60-30-10 (`d.clubTheme` fora de `_impRev`):** `CLUB_COLOR_PRESETS` (Fluminense `'323'` + aliases → `#870A28`/`#00613C`/`#FFFFFF`), `extractPaletteFromImage` (K-Means `k=6`, `8` iterações determinístico), `tryExtractFromCrestUrl` (imagem separada `crossOrigin='anonymous'`), `deriveClubTokens` (guardrails claro/escuro + WCAG AA `>= 4.5:1`), semânticas isoladas (`#34d399`, `#fbbf24`, `#fb7185`, `#60a5fa`, `#a78bfa`), `ClubThemeEditor`, `ClubThemePopover` (3 pickers/hex, `Inverter 1 ↔ 2`, `Sutil`/`Equilibrado`/`Intenso`, `Re-extrair`, upload `≤ 512 KB`, `autoCollapseTactics`).
+- **Shell flutuante & 6 super-abas:** `os-sidebar` (`236px ↔ 72px`, atalho `[`, `autoCollapseTactics`), `os-topbar` Command Pill (Live Club Badge, `Ctrl+K` aviso R7, `Clube & Regras`, `Guia`, `Exportar`/`Importar FM`), `os-dock` mobile (`< 1024px`), `mapLegacyRoute`, `SalariosVisao`, `RankingView`, `ClubSettingsDrawer`, `pe_ui_*` em `localStorage`, `buildLiquidLensMap()` e sheen `--mx/--my` via `pointermove` + `rAF` (zero `setState`).
+- **Preservação:** zero alterações em `04-motor-matematico-v6.md`, `07-protocolo-graficos-v7.md`, fórmulas `v6.0`, mecânica do `Campo Tático` e zero gráficos novos da R8–R9.
+- **Correções da auditoria R6 (`vm` + Playwright):** promoção automática `fallback → preset` em `norm(d)` quando `cid`/`club`/`myClub` casa preset oficial (preservando `manual`/`auto` e sem tocar `_impRev`); largura da coluna `Salário` em `Imp` ampliada (`82px → 124px`, ações `52px`) eliminando recorte de `p/m` em `1440px`.
+

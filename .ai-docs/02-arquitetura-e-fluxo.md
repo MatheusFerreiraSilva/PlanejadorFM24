@@ -197,3 +197,21 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
 2. **`marketPool`** *(ativo e conectado em `Imp`, `ParetoChart` overlay, `PlayerModal → d.buy` e `CompareModal` cruzado na R5)* — atletas de outros clubes avaliados em `marketScores` / `byId` usando `idxPosSource: 'market-league'` (**nunca** contaminam `mu_club` / `sd_eff_club`).
 3. **`leaguePool`** *(ativo desde R3)* — constantes empíricas fixas `SERIE_A_REF` (`μ`) + `computeLeagueDistribution` (`σ`/percentis reais quando multi-clube `N_setor >= 15`, ou `SERIE_A_EST_SD` rotulado `'estimated-fallback'`).
 4. **Propagação de `r.id`** *(concluída na R2 e reforçada via `getDet` na R5)* — `sell`, `loan`, `buy`, `form`, `fut`, `findIdx`, `findPlayer`, `datalist#imp-names`, `OverviewBento`, `MovementSection`, `ParetoChart`, `Imp`, `PlayerModal`, `CompareModal`, `Face`, `Mini` e `Campo` propagam e respeitam `r.id`.
+
+## Atualizações da Rodada 6 (`v6.5` — Design v2 Fase A: Obsidian Club OS)
+- **Persistência de tema fora de `d._impRev`:** `d.clubTheme = { c1, c2, c3, intensity, origin, customCrestDataUrl, autoCollapseTactics }` inicializado em `initial()` e normalizado em `norm(d)` sem incrementar `d._impRev` (zero recálculo de `calcScores`).
+- **Chaves globais de UI em `localStorage`:** `'pe_ui_sidebar_collapsed'`, `'pe_ui_last_tab'` e `'pe_ui_last_subtab'`.
+- **Motor cromático 3 camadas (`#08090c` obsidian + 60-30-10):**
+  - `CLUB_COLOR_PRESETS` / `CLUB_ALIAS_PRESETS` / `findClubPreset`: preset oficial Fluminense FC (`'323'` + aliases → `#870A28` / `#00613C` / `#FFFFFF`).
+  - `extractPaletteFromPixels` / `extractPaletteFromImage` / `tryExtractFromCrestUrl`: K-Means determinístico (`k = 6`, `8` iterações, zero `Math.random()`) em canvas `48×48`, atenuando branco puro (`0.15`), filtrando alfa/quase-preto, e usando `new Image()` separado com `crossOrigin='anonymous'` (nunca força `crossOrigin` no `<img>` exibido).
+  - `deriveClubTokens` / `applyClubTokens`: guardrails para `c1` muito claro (`L > 0.68`) e quase-preto (`L < 0.06`), contraste WCAG AA `>= 4.5:1` (`--club-3-ink`, `--on-club-1/2`) e isolamento absoluto dos tokens semânticos (`--sem-ok`, `--sem-warn`, `--sem-bad`, `--sem-info`, `--strat`).
+- **Liquid Glass óptico desktop (`>= 1024px`):** `buildLiquidLensMap()` gera PNG Data URL `128×128` de bisel radial suave (zero `feTurbulence` de distorção) para `<filter id="lg-refract">`, com fallback `@supports` e sheen `--mx/--my` via `pointermove` delegado + `requestAnimationFrame` (**zero `setState` em `mousemove`**). Mobile (`< 1024px`) desativa `feDisplacementMap`.
+- **Shell flutuante & 6 Super-Abas (`SUPER_TABS` + `mapLegacyRoute`):**
+  1. `inicio` (`Início`): `OverviewBento` `v6.0` + atalhos de navegação.
+  2. `formacao` (`Formação`): `profundidade` (`Squad` `form`) · `saidas` (`MovementSection` + `.sim-bar`) · `observados` (`Squad` `fut` + `Dicas`).
+  3. `salarios` (`Salários`): `visao` (`SalariosVisao`) · `orcamento` (`fin` reconciliado) · `compras` (`buy`).
+  4. `desempenho` (`Desempenho`): `pareto` (`ParetoChart` + `+ Mercado`) · `ranking` (`RankingView` + `Dados`) · `comparar` (`CompareModal`).
+  5. `mercado` (`Mercado`): `elenco` · `liga` · `todos` · `importar` (`Imp`).
+  6. `campo` (`Campo Tático`): palco `.tactics-stage` (`is-interacting` bloqueia transições durante arraste/traço) + dock externo `.tactics-dock.liquid-glass` + `autoCollapseTactics` opcional restaurando o estado anterior ao sair.
+- **Componentes adicionados:** `NavIcon`, `ClubThemeEditor`, `ClubThemePopover`, `ClubSettingsDrawer` (`Clube & Regras`), `SalariosVisao`, `RankingView`.
+

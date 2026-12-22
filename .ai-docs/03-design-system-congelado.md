@@ -1,8 +1,26 @@
-# 03 — Design System Congelado (`v5`)
+# 03 — Design System `v2 — Obsidian Club OS` *(histórico `v5` preservado abaixo)*
 
-> **REGRA ABSOLUTA:** Este design system está **congelado**. É proibido introduzir Tailwind CSS, Bootstrap ou qualquer framework de estilo, redesenhar layouts, trocar tipografia/paleta ou reordenar cards existentes. Qualquer controle mínimo futuro (ex.: seletor `Meu Clube`, toggle de mercado, botão de envio para `Compras Planejadas`) deve reaproveitar exclusivamente `select`, `.seg` e `button` nativos já estilizados na `v5`.
+> **STATUS ATUAL (Rodada 6 — `v6.5`):** O design system ativo passou para **`v2 — Obsidian Club OS`** (ver `.ai-docs/06-protocolo-design-v2.md` e `Lei #1 v2` em `01-filosofia-e-regras.md`). O arquivo mantém este nome por estabilidade de referência histórica.
 
-## Bloco `:root` Literal da `v5`
+## Tokens Ativos `v2 — Obsidian Club OS` (`<style id="obsidian-v2-css">`)
+```css
+:root{
+  --bg-0:#08090c;--surf-1:#111319;--surf-2:#161922;--surf-3:#1d212c;
+  --tx:#f1f5f9;--tx2:#9aa4b2;--tx3:#6b7485;
+  --ln:rgba(255,255,255,0.085);--ln-hi:rgba(255,255,255,0.16);
+  /* Dinâmicos 30-10 via deriveClubTokens(d.clubTheme) */
+  --club-1:#3b4254;--club-2:#64748b;--club-3:#ffffff;
+  /* Semânticos ISOLADOS (nunca derivados do clube) */
+  --sem-ok:#34d399;--sem-warn:#fbbf24;--sem-bad:#fb7185;--sem-info:#60a5fa;--strat:#a78bfa;
+  --ease-silky:cubic-bezier(0.22,1,0.36,1);
+}
+```
+- **Novas classes `v2`:** `.obsidian-backdrop`, `.obsidian-grain` (`opacity: 0.025`), `.elev-0`, `.elev-1`, `.elev-2`, `.liquid-glass`, `.liquid-glass-pill`, `.lg-refractive`, `.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.btn-danger`, `.os-shell`, `.os-sidebar`, `.os-topbar`, `.os-subtabs`, `.os-dock`, `.club-badge-btn`, `.color-popover`, `.tactics-stage`, `.tactics-dock`, `.view-stage`, `.stagger-1..6`, `.kpi-grid`, `.kpi-tile`, `.cfg-sec`, `.rank-tbl`.
+- **Proibições absolutas:** zero `backdrop-filter` / `filter: url(#lg-refract)` em `tr`, `td`, `tbody`, listas de 337 atletas ou palco interativo do `Campo Tático`; zero `feTurbulence` em refração de vidro; zero `setState` em `mousemove`.
+
+---
+
+## Histórico — Bloco `:root` Literal da `v5` (substituído na R6)
 ```css
 :root{
   --bg:#0b0f0b;--pn:#151a15;--pn2:#101510;--tx:#f2f2f2;--tx2:#b9c4b9;--ln:#2c332c;--p:#d0d0d0;--hd:#1b2a1b;

@@ -1,8 +1,8 @@
 # 06 — Protocolo Design v2: Obsidian Club OS (Dinâmico & Liquid Glass)
 
-> **STATUS: ESPECIFICAÇÃO CONGELADA — NÃO IMPLEMENTAR ANTES DAS RODADAS 6–7**
+> **STATUS: FASE A IMPLEMENTADA (R6) — FASE B PENDENTE (R7)**
 >
-> Este documento registra a especificação visual completa das **Rodadas 6–7 (`v6.5`)**. Nenhuma regra CSS, layout, Liquid Glass, sidebar ou cor dinâmica definida aqui deve ser aplicada durante as Rodadas 4 ou 5 (que permanecem 100% no design congelado da `v5` descrito em `03-design-system-congelado.md`).
+> A **Fase A** (Lei #1 v2, motor 60-30-10 dinâmico de 3 camadas, Liquid Glass óptico desktop, shell flutuante retrátil, dock mobile, 6 super-abas, drawers `Clube & Regras`/`Guia` e animações Silky & Unhurried) foi implementada na **Rodada 6 (`v6.5`)**. A **Fase B** (novo `Início` 3 Hero Cards, `Command Palette Ctrl+K` completa, Carta FIFA tilt 3D e refinamentos finos por sub-aba) permanece pendente para a **Rodada 7**.
 
 ---
 

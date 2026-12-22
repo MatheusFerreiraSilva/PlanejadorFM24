@@ -1,32 +1,371 @@
 <!DOCTYPE html>
-<html lang="pt-BR"><head><meta charset="utf-8"><title>Planejador de Elenco FM 2024 — v6.0</title>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Planejador de Elenco FM 2024 — v6.5</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>
+<style id="obsidian-v2-css">
+@property --club-1 { syntax: '<color>'; inherits: true; initial-value: #3b4254; }
+@property --club-2 { syntax: '<color>'; inherits: true; initial-value: #64748b; }
+@property --club-3 { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --club-1-glow { syntax: '<color>'; inherits: true; initial-value: rgba(59,66,84,0.22); }
+@property --club-2-rim { syntax: '<color>'; inherits: true; initial-value: rgba(100,116,139,0.26); }
+@property --club-bg-1 { syntax: '<color>'; inherits: true; initial-value: rgba(59,66,84,0.16); }
+@property --club-bg-2 { syntax: '<color>'; inherits: true; initial-value: rgba(100,116,139,0.10); }
+
 :root{
-  --bg:#0b0f0b;--pn:#151a15;--pn2:#101510;--tx:#f2f2f2;--tx2:#b9c4b9;--ln:#2c332c;--p:#d0d0d0;--hd:#1b2a1b;
-  --accent:#ffe600;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--info:#60a5fa;
-  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+  /* Obsidian 60% base */
+  --bg-0:#08090c;--surf-1:#111319;--surf-2:#161922;--surf-3:#1d212c;
+  --tx:#f1f5f9;--tx2:#9aa4b2;--tx3:#6b7485;
+  --ln:rgba(255,255,255,0.085);--ln-hi:rgba(255,255,255,0.16);
+  /* Dynamic club 30-10 tokens (updated by applyClubTokens) */
+  --club-1:#3b4254;--club-2:#64748b;--club-3:#ffffff;
+  --club-1-soft:rgba(59,66,84,0.16);--club-2-soft:rgba(100,116,139,0.14);
+  --club-1-glow:rgba(59,66,84,0.22);--club-2-rim:rgba(100,116,139,0.26);
+  --club-bg-1:rgba(59,66,84,0.16);--club-bg-2:rgba(100,116,139,0.10);
+  --club-3-ink:#f8fafc;--on-club-1:#ffffff;--on-club-2:#ffffff;--on-club-accent:#ffffff;
+  /* Legacy compatibility aliases */
+  --bg:var(--bg-0);--pn:var(--surf-1);--pn2:var(--surf-2);--p:var(--club-3-ink);--hd:#181c26;
+  --accent:var(--club-3-ink);
+  /* Isolated semantic tokens — NEVER derived from club colors */
+  --sem-ok:#34d399;--sem-warn:#fbbf24;--sem-bad:#fb7185;--sem-info:#60a5fa;--strat:#a78bfa;
+  --ok:var(--sem-ok);--warn:var(--sem-warn);--bad:var(--sem-bad);--info:var(--sem-info);
+  /* Motion & Radii */
+  --ease-silky:cubic-bezier(0.22,1,0.36,1);
+  --dur-in:580ms;--dur-out:220ms;--dur-theme:650ms;
+  --r-sm:8px;--r-md:12px;--r-lg:16px;--r-pill:999px;
+  /* Liquid Glass tuning */
+  --lg-bg:linear-gradient(135deg,rgba(255,255,255,0.09) 0%,rgba(17,19,25,0.58) 55%,rgba(17,19,25,0.72) 100%);
+  --lg-border:rgba(255,255,255,0.14);
+  --lg-blur:26px;--lg-sat:195%;--lg-bright:1.09;
+  --sidebar-w:236px;
+  box-sizing:border-box;
+  transition:--club-1 var(--dur-theme) var(--ease-silky),
+             --club-2 var(--dur-theme) var(--ease-silky),
+             --club-3 var(--dur-theme) var(--ease-silky),
+             --club-1-glow var(--dur-theme) var(--ease-silky),
+             --club-2-rim var(--dur-theme) var(--ease-silky),
+             --club-bg-1 var(--dur-theme) var(--ease-silky),
+             --club-bg-2 var(--dur-theme) var(--ease-silky);
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:12.5px/1.35 system-ui,-apple-system,Segoe UI,Arial,sans-serif;padding-bottom:46px}
+html,body{margin:0;padding:0;min-height:100%;background:var(--bg-0);color:var(--tx)}
+body{
+  font:12.5px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,system-ui,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+
+/* Fixed Ambient Obsidian Backdrop + Static Grain (decorative only, NOT backdrop-filter) */
+.obsidian-backdrop{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 72% 58% at 14% 8%,var(--club-bg-1) 0%,transparent 65%),
+    radial-gradient(ellipse 68% 55% at 88% 92%,var(--club-bg-2) 0%,transparent 64%),
+    radial-gradient(circle at 50% 45%,rgba(255,255,255,0.018) 0%,transparent 60%),
+    var(--bg-0);
+  transition:background var(--dur-theme) var(--ease-silky);
+}
+.obsidian-grain{
+  position:fixed;inset:0;z-index:0;pointer-events:none;opacity:0.025;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat:repeat;background-size:180px 180px;
+}
+#root{position:relative;z-index:1;min-height:100vh}
+
 .tnum{font-variant-numeric:tabular-nums}
-input,select,button{font:inherit;color:inherit}
-input{background:transparent;border:0;width:100%;padding:3px 5px;outline:0;min-width:0}
-input:focus{background:#ffffff24;border-radius:4px}
-button{background:#242d24;border:1px solid var(--ln);border-radius:5px;padding:4px 8px;cursor:pointer;transition:filter .12s,background .12s,border-color .12s}
-button:hover{filter:brightness(1.2)}button:disabled{opacity:.4;cursor:default;filter:none}
-select{background:#1d241d;border:1px solid var(--ln);border-radius:5px;padding:4px 6px}
+.trunc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
-/* Top Bar */
-.top{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 16px;background:#101510;border-bottom:2px solid var(--p)}
-.top label{display:flex;flex-direction:column;font-size:10px;opacity:.85;gap:2px}.top input[type=color]{width:30px;height:22px;padding:0;border:0}
-.club{font-size:22px;font-weight:800;width:210px;text-shadow:0 0 8px #0008;letter-spacing:-.3px}
-.season{font-size:18px;width:62px;font-weight:700}
-.top-actions{margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button,textarea{font:inherit;color:inherit}
+input{background:transparent;border:0;width:100%;padding:4px 6px;outline:0;min-width:0}
+input:focus-visible,select:focus-visible,button:focus-visible{
+  outline:2px solid var(--sem-info);outline-offset:1px;
+}
+input:focus{background:rgba(255,255,255,0.07);border-radius:5px}
+select{
+  background:#181c26;border:1px solid var(--ln-hi);border-radius:var(--r-sm);
+  padding:5px 8px;color:var(--tx);cursor:pointer;
+}
+select option{background:#111319;color:#f1f5f9}
+button{
+  background:rgba(255,255,255,0.055);border:1px solid var(--ln-hi);border-radius:var(--r-sm);
+  padding:5px 10px;cursor:pointer;color:var(--tx);
+  transition:background var(--dur-out) var(--ease-silky),border-color var(--dur-out) var(--ease-silky),transform 160ms var(--ease-silky),filter 160ms;
+}
+button:hover:not(:disabled){background:rgba(255,255,255,0.105);border-color:rgba(255,255,255,0.24)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled{opacity:.38;cursor:default}
 
-/* Bento Container & Anti-Compression Rules */
-.wrap{padding:16px;max-width:1920px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
-.bento-12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:20px;align-items:stretch}
+/* 3-Tier Button Hierarchy */
+.btn-primary{
+  background:linear-gradient(135deg,var(--club-1),color-mix(in srgb,var(--club-1) 82%,#000));
+  border:1px solid color-mix(in srgb,var(--club-3) 34%,var(--club-1));
+  color:var(--on-club-1);font-weight:700;
+  box-shadow:0 4px 16px var(--club-1-glow),inset 0 1px 0 rgba(255,255,255,0.22);
+}
+.btn-primary:hover:not(:disabled){filter:brightness(1.12);border-color:rgba(255,255,255,0.42)}
+.btn-secondary{
+  background:rgba(255,255,255,0.06);border:1px solid var(--ln-hi);
+  color:var(--tx);font-weight:600;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.08);
+}
+.btn-secondary:hover:not(:disabled){background:rgba(255,255,255,0.11);border-color:rgba(255,255,255,0.28)}
+.btn-ghost{
+  background:transparent;border:1px solid transparent;color:var(--tx2);font-weight:600;
+}
+.btn-ghost:hover:not(:disabled){background:rgba(255,255,255,0.065);color:var(--tx);border-color:var(--ln)}
+.btn-danger{
+  background:rgba(251,113,133,0.12);border:1px solid rgba(251,113,133,0.38);color:#fecdd3;font-weight:600;
+}
+.btn-danger:hover:not(:disabled){background:rgba(251,113,133,0.22);border-color:rgba(251,113,133,0.65)}
+.btn-sm{padding:4px 9px;font-size:11.5px;border-radius:7px;white-space:nowrap}
+
+/* Elevated Obsidian Boxes (.elev-0, .elev-1, .elev-2) */
+.elev-0{background:var(--surf-1);border:1px solid var(--ln);border-radius:var(--r-md)}
+.elev-1{
+  position:relative;
+  background:
+    radial-gradient(ellipse 60% 50% at 0% 0%,var(--club-1-glow) 0%,transparent 70%),
+    radial-gradient(ellipse 58% 48% at 100% 100%,var(--club-2-soft) 0%,transparent 72%),
+    var(--surf-1);
+  border:1px solid transparent;
+  background-clip:padding-box;
+  border-radius:var(--r-lg);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.09),
+    0 2px 6px rgba(0,0,0,0.32),
+    0 14px 36px rgba(0,0,0,0.44),
+    inset 0 1px 0 rgba(255,255,255,0.09);
+}
+.elev-1::before,.elev-2::before{
+  content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,0.24) 0%,rgba(255,255,255,0.05) 45%,var(--club-2-rim) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+}
+.elev-2{
+  position:relative;
+  background:
+    radial-gradient(ellipse 65% 55% at 0% 0%,var(--club-1-glow) 0%,transparent 72%),
+    radial-gradient(ellipse 62% 52% at 100% 100%,var(--club-2-rim) 0%,transparent 72%),
+    #13161f;
+  border:1px solid transparent;
+  border-radius:var(--r-lg);
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.12),
+    0 4px 12px rgba(0,0,0,0.4),
+    0 22px 54px rgba(0,0,0,0.58),
+    0 0 40px -12px var(--club-1-glow);
+}
+
+/* Optical Liquid Glass (Desktop >= 1024px ONLY; NEVER on tr/td/lists/pitch) */
+.liquid-glass,.liquid-glass-pill{
+  position:relative;
+  background:var(--lg-bg);
+  border:1px solid var(--lg-border);
+  box-shadow:
+    0 12px 38px rgba(0,0,0,0.48),
+    0 2px 8px rgba(0,0,0,0.34),
+    inset 0 1px 0 rgba(255,255,255,0.20),
+    inset 0 -1px 0 rgba(255,255,255,0.06);
+  -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+  overflow:hidden;
+}
+.liquid-glass-pill{border-radius:var(--r-pill)}
+.liquid-glass::before,.liquid-glass-pill::before{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(135deg,rgba(255,255,255,0.20) 0%,rgba(255,255,255,0.02) 38%,transparent 65%,var(--club-2-soft) 100%);
+  opacity:0.75;z-index:0;
+}
+.liquid-glass::after,.liquid-glass-pill::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:radial-gradient(240px circle at var(--mx,20%) var(--my,15%),rgba(255,255,255,0.13),transparent 65%);
+  opacity:0.65;transition:opacity 260ms var(--ease-silky);
+}
+.liquid-glass>*,.liquid-glass-pill>*{position:relative;z-index:1}
+
+/* Optical SVG bevel refraction on capable desktop engines */
+@media (min-width:1024px){
+  @supports (backdrop-filter:url(#lg-refract)){
+    .liquid-glass.lg-refractive,.liquid-glass-pill.lg-refractive{
+      backdrop-filter:url(#lg-refract) blur(var(--lg-blur)) saturate(var(--lg-sat)) brightness(var(--lg-bright));
+    }
+  }
+}
+/* Mobile (< 1024px): strictly disable feDisplacementMap; keep light frost only */
+@media (max-width:1023px){
+  .liquid-glass,.liquid-glass-pill{
+    -webkit-backdrop-filter:blur(14px) saturate(140%);
+    backdrop-filter:blur(14px) saturate(140%);
+  }
+  .liquid-glass::after,.liquid-glass-pill::after{display:none}
+}
+
+/* Floating Shell Layout */
+.os-shell{
+  display:flex;min-height:100vh;padding:12px;gap:14px;align-items:flex-start;
+  padding-top:max(12px,env(safe-area-inset-top,12px));
+}
+.os-sidebar{
+  position:sticky;top:12px;height:calc(100vh - 24px);
+  width:var(--sidebar-w);flex:0 0 var(--sidebar-w);
+  border-radius:20px;padding:14px 10px;
+  display:flex;flex-direction:column;gap:10px;
+  transition:width 420ms var(--ease-silky),flex-basis 420ms var(--ease-silky),padding 420ms var(--ease-silky);
+  z-index:20;
+}
+.os-sidebar.collapsed{width:72px;flex-basis:72px;padding:14px 8px}
+.os-brand{
+  display:flex;align-items:center;gap:10px;padding:4px 6px 10px;
+  border-bottom:1px solid var(--ln);min-height:46px;
+}
+.os-brand-crest{
+  width:34px;height:34px;flex:0 0 34px;border-radius:10px;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,0.22),var(--club-1));
+  border:1px solid rgba(255,255,255,0.24);display:flex;align-items:center;justify-content:center;
+  overflow:hidden;box-shadow:0 4px 14px var(--club-1-glow);font-weight:800;font-size:12px;color:var(--on-club-1);
+}
+.os-brand-crest img{width:26px;height:26px;object-fit:contain}
+.os-brand-txt{min-width:0;flex:1;transition:opacity 240ms var(--ease-silky)}
+.os-sidebar.collapsed .os-brand-txt,.os-sidebar.collapsed .nav-label,.os-sidebar.collapsed .nav-sub{opacity:0;width:0;overflow:hidden;pointer-events:none;white-space:nowrap}
+.os-brand-name{font-weight:800;font-size:13px;letter-spacing:-0.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.os-brand-season{font-size:10.5px;color:var(--tx2);white-space:nowrap}
+
+.os-nav{display:flex;flex-direction:column;gap:4px;flex:1;overflow-y:auto;padding-top:4px}
+.os-nav-btn{
+  display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+  padding:9px 11px;border-radius:12px;border:1px solid transparent;
+  background:transparent;color:var(--tx2);font-weight:600;font-size:13px;
+  white-space:nowrap;position:relative;
+  transition:background 220ms var(--ease-silky),color 220ms var(--ease-silky),border-color 220ms var(--ease-silky);
+}
+.os-nav-btn svg{flex:0 0 18px;width:18px;height:18px;opacity:.85}
+.os-nav-btn:hover{background:rgba(255,255,255,0.065);color:var(--tx)}
+.os-nav-btn.on{
+  background:linear-gradient(90deg,var(--club-1-soft),rgba(255,255,255,0.06));
+  border-color:color-mix(in srgb,var(--club-1) 55%,rgba(255,255,255,0.16));
+  color:#fff;
+  box-shadow:inset 3px 0 0 var(--club-3-ink),0 4px 14px rgba(0,0,0,0.28);
+}
+.os-nav-btn.on svg{opacity:1;color:var(--club-3-ink)}
+.os-sidebar.collapsed .os-nav-btn{justify-content:center;padding:10px 0;gap:0}
+.os-sidebar.collapsed .os-nav-btn.on{box-shadow:inset 0 0 0 1px var(--club-3-ink),0 4px 14px var(--club-1-glow)}
+.os-nav-foot{display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1px solid var(--ln)}
+
+.os-content{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px;padding-bottom:28px}
+
+/* Topbar Command Pill */
+.os-topbar{
+  position:sticky;top:12px;z-index:19;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+  padding:8px 14px;min-height:54px;
+}
+.os-topbar-title{display:flex;align-items:baseline;gap:8px;min-width:0;margin-right:auto}
+.os-topbar-title h1{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-0.25px;white-space:nowrap}
+.os-topbar-crumb{font-size:12px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.os-topbar-actions{display:flex;align-items:center;gap:7px;flex-wrap:nowrap}
+.club-badge-wrap{position:relative}
+.club-badge-btn{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:5px 11px;border-radius:var(--r-pill);
+  background:rgba(255,255,255,0.06);border:1px solid var(--ln-hi);
+  color:var(--tx);font-size:12px;font-weight:700;white-space:nowrap;
+}
+.club-badge-btn:hover{border-color:rgba(255,255,255,0.32);background:rgba(255,255,255,0.1)}
+.club-dots{display:inline-flex;align-items:center;gap:3px}
+.club-dot{width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,0.35);display:block}
+.kbd-pill{
+  font-size:10px;padding:1px 5px;border-radius:5px;
+  background:rgba(255,255,255,0.08);border:1px solid var(--ln-hi);color:var(--tx2);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+
+/* Color Popover */
+.color-popover{
+  position:fixed;top:74px;right:18px;width:min(360px,calc(100vw - 24px));
+  z-index:60;border-radius:18px;padding:16px;
+  display:flex;flex-direction:column;gap:12px;
+  animation:silkyIn 260ms var(--ease-silky) both;
+}
+.color-row{display:grid;grid-template-columns:34px 1fr 82px;gap:8px;align-items:center}
+.color-row input[type=color]{width:34px;height:28px;padding:0;border:1px solid var(--ln-hi);border-radius:7px;background:transparent;cursor:pointer}
+.color-hex{
+  background:rgba(0,0,0,0.38);border:1px solid var(--ln-hi);border-radius:7px;
+  padding:4px 7px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;text-transform:uppercase;color:var(--tx);
+}
+.origin-tag{
+  display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:var(--r-pill);
+  font-size:10.5px;font-weight:700;background:rgba(255,255,255,0.08);border:1px solid var(--ln-hi);color:var(--tx);
+}
+.origin-tag.preset{border-color:color-mix(in srgb,var(--sem-ok) 45%,transparent);color:var(--sem-ok);background:rgba(52,211,153,0.1)}
+.origin-tag.auto{border-color:color-mix(in srgb,var(--sem-info) 45%,transparent);color:var(--sem-info);background:rgba(96,165,250,0.1)}
+.origin-tag.manual{border-color:color-mix(in srgb,var(--strat) 45%,transparent);color:var(--strat);background:rgba(167,139,250,0.1)}
+
+/* Sub-tabs rail inside active super-tab */
+.os-subtabs{
+  display:inline-flex;align-items:center;gap:4px;padding:4px;border-radius:var(--r-pill);
+  background:rgba(255,255,255,0.045);border:1px solid var(--ln);width:fit-content;max-width:100%;overflow-x:auto;
+}
+.os-subtab{
+  padding:6px 14px;border-radius:var(--r-pill);border:1px solid transparent;
+  background:transparent;color:var(--tx2);font-size:12px;font-weight:600;white-space:nowrap;
+  transition:background 220ms var(--ease-silky),color 220ms var(--ease-silky),border-color 220ms var(--ease-silky);
+}
+.os-subtab:hover{color:var(--tx);background:rgba(255,255,255,0.06)}
+.os-subtab.on{
+  background:var(--club-1);color:var(--on-club-1);border-color:rgba(255,255,255,0.22);
+  box-shadow:0 2px 10px var(--club-1-glow);font-weight:700;
+}
+
+/* Mobile Bottom Dock (< 1024px) */
+.os-dock{display:none}
+@media (max-width:1023px){
+  .os-shell{padding:8px 8px 0;gap:10px}
+  .os-sidebar{display:none}
+  .os-content{padding-bottom:92px}
+  .os-topbar{top:8px;border-radius:18px;padding:8px 12px}
+  .os-topbar-crumb{display:none}
+  .kbd-pill{display:none}
+  .os-hide-sm{display:none}
+  .os-dock{
+    display:grid;grid-template-columns:repeat(6,1fr);gap:2px;
+    position:fixed;left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom,8px));
+    z-index:35;padding:6px 5px;border-radius:20px;
+  }
+  .os-dock-btn{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    padding:6px 2px;border-radius:13px;border:1px solid transparent;
+    background:transparent;color:var(--tx2);font-size:9.5px;font-weight:600;white-space:nowrap;
+  }
+  .os-dock-btn svg{width:18px;height:18px}
+  .os-dock-btn.on{background:var(--club-1-soft);color:#fff;border-color:color-mix(in srgb,var(--club-1) 60%,rgba(255,255,255,0.2))}
+}
+
+/* Silky & Unhurried Stage Animations */
+@keyframes silkyIn{
+  from{opacity:0;transform:translateY(14px)}
+  to{opacity:1;transform:translateY(0)}
+}
+.view-stage{animation:silkyIn var(--dur-in) var(--ease-silky) both;display:flex;flex-direction:column;gap:16px}
+.stagger-1{animation:silkyIn var(--dur-in) var(--ease-silky) 40ms both}
+.stagger-2{animation:silkyIn var(--dur-in) var(--ease-silky) 110ms both}
+.stagger-3{animation:silkyIn var(--dur-in) var(--ease-silky) 180ms both}
+.stagger-4{animation:silkyIn var(--dur-in) var(--ease-silky) 250ms both}
+.stagger-5{animation:silkyIn var(--dur-in) var(--ease-silky) 320ms both}
+.stagger-6{animation:silkyIn var(--dur-in) var(--ease-silky) 390ms both}
+
+/* Protect Campo Tático pitch interaction from any CSS transition lag */
+.tactics-stage.is-interacting *{transition:none !important;animation:none !important}
+.tactics-dock{padding:12px 14px;border-radius:16px;display:flex;flex-direction:column;gap:12px}
+
+@media (prefers-reduced-motion:reduce){
+  :root{--dur-in:1ms;--dur-out:1ms;--dur-theme:1ms}
+  *,*::before,*::after{animation-duration:1ms !important;transition-duration:1ms !important}
+}
+
+/* Bento Container & Cards */
+.wrap{padding:0;width:100%;max-width:1920px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.bento-12{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px;align-items:stretch}
 .col-12{grid-column:span 12}
 .col-7{grid-column:span 7}
 .col-6{grid-column:span 6}
@@ -34,113 +373,222 @@ select{background:#1d241d;border:1px solid var(--ln);border-radius:5px;padding:4
 .col-4{grid-column:span 4}
 @media(max-width:1280px){.col-7,.col-6,.col-5,.col-4{grid-column:span 12}}
 
-.card{background:var(--pn);border:1px solid var(--ln);border-radius:8px;padding:20px;box-shadow:0 4px 14px #0005;display:flex;flex-direction:column;gap:12px;min-width:0}
-.card-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--ln);padding-bottom:10px}
-.card-title{font-size:15px;font-weight:700;letter-spacing:-.1px;display:flex;align-items:center;gap:6px;margin:0}
-.kpi-val{font-size:26px;font-weight:800;line-height:1.1;color:var(--accent);font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.card{
+  position:relative;
+  background:
+    radial-gradient(ellipse 60% 50% at 0% 0%,var(--club-1-glow) 0%,transparent 72%),
+    radial-gradient(ellipse 58% 48% at 100% 100%,var(--club-2-soft) 0%,transparent 72%),
+    var(--surf-1);
+  border:1px solid var(--ln-hi);
+  border-radius:var(--r-lg);
+  padding:18px 20px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.32),0 14px 36px rgba(0,0,0,0.42),inset 0 1px 0 rgba(255,255,255,0.08);
+  display:flex;flex-direction:column;gap:12px;min-width:0;
+}
+.card-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--ln);padding-bottom:10px;flex-wrap:wrap}
+.card-title{font-size:14.5px;font-weight:700;letter-spacing:-0.15px;display:flex;align-items:center;gap:7px;margin:0}
+.kpi-val{font-size:26px;font-weight:800;line-height:1.1;color:var(--club-3-ink);font-variant-numeric:tabular-nums;letter-spacing:-0.5px}
 .kpi-sub{font-size:12px;color:var(--tx2);font-variant-numeric:tabular-nums}
-.pbar{height:8px;background:#0b0f0b;border-radius:99px;overflow:hidden;border:1px solid #2c332c}
-.pbar>div{height:100%;border-radius:99px;transition:width .25s}
+.pbar{height:8px;background:rgba(255,255,255,0.06);border-radius:99px;overflow:hidden;border:1px solid var(--ln)}
+.pbar>div{height:100%;border-radius:99px;transition:width 420ms var(--ease-silky)}
 
-/* Main Workspace Grid */
-.grid-main{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(380px,1fr);gap:20px;align-items:start}
+.grid-main{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(360px,1fr);gap:16px;align-items:start}
 @media(max-width:1280px){.grid-main{grid-template-columns:1fr}}
 
-.sec{background:var(--pn);border:1px solid var(--ln);border-radius:8px;overflow:hidden;box-shadow:0 3px 10px #0004}
-.sec>h3{margin:0;padding:0;background:var(--hd);text-align:center;font-size:14px;font-weight:700}.sec>h3 input{text-align:center;font-weight:700;padding:7px 8px;font-size:14px}
+/* Sections & Tables (ZERO backdrop-filter on tr/td/tbody!) */
+.sec{
+  background:var(--surf-1);border:1px solid var(--ln-hi);border-radius:var(--r-lg);
+  overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,0.3),0 12px 28px rgba(0,0,0,0.36);
+}
+.sec>h3{
+  margin:0;padding:0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--club-1) 42%,var(--surf-2)),color-mix(in srgb,var(--club-2) 22%,var(--surf-2)));
+  border-bottom:1px solid var(--ln-hi);
+  text-align:center;font-size:13.5px;font-weight:700;color:#fff;
+}
+.sec>h3 input{text-align:center;font-weight:700;padding:9px 10px;font-size:13.5px;color:#fff}
 .sec .b{overflow-x:auto}
-table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:0;height:26px}
-th{background:#1c2a3a;color:#fff;font-size:11px;font-weight:600;padding:4px 6px;white-space:nowrap}
-td input{font-weight:600;font-size:12.5px}.c{text-align:center}
-.pos{width:110px;min-width:110px}.pos input{font-weight:700}
-.sl{position:relative;min-width:205px}.cl{flex:none;background:#2a312a;border:1px solid #0006;border-radius:4px;padding:0 4px;font-size:10px;line-height:16px;margin-right:2px;opacity:.85}.cl:hover{opacity:1}.sh{cursor:pointer;user-select:none;white-space:nowrap}.sh:hover{background:#26364b}.sl .dot{flex:none}.sl .in{display:flex;align-items:center;color:#000;padding-right:3px}.sl .in input{color:#000}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid rgba(255,255,255,0.08);padding:0;height:28px}
+th{background:#181d28;color:#cbd5e1;font-size:11px;font-weight:700;padding:6px 8px;white-space:nowrap;letter-spacing:0.15px}
+td input{font-weight:600;font-size:12.5px}
+.c{text-align:center}
+.pos{width:110px;min-width:110px}.pos input{font-weight:700;color:var(--tx)}
+.sl{position:relative;min-width:205px}
+.cl{flex:none;background:rgba(0,0,0,0.45);border:1px solid rgba(0,0,0,0.45);color:#fff;border-radius:4px;padding:0 4px;font-size:10px;line-height:16px;margin-right:2px;opacity:.9}.cl:hover{opacity:1}
+.sh{cursor:pointer;user-select:none;white-space:nowrap}.sh:hover{background:#232b3b;color:#fff}
+.sl .dot{flex:none}.sl .in{display:flex;align-items:center;color:#000;padding-right:3px}.sl .in input{color:#000}
 .dot{padding:0 3px;border:0;background:none;color:#000;font-size:13px}
 .fk{margin:0 3px;flex:none;width:12px;height:12px;cursor:pointer}
-.act{width:66px;white-space:nowrap;text-align:center}.act button{padding:1px 5px;font-size:10.5px}
-.tn{background:#c9bfa0;color:#000}.tn input{color:#000}.cr{background:#fff2cc}.cr input{color:#000}
-.fin td{background:var(--pn);padding:4px 8px;font-size:12.5px}.fin .l{background:#9bc78a;color:#000;font-weight:700;padding:4px 8px}.fin .v{text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
-.red{background:#991b1b;color:#fecaca;font-weight:700;padding:4px 8px;border:1px solid #f8717155}.fin td.red{color:#fff;background:#b91c1c;text-align:center}.grn{background:#166534;color:#dcfce7;font-weight:700;text-align:center;border:1px solid #4ade8055}
-.add{margin:6px}.pad{padding:8px}
-.sw{flex:none;background:#1d6fe0;border:1px solid #0b4aa8;border-radius:4px;padding:0 4px;font-size:10px;line-height:16px;margin-right:2px;opacity:.88;color:#fff}.sw:hover,.sw.on{opacity:1}.sw.on{background:#f59e0b;border-color:#b45309}
-.hint{position:fixed;left:50%;bottom:48px;transform:translateX(-50%);background:#1d6fe0;color:#fff;padding:7px 16px;border-radius:18px;z-index:25;font-weight:700;box-shadow:0 4px 14px #000b}
+.act{width:66px;white-space:nowrap;text-align:center}.act button{padding:2px 5px;font-size:10.5px;border-radius:5px}
+.tn{background:#24211b;color:#f3e9d2}.tn input{color:#f3e9d2}
+.cr{background:#232018;color:#fef3c7}.cr input{color:#fef3c7}
+.fin td{background:var(--surf-1);padding:7px 10px;font-size:12.5px}
+.fin .l{background:#1b2430;color:#dbeafe;font-weight:700;padding:7px 10px}
+.fin .v{text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.red{background:rgba(251,113,133,0.18);color:#fecdd3;font-weight:700;padding:6px 10px;border:1px solid rgba(251,113,133,0.4)}
+.fin td.red{color:#fecdd3;background:rgba(190,18,60,0.45);text-align:center}
+.grn{background:rgba(52,211,153,0.18);color:#a7f3d0;font-weight:700;text-align:center;border:1px solid rgba(52,211,153,0.4)}
+.add{margin:8px}.pad{padding:12px}
+.sw{flex:none;background:#1d4ed8;border:1px solid #3b82f6;border-radius:4px;padding:0 4px;font-size:10px;line-height:16px;margin-right:2px;opacity:.92;color:#fff}.sw:hover,.sw.on{opacity:1}.sw.on{background:#d97706;border-color:#fbbf24}
+.hint{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d4ed8;color:#fff;padding:8px 18px;border-radius:99px;z-index:42;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,0.6)}
+@media(max-width:1023px){.hint{bottom:86px}}
 
 /* Crest */
-.crest{padding:10px;display:flex;flex-direction:column;gap:8px;align-items:center}
-.cid{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}.cid input{width:96px;font-size:16px;font-weight:800;text-align:center;background:#0d120d;border:1px solid var(--ln);border-radius:6px;color:var(--p);padding:3px}
-.cbox{position:relative;width:100%;max-width:155px;aspect-ratio:1;background:radial-gradient(circle at 50% 35%,#f6f8f6,#cdd5cd);border-radius:14px;box-shadow:inset 0 0 0 1px #0003,0 4px 14px #0008;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
-.cbox img{max-width:82%;max-height:82%;object-fit:contain;transition:opacity .25s;filter:drop-shadow(0 3px 6px #0006)}
-.cmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px;color:#4b5563;font-size:11.5px}
+.crest{padding:12px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.cid{display:flex;align-items:center;gap:8px;font-weight:700;font-size:12.5px}
+.cid input{width:96px;font-size:14px;font-weight:800;text-align:center;background:#0b0d12;border:1px solid var(--ln-hi);border-radius:8px;color:var(--club-3-ink);padding:4px}
+.cbox{position:relative;width:100%;max-width:140px;aspect-ratio:1;background:radial-gradient(circle at 50% 35%,rgba(255,255,255,0.14),rgba(255,255,255,0.03));border:1px solid var(--ln-hi);border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.14),0 8px 24px rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.cbox img{max-width:80%;max-height:80%;object-fit:contain;transition:opacity .25s;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.5))}
+.cmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px;color:var(--tx2);font-size:11px}
 
-/* Controls & Badges (High Contrast >= 4.5:1) */
-.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.tb{font-size:18px;padding:4px 10px}.tb.on{background:#f59e0b;border-color:#b45309}.tb:disabled{opacity:.4;cursor:default}
-.fc{width:34px;min-width:34px;padding:0;text-align:center}.imp{background:#dce0e6;color:#000}.imp input{color:#000;font-size:12px}
-.seg{display:flex}.seg button{flex:1;border-radius:0;font-size:11px;padding:4px 8px}.seg button:first-child{border-radius:5px 0 0 5px}.seg button:last-child{border-radius:0 5px 5px 0}.seg button.on{background:#1d6fe0;border-color:#60a5fa;color:#fff;font-weight:700}
-.kitbar{position:relative;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:8px 10px}
+/* Controls & Segmented Glass Rail */
+.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tb{font-size:17px;padding:5px 10px;border-radius:8px}.tb.on{background:#d97706;border-color:#fbbf24;color:#fff}.tb:disabled{opacity:.38;cursor:default}
+.fc{width:36px;min-width:36px;padding:2px;text-align:center}
+.imp{background:#12151d;color:var(--tx)}
+.imp input{color:var(--tx);font-size:12px}
+.seg{
+  display:flex;gap:3px;padding:3px;border-radius:10px;
+  background:rgba(255,255,255,0.045);border:1px solid var(--ln-hi);
+}
+.seg button{
+  flex:1;border-radius:7px;border:1px solid transparent;background:transparent;
+  color:var(--tx2);font-size:11.5px;font-weight:600;padding:5px 9px;white-space:nowrap;
+}
+.seg button:hover:not(:disabled){color:var(--tx);background:rgba(255,255,255,0.06)}
+.seg button.on{
+  background:var(--club-1);border-color:rgba(255,255,255,0.22);color:var(--on-club-1);font-weight:700;
+  box-shadow:0 2px 10px var(--club-1-glow);
+}
+.kitbar{position:relative;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:10px 12px;border-bottom:1px solid var(--ln)}
 .bl{display:flex;gap:4px;align-items:center;margin:3px 0}.bl input[type=color]{width:30px;height:22px;padding:0;border:0;flex:none}.bl select{flex:1;min-width:0}
-.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0e120e;border-top:1px solid var(--ln);padding:0 12px env(safe-area-inset-bottom,0px);z-index:18}
-.tab{padding:0 10px;background:#1a1f1a;border:1px solid var(--ln);border-top:0;border-radius:0 0 6px 6px;margin-right:4px;cursor:pointer}.tab.on{background:#fff;border-bottom:3px solid var(--p)}.tab .tl{display:block;padding:8px 16px;font-weight:700;font-size:13px}.tab.on .tl{color:#000}
-.pnl{margin:12px 16px 0;padding:12px 16px;background:var(--pn);border:1px solid var(--p);border-radius:8px;display:flex;flex-direction:column;gap:10px}
-.pnl .pr{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.pnl .ch{display:flex;align-items:center;gap:4px;background:#222;border-radius:4px;padding:3px 6px}.pnl .ch input:not([type=color]){width:115px;border-bottom:1px solid var(--ln)}
-.pnl input[type=color]{width:30px;height:22px;padding:0;border:0}.pnl label{display:flex;flex-direction:column;font-size:10px;gap:2px}
-.nt{opacity:.78;font-size:11px;margin-top:4px}
-.cp .pad{padding:4px}.cp .tools{gap:4px}.cp .tb{font-size:14px;padding:2px 6px}.cp .nt{font-size:9px;line-height:1.25;margin-top:4px}
-.cp h3 input{font-size:11px;padding:3px}.cp .bl{margin:1px 0;gap:3px}.cp .bl>span{width:14px!important;height:14px!important}
-.cp .bl input,.cp .bl select,.cp .bl button{font-size:10px;height:19px;padding:0 3px}.cp .bl input.c{width:28px!important}
-.cp .bl button{padding:0 5px;line-height:17px}.cp select{font-size:10px}.cp label{font-size:10px}
-.pk{position:static;display:flex;gap:7px;padding:5px 8px;border-radius:99px;background:rgba(255,255,255,.07)}
-.pkd{all:unset;display:block;box-sizing:border-box;width:14px;height:14px;border-radius:50%;cursor:pointer;border:1.5px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(0,0,0,.35);transition:transform .12s}
-.pkd:hover{transform:scale(1.18)}.pkd.on{transform:scale(1.18);box-shadow:0 0 0 2px #0b0e22,0 0 0 3.5px #fff}
+.nt{color:var(--tx2);font-size:11px;margin-top:4px}
+.cp .pad{padding:6px}.cp .tools{gap:4px}.cp .tb{font-size:14px;padding:3px 6px}.cp .nt{font-size:9px;line-height:1.25;margin-top:4px}
+.cp h3 input{font-size:11px;padding:5px}.cp .bl{margin:2px 0;gap:3px}.cp .bl>span{width:14px!important;height:14px!important}
+.cp .bl input,.cp .bl select,.cp .bl button{font-size:10px;height:20px;padding:0 4px}.cp .bl input.c{width:28px!important}
+.cp .bl button{padding:0 5px;line-height:18px}.cp select{font-size:10px}.cp label{font-size:10px}
+.pk{position:static;display:flex;gap:7px;padding:5px 9px;border-radius:99px;background:rgba(255,255,255,0.06);border:1px solid var(--ln)}
+.pkd{all:unset;display:block;box-sizing:border-box;width:14px;height:14px;border-radius:50%;cursor:pointer;border:1.5px solid rgba(255,255,255,0.85);box-shadow:0 0 0 1px rgba(0,0,0,0.4);transition:transform .14s var(--ease-silky)}
+.pkd:hover{transform:scale(1.18)}.pkd.on{transform:scale(1.18);box-shadow:0 0 0 2px var(--bg-0),0 0 0 3.5px #fff}
 
-.bdg{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:4px;font-size:10.5px;font-weight:700;letter-spacing:.15px;line-height:1.2;vertical-align:middle;border:1px solid transparent}
-.bdg-est{background:#1e3a8a;color:#dbeafe;border-color:#3b82f666}
-.bdg-les{background:#7f1d1d;color:#fee2e2;border-color:#ef444466}
-.bdg-ctr{background:#991b1b;color:#fef2f2;border-color:#f8717188}
-.bdg-wrn{background:#78350f;color:#fef3c7;border-color:#f59e0b88}
-.bdg-ng{background:#4c1d95;color:#ede9fe;border-color:#8b5cf666}
-.bdg-ln{background:#115e59;color:#ccfbf1;border-color:#14b8a666}
-.bdg-sc{background:#14532d;color:#dcfce7;border-color:#22c55e66;font-variant-numeric:tabular-nums}
-.bdg-sc-hi{background:#166534;color:#ffffff;border-color:#4ade80;font-variant-numeric:tabular-nums}
-.bdg-sc-lo{background:#374151;color:#f3f4f6;border-color:#6b728088;font-variant-numeric:tabular-nums}
-.bdg-lowmin{background:#451a03;color:#fde68a;border-color:#d9770688}
-.bdg-pilar{background:linear-gradient(135deg,#065f46,#15803d);color:#fef08a;border-color:#facc15aa;font-weight:800}
-.bdg-tit{background:#14532d;color:#bbf7d0;border-color:#4ade8088}
-.bdg-obs{background:#78350f;color:#fde68a;border-color:#f59e0b88}
-.bdg-neg{background:#7f1d1d;color:#fecaca;border-color:#f8717188}
-.fifa-card{background:linear-gradient(145deg,#182419 0%,#0f1610 55%,#1b261c 100%);border:1.5px solid #eab30888;border-radius:12px;padding:14px 16px;box-shadow:0 10px 28px #000a,inset 0 1px 0 #ffffff18;position:relative;overflow:hidden}
-.fifa-ovr{background:linear-gradient(180deg,#fde047 0%,#ca8a04 100%);color:#0b0f0b;border-radius:8px;padding:6px 11px;text-align:center;box-shadow:0 4px 12px #0008;border:1px solid #fef08a}
+/* Badges — semantic tokens strictly isolated from club colors */
+.bdg{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:5px;font-size:10px;font-weight:700;letter-spacing:.15px;line-height:1.2;vertical-align:middle;border:1px solid transparent;white-space:nowrap}
+.bdg-est{background:rgba(96,165,250,0.16);color:#bfdbfe;border-color:rgba(96,165,250,0.42)}
+.bdg-les{background:rgba(251,113,133,0.18);color:#fecdd3;border-color:rgba(251,113,133,0.45)}
+.bdg-ctr{background:rgba(244,63,94,0.2);color:#ffe4e6;border-color:rgba(251,113,133,0.5)}
+.bdg-wrn{background:rgba(251,191,36,0.16);color:#fef3c7;border-color:rgba(251,191,36,0.42)}
+.bdg-ng{background:rgba(167,139,250,0.18);color:#ede9fe;border-color:rgba(167,139,250,0.45)}
+.bdg-ln{background:rgba(45,212,191,0.14);color:#99f6e4;border-color:rgba(45,212,191,0.4)}
+.bdg-sc{background:rgba(52,211,153,0.16);color:#a7f3d0;border-color:rgba(52,211,153,0.38);font-variant-numeric:tabular-nums}
+.bdg-sc-hi{background:rgba(16,185,129,0.28);color:#ecfdf5;border-color:#34d399;font-variant-numeric:tabular-nums}
+.bdg-sc-lo{background:rgba(148,163,184,0.16);color:#e2e8f0;border-color:rgba(148,163,184,0.38);font-variant-numeric:tabular-nums}
+.bdg-lowmin{background:rgba(217,119,6,0.22);color:#fde68a;border-color:rgba(251,191,36,0.45)}
+.bdg-pilar{background:linear-gradient(135deg,rgba(16,185,129,0.35),rgba(5,150,105,0.45));color:#fef08a;border-color:rgba(250,204,21,0.6);font-weight:800}
+.bdg-tit{background:rgba(52,211,153,0.18);color:#a7f3d0;border-color:rgba(52,211,153,0.45)}
+.bdg-obs{background:rgba(251,191,36,0.16);color:#fde68a;border-color:rgba(251,191,36,0.45)}
+.bdg-neg{background:rgba(251,113,133,0.18);color:#fecdd3;border-color:rgba(251,113,133,0.45)}
+
+.fifa-card{
+  background:radial-gradient(ellipse 75% 60% at 0% 0%,var(--club-1-glow),transparent 70%),linear-gradient(145deg,#171b26 0%,#0f1219 55%,#181c28 100%);
+  border:1px solid rgba(251,191,36,0.45);border-radius:14px;padding:14px 16px;
+  box-shadow:0 12px 32px rgba(0,0,0,0.55),inset 0 1px 0 rgba(255,255,255,0.14);position:relative;overflow:hidden;
+}
+.fifa-ovr{background:linear-gradient(180deg,#fde047 0%,#ca8a04 100%);color:#0b0f0b;border-radius:9px;padding:6px 11px;text-align:center;box-shadow:0 4px 12px rgba(0,0,0,0.5);border:1px solid #fef08a}
 .fifa-ovr-elite{background:linear-gradient(180deg,#38bdf8 0%,#1d4ed8 100%);color:#fff;border-color:#93c5fd}
 .fifa-ovr-gold{background:linear-gradient(180deg,#fde047 0%,#ca8a04 100%);color:#0b0f0b;border-color:#fef08a}
 .fifa-ovr-silv{background:linear-gradient(180deg,#e2e8f0 0%,#94a3b8 100%);color:#0f172a;border-color:#f8fafc}
 .fifa-ovr-brz{background:linear-gradient(180deg,#fdba74 0%,#b45309 100%);color:#fff;border-color:#fed7aa}
-.vbtn{background:#0002;border:1px solid #0004;color:#000;font-size:9px;padding:1px 4px;border-radius:3px;line-height:14px;font-weight:700}.vbtn:hover{background:#0004}
+.vbtn{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);color:var(--tx);font-size:9.5px;padding:1px 5px;border-radius:4px;line-height:14px;font-weight:700}.vbtn:hover{background:rgba(255,255,255,0.22)}
 
-/* Modals & Slide-over Drawer */
-.modal-bg{position:fixed;inset:0;background:#000b;z-index:45;display:flex;align-items:center;justify-content:center;padding:16px}
-.modal{background:#151c15;border:1px solid var(--p);border-radius:10px;max-width:620px;width:100%;max-height:88vh;overflow:auto;padding:18px 20px;box-shadow:0 16px 40px #000d}
-.drawer-bg{position:fixed;inset:0;background:#0009;z-index:50;display:flex;justify-content:flex-end}
-.drawer{background:#121812;border-left:2px solid var(--p);width:min(540px,95vw);height:100%;overflow-y:auto;padding:22px;box-shadow:-12px 0 36px #000c;display:flex;flex-direction:column;gap:16px}
-.formula-box{background:#0b0f0b;border:1px solid #2c332c;border-left:3px solid var(--accent);border-radius:6px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#e5e7eb;overflow-x:auto}
+/* Modals & Slide-over Drawers (outer mold uses Liquid Glass) */
+.modal-bg{position:fixed;inset:0;background:rgba(4,5,8,0.72);z-index:55;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{
+  border-radius:20px;max-width:680px;width:100%;max-height:88vh;overflow:auto;padding:20px 22px;
+  animation:silkyIn 300ms var(--ease-silky) both;
+}
+.drawer-bg{position:fixed;inset:0;background:rgba(4,5,8,0.65);z-index:65;display:flex;justify-content:flex-end}
+.drawer{
+  width:min(540px,96vw);height:100%;overflow-y:auto;padding:22px;
+  border-radius:22px 0 0 22px;border-right:0;
+  display:flex;flex-direction:column;gap:16px;
+  animation:drawerIn 360ms var(--ease-silky) both;
+}
+@keyframes drawerIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:translateX(0)}}
+.formula-box{
+  background:rgba(8,9,12,0.82);border:1px solid var(--ln-hi);border-left:3px solid var(--club-3-ink);
+  border-radius:8px;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#e2e8f0;overflow-x:auto;
+}
 
-.sbox{background:#0d120d;border:1px solid var(--ln);border-radius:5px;padding:5px 8px;font-size:12px;color:var(--tx)}
-.pfilt{display:flex;gap:4px;margin-top:6px}.pfilt button{flex:1;font-size:11px;padding:4px 6px;background:#1a221a}.pfilt button.on{background:#166534;border-color:#4ade80;color:#fff;font-weight:700}
+.sbox{background:rgba(8,9,12,0.72);border:1px solid var(--ln-hi);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--tx)}
+.sbox::placeholder{color:var(--tx3)}
+.pfilt{display:flex;gap:4px;margin-top:6px;flex-wrap:wrap}
+.pfilt button{flex:1;min-width:52px;font-size:11px;padding:5px 6px;background:rgba(255,255,255,0.045);border-color:var(--ln-hi)}
+.pfilt button.on{background:var(--club-1);border-color:rgba(255,255,255,0.28);color:var(--on-club-1);font-weight:700}
 
-/* Sticky column for wide tables */
-.sticky-col{position:sticky;left:0;z-index:2;background:#dce0e6}
-th.sticky-col{z-index:3;background:#1c2a3a}
+/* Sticky column for wide tables (opaque obsidian background — zero backdrop-filter) */
+.sticky-col{position:sticky;left:0;z-index:2;background:#12151d}
+th.sticky-col{z-index:3;background:#181d28}
 
 /* Interactive Age Pyramid */
-.pyr-row{display:grid;grid-template-columns:145px 46px 1fr 64px;gap:10px;align-items:center;padding:7px 10px;border-radius:6px;background:#0e130e;border:1px solid #232b23;cursor:pointer;transition:background .15s,border-color .15s}
-.pyr-row:hover{background:#172117;border-color:#4ade8088}
-.pyr-row.active{background:#16301b;border-color:#4ade80;box-shadow:0 0 0 1px #4ade8055}
+.pyr-row{
+  display:grid;grid-template-columns:145px 46px 1fr 64px;gap:10px;align-items:center;
+  padding:7px 10px;border-radius:9px;background:rgba(255,255,255,0.03);border:1px solid var(--ln);
+  cursor:pointer;transition:background 180ms var(--ease-silky),border-color 180ms var(--ease-silky);
+}
+.pyr-row:hover{background:rgba(255,255,255,0.07);border-color:rgba(255,255,255,0.2)}
+.pyr-row.active{background:var(--club-1-soft);border-color:var(--club-3-ink);box-shadow:0 0 0 1px color-mix(in srgb,var(--club-3-ink) 35%,transparent)}
 
-/* Clean Transfer / Loan Tables */
-.mv-tbl th{background:#182430;font-size:11.5px;padding:6px 8px;text-align:left}
-.mv-tbl td{padding:5px 8px;border:1px solid #232b23;font-size:12.5px;height:32px}
-.sim-bar{background:linear-gradient(90deg,#122216,#162a1d);border:1px solid #4ade8066;border-radius:8px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between}
-.empty-state{padding:22px 16px;text-align:center;background:#0d120d;border:1px dashed #374151;border-radius:8px;color:var(--tx2);font-size:12.5px;line-height:1.5}
-.toast-banner{background:#16301b;border:1px solid #4ade8088;color:#dcfce7;padding:10px 16px;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12.5px}
-.trunc{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-</style></head><body><div id="root"></div>
+/* Clean Transfer / Loan Tables & Simulator Bar */
+.mv-tbl th{background:#181d28;font-size:11px;padding:7px 8px;text-align:left}
+.mv-tbl td{padding:6px 8px;border:1px solid rgba(255,255,255,0.08);font-size:12.5px;height:34px;background:rgba(17,19,25,0.85)}
+.sim-bar{
+  border-radius:16px;padding:14px 18px;display:flex;flex-wrap:wrap;gap:14px 22px;
+  align-items:center;justify-content:space-between;
+}
+.empty-state{
+  padding:24px 18px;text-align:center;background:rgba(255,255,255,0.025);
+  border:1px dashed var(--ln-hi);border-radius:12px;color:var(--tx2);font-size:12.5px;line-height:1.55;
+}
+.toast-banner{
+  border-radius:14px;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;
+  gap:12px;font-size:12.5px;color:#ecfdf5;
+  background:rgba(16,185,129,0.14);border:1px solid rgba(52,211,153,0.42);
+}
+
+/* Quick KPI Strip (Salários / Overview) */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:1100px){.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.kpi-grid{grid-template-columns:1fr}}
+.kpi-tile{padding:15px 17px;border-radius:14px;background:rgba(255,255,255,0.03);border:1px solid var(--ln);display:flex;flex-direction:column;gap:5px}
+.kpi-lbl{font-size:11px;font-weight:600;color:var(--tx2);text-transform:uppercase;letter-spacing:0.35px}
+
+/* Settings Drawer Helpers */
+.cfg-sec{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:rgba(255,255,255,0.03);border:1px solid var(--ln)}
+.cfg-sec h4{margin:0;font-size:12.5px;font-weight:700;letter-spacing:0.1px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cfg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:480px){.cfg-grid{grid-template-columns:1fr}}
+.cfg-field{display:flex;flex-direction:column;gap:4px;font-size:11px;color:var(--tx2)}
+.cfg-field input,.cfg-field select{background:rgba(8,9,12,0.75);border:1px solid var(--ln-hi);border-radius:8px;padding:6px 8px;color:var(--tx)}
+.cat-chip{display:flex;align-items:center;gap:6px;background:rgba(8,9,12,0.65);border:1px solid var(--ln-hi);border-radius:8px;padding:4px 6px}
+.cat-chip input[type=color]{width:26px;height:22px;padding:0;border:0;background:transparent;cursor:pointer;flex:none}
+.cat-chip input:not([type=color]){width:105px;padding:2px 4px}
+.rank-tbl tr{cursor:pointer;transition:background 140ms}
+.rank-tbl tr:hover td{background:rgba(255,255,255,0.055)}
+.rank-tbl td{padding:7px 9px;font-size:12px}
+</style></head><body>
+<div class="obsidian-backdrop" aria-hidden="true"></div>
+<div class="obsidian-grain" aria-hidden="true"></div>
+<svg id="lg-svg-defs" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+  <defs>
+    <filter id="lg-refract" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+      <feImage id="lg-refract-img" result="lensMap" preserveAspectRatio="none" x="0" y="0" width="100%" height="100%" href=""/>
+      <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="16" xChannelSelector="R" yChannelSelector="G" result="disp"/>
+      <feGaussianBlur in="disp" stdDeviation="0.4"/>
+    </filter>
+  </defs>
+</svg>
+<div id="root"></div>
 <script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
@@ -305,6 +753,301 @@ const samePlayerRef=(a,b)=>{
  return nz(a?.n)===nz(b?.n)&&!!nz(a?.n);
 };
 
+/* --- RODADA 6: OBSIDIAN CLUB OS v2 (60-30-10 COLOR ENGINE, LIQUID LENS, ROUTING) --- */
+const DEFAULT_CLUB_THEME={
+ c1:'#3b4254',c2:'#64748b',c3:'#ffffff',
+ intensity:'balanced',origin:'fallback',
+ customCrestDataUrl:'',autoCollapseTactics:true
+};
+const CLUB_COLOR_PRESETS={
+ '323':{c1:'#870A28',c2:'#00613C',c3:'#FFFFFF',label:'Fluminense FC'}
+};
+const CLUB_ALIAS_PRESETS=[
+ {keys:['fluminense','fluminense fc','fluminense football club','flu'],id:'323'}
+];
+const isValidHex=s=>/^#[0-9a-fA-F]{6}$/.test(String(s||'').trim());
+const normalizeHex=(s,fb='#3b4254')=>{
+ const t=String(s||'').trim();
+ if(/^#[0-9a-fA-F]{6}$/.test(t))return t.toUpperCase();
+ if(/^[0-9a-fA-F]{6}$/.test(t))return('#'+t).toUpperCase();
+ if(/^#[0-9a-fA-F]{3}$/.test(t))return('#'+t[1]+t[1]+t[2]+t[2]+t[3]+t[3]).toUpperCase();
+ return fb.toUpperCase();
+};
+const hexToRgb=hex=>{
+ const h=normalizeHex(hex,'#000000').slice(1);
+ return{r:parseInt(h.slice(0,2),16),g:parseInt(h.slice(2,4),16),b:parseInt(h.slice(4,6),16)};
+};
+const rgbToHex=(r,g,b)=>{
+ const cl=v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0');
+ return('#'+cl(r)+cl(g)+cl(b)).toUpperCase();
+};
+const rgbaStr=(hex,a)=>{const{r,g,b}=hexToRgb(hex);return`rgba(${r},${g},${b},${Number(a).toFixed(3)})`};
+const mixHex=(hexA,hexB,t=0.5)=>{
+ const a=hexToRgb(hexA),b=hexToRgb(hexB),k=Math.max(0,Math.min(1,t));
+ return rgbToHex(a.r+(b.r-a.r)*k,a.g+(b.g-a.g)*k,a.b+(b.b-a.b)*k);
+};
+const rgbToHsl=(r,g,b)=>{
+ const rn=r/255,gn=g/255,bn=b/255,mx=Math.max(rn,gn,bn),mn=Math.min(rn,gn,bn),d=mx-mn;
+ let h=0,s=0;const l=(mx+mn)/2;
+ if(d>0){
+  s=l>0.5?d/(2-mx-mn):d/(mx+mn);
+  if(mx===rn)h=((gn-bn)/d+(gn<bn?6:0))/6;
+  else if(mx===gn)h=((bn-rn)/d+2)/6;
+  else h=((rn-gn)/d+4)/6;
+ }
+ return{h:h*360,s,l};
+};
+const hslToRgb=(h,s,l)=>{
+ const hn=((h%360)+360)%360/360;
+ if(s===0){const v=Math.round(l*255);return{r:v,g:v,b:v}}
+ const q=l<0.5?l*(1+s):l+s-l*s,p=2*l-q;
+ const hue=t=>{let x=t;if(x<0)x+=1;if(x>1)x-=1;if(x<1/6)return p+(q-p)*6*x;if(x<1/2)return q;if(x<2/3)return p+(q-p)*(2/3-x)*6;return p};
+ return{r:Math.round(hue(hn+1/3)*255),g:Math.round(hue(hn)*255),b:Math.round(hue(hn-1/3)*255)};
+};
+const relLuminance=hex=>{
+ const{r,g,b}=hexToRgb(hex);
+ const lin=v=>{const s=v/255;return s<=0.03928?s/12.92:Math.pow((s+0.055)/1.055,2.4)};
+ return 0.2126*lin(r)+0.7152*lin(g)+0.0722*lin(b);
+};
+const contrastRatio=(h1,h2)=>{
+ const l1=relLuminance(h1),l2=relLuminance(h2);
+ return(Math.max(l1,l2)+0.05)/(Math.min(l1,l2)+0.05);
+};
+const ensureContrast=(fgHex,bgHex,minRatio=4.5)=>{
+ let fg=normalizeHex(fgHex,'#FFFFFF');
+ if(contrastRatio(fg,bgHex)>=minRatio)return fg;
+ const bgLum=relLuminance(bgHex);
+ const target=bgLum<0.35?'#FFFFFF':'#0B0D12';
+ for(let i=1;i<=20;i++){
+  const cand=mixHex(fg,target,i/20);
+  if(contrastRatio(cand,bgHex)>=minRatio)return cand;
+ }
+ return target;
+};
+const pickOnColor=bgHex=>{
+ const cW=contrastRatio(bgHex,'#FFFFFF'),cD=contrastRatio(bgHex,'#0B0D12');
+ return cW>=cD?'#FFFFFF':'#0B0D12';
+};
+const findClubPreset=(cid='',clubName='',myClub='')=>{
+ const idClean=String(cid||'').replace(/\D/g,'');
+ if(idClean&&CLUB_COLOR_PRESETS[idClean])return{...CLUB_COLOR_PRESETS[idClean],id:idClean};
+ const names=[myClub,clubName].map(x=>nz(x)).filter(Boolean);
+ for(const nm of names){
+  const hit=CLUB_ALIAS_PRESETS.find(a=>a.keys.some(k=>nm===k||nm.startsWith(k+' ')));
+  if(hit)return{...CLUB_COLOR_PRESETS[hit.id],id:hit.id};
+ }
+ return null;
+};
+const clubThemeOriginLabel=origin=>origin==='preset'?'Preset Oficial':origin==='auto'?'Auto (Escudo)':origin==='manual'?'Manual':'Fallback Neutro';
+
+const deriveClubTokens=rawTheme=>{
+ const t={...DEFAULT_CLUB_THEME,...(rawTheme||{})};
+ const c1Raw=normalizeHex(t.c1,'#3B4254');
+ const c2Raw=normalizeHex(t.c2,'#64748B');
+ const c3Raw=normalizeHex(t.c3,'#FFFFFF');
+ const intensity=t.intensity==='subtle'?'subtle':t.intensity==='intense'?'intense':'balanced';
+ const mult=intensity==='subtle'?{bg1:0.12,bg2:0.08,glow:0.15,rim:0.18,soft:0.12}
+  :intensity==='intense'?{bg1:0.30,bg2:0.20,glow:0.34,rim:0.38,soft:0.26}
+  :{bg1:0.20,bg2:0.14,glow:0.24,rim:0.28,soft:0.18};
+ const l1=relLuminance(c1Raw),l2=relLuminance(c2Raw);
+ // Guardrail: very light c1 stays safe on obsidian backdrop; near-black c1 lifts rim/glow via slate
+ const hsl1=rgbToHsl(hexToRgb(c1Raw).r,hexToRgb(c1Raw).g,hexToRgb(c1Raw).b);
+ let c1Surface=c1Raw;
+ if(l1>0.68){
+  const dRgb=hslToRgb(hsl1.h,Math.min(0.65,hsl1.s*0.85),0.32);
+  c1Surface=rgbToHex(dRgb.r,dRgb.g,dRgb.b);
+ }
+ let c1Ambient=c1Surface;
+ if(l1<0.06)c1Ambient=mixHex(c1Raw,'#64748B',0.48);
+ const c2Ambient=l2<0.06?mixHex(c2Raw,'#64748B',0.45):l2>0.72?mixHex(c2Raw,'#94A3B8',0.42):c2Raw;
+ const club3Ink=ensureContrast(c3Raw,'#111319',4.5);
+ const onClub1=pickOnColor(c1Raw);
+ const onClub2=pickOnColor(c2Raw);
+ const onClubAccent=l1>0.55?'#0B0D12':'#FFFFFF';
+ return{
+  '--club-1':c1Raw,'--club-2':c2Raw,'--club-3':c3Raw,
+  '--club-1-soft':rgbaStr(c1Ambient,mult.soft),
+  '--club-2-soft':rgbaStr(c2Ambient,mult.soft*0.85),
+  '--club-1-glow':rgbaStr(c1Ambient,mult.glow),
+  '--club-2-rim':rgbaStr(c2Ambient,mult.rim),
+  '--club-bg-1':rgbaStr(c1Ambient,mult.bg1),
+  '--club-bg-2':rgbaStr(c2Ambient,mult.bg2),
+  '--club-3-ink':club3Ink,
+  '--on-club-1':onClub1,
+  '--on-club-2':onClub2,
+  '--on-club-accent':onClubAccent,
+  '--bg':'#08090c',
+  '--p':club3Ink,
+  '--hd':mixHex('#161922',c1Ambient,0.34),
+  '--accent':club3Ink,
+  _meta:{l1,l2,c1LightGuard:l1>0.68,c1DarkGuard:l1<0.06,contrast3:Number(contrastRatio(club3Ink,'#111319').toFixed(2)),contrastOn1:Number(contrastRatio(onClub1,c1Raw).toFixed(2)),contrastOn2:Number(contrastRatio(onClub2,c2Raw).toFixed(2))}
+ };
+};
+const applyClubTokens=tokens=>{
+ if(typeof document==='undefined'||!tokens)return;
+ const root=document.documentElement.style;
+ Object.keys(tokens).forEach(k=>{if(k.startsWith('--'))root.setProperty(k,tokens[k])});
+};
+
+// Layer 1: Deterministic K-Means (k=6, 8 iters, ZERO Math.random) on 48x48 offscreen canvas
+const extractPaletteFromPixels=rgba=>{
+ const pts=[];
+ for(let i=0;i<rgba.length;i+=4){
+  const r=rgba[i],g=rgba[i+1],b=rgba[i+2],a=rgba[i+3];
+  if(a<180)continue;
+  const maxC=Math.max(r,g,b)/255;
+  if(maxC<0.08)continue; // filter near-black
+  const{s,l}=rgbToHsl(r,g,b);
+  let w=1+0.55*s;
+  if(l>0.90&&s<0.14)w*=0.15; // attenuate pure white dominance
+  else if(l<0.14)w*=0.45;
+  pts.push({r,g,b,s,l,w});
+ }
+ if(pts.length<6)return null;
+ // Deterministic initial centroids evenly spread by luminance-sorted quantile
+ const sorted=[...pts].sort((a,b)=>(a.r*0.299+a.g*0.587+a.b*0.114)-(b.r*0.299+b.g*0.587+b.b*0.114)||a.r-b.r);
+ const K=6,cents=[];
+ for(let k=0;k<K;k++){
+  const idx=Math.min(sorted.length-1,Math.floor(((k+0.5)/K)*sorted.length));
+  cents.push({r:sorted[idx].r,g:sorted[idx].g,b:sorted[idx].b,w:0});
+ }
+ for(let it=0;it<8;it++){
+  const acc=Array.from({length:K},()=>({r:0,g:0,b:0,w:0}));
+  for(let i=0;i<pts.length;i++){
+   const p=pts[i];let best=0,bestD=1e18;
+   for(let k=0;k<K;k++){
+    const dr=p.r-cents[k].r,dg=p.g-cents[k].g,db=p.b-cents[k].b;
+    const dist=dr*dr+dg*dg+db*db;
+    if(dist<bestD){bestD=dist;best=k}
+   }
+   acc[best].r+=p.r*p.w;acc[best].g+=p.g*p.w;acc[best].b+=p.b*p.w;acc[best].w+=p.w;
+  }
+  for(let k=0;k<K;k++){
+   if(acc[k].w>0){cents[k]={r:acc[k].r/acc[k].w,g:acc[k].g/acc[k].w,b:acc[k].b/acc[k].w,w:acc[k].w}}
+   else cents[k].w=0;
+  }
+ }
+ const valid=cents.filter(c=>c.w>0).map(c=>{
+  const hex=rgbToHex(c.r,c.g,c.b),{h,s,l}=rgbToHsl(c.r,c.g,c.b);
+  return{...c,hex,h,s,l};
+ }).sort((a,b)=>b.w-a.w);
+ if(!valid.length)return null;
+ const distRgb=(a,b)=>Math.hypot(a.r-b.r,a.g-b.g,a.b-b.b);
+ const hueDiff=(a,b)=>{const d=Math.abs(a.h-b.h);return Math.min(d,360-d)};
+ const c1=valid.find(c=>!(c.l>0.92&&c.s<0.12))||valid[0];
+ const c2=valid.find(c=>c!==c1&&!(c.l>0.92&&c.s<0.12)&&(distRgb(c,c1)>=55||hueDiff(c,c1)>=32))
+  ||valid.find(c=>c!==c1&&distRgb(c,c1)>=48)
+  ||null;
+ const c3Cand=valid.find(c=>c!==c1&&c!==c2&&distRgb(c,c1)>=50&&(!c2||distRgb(c,c2)>=45)&&c.l>=0.55);
+ const finalC2=c2?c2.hex:(relLuminance(c1.hex)>0.45?'#475569':'#D8DCE6');
+ const finalC3=c3Cand?c3Cand.hex:(relLuminance(c1.hex)>0.72?'#D8DCE6':'#FFFFFF');
+ return{c1:c1.hex,c2:finalC2,c3:finalC3,origin:'auto'};
+};
+const extractPaletteFromImage=imgEl=>{
+ try{
+  const S=48,cv=document.createElement('canvas');cv.width=S;cv.height=S;
+  const ctx=cv.getContext('2d',{willReadFrequently:true});
+  ctx.clearRect(0,0,S,S);ctx.drawImage(imgEl,0,0,S,S);
+  const data=ctx.getImageData(0,0,S,S).data;
+  return extractPaletteFromPixels(data);
+ }catch(e){return null}
+};
+const tryExtractFromCrestUrl=url=>new Promise(resolve=>{
+ if(!url){resolve(null);return}
+ let done=false;
+ const finish=v=>{if(!done){done=true;resolve(v)}};
+ const timer=setTimeout(()=>finish(null),4500);
+ const im=new Image();
+ if(!String(url).startsWith('data:'))im.crossOrigin='anonymous';
+ im.referrerPolicy='no-referrer';
+ im.onload=()=>{clearTimeout(timer);finish(extractPaletteFromImage(im))};
+ im.onerror=()=>{clearTimeout(timer);finish(null)};
+ im.src=url;
+});
+
+// Optical Liquid Glass lens map (128x128 smooth rounded bevel — ZERO feTurbulence)
+const buildLiquidLensMap=()=>{
+ try{
+  const N=128,cv=document.createElement('canvas');cv.width=N;cv.height=N;
+  const ctx=cv.getContext('2d'),img=ctx.createImageData(N,N),d=img.data;
+  const edge=0.22; // bevel thickness relative to half-width
+  for(let y=0;y<N;y++){
+   const ny=(y/(N-1))*2-1;
+   for(let x=0;x<N;x++){
+    const nx=(x/(N-1))*2-1;
+    // Rounded-box signed distance approximation
+    const ax=Math.abs(nx),ay=Math.abs(ny);
+    const maxA=Math.max(ax,ay);
+    let dx=0,dy=0;
+    if(maxA>1-edge){
+     const t=Math.min(1,(maxA-(1-edge))/edge);
+     const curve=Math.sin(t*Math.PI*0.5)*t; // smooth zero-derivative center -> edge refraction
+     const len=Math.hypot(nx,ny)||1;
+     dx=-(nx/len)*curve*0.85;
+     dy=-(ny/len)*curve*0.85;
+    }
+    const i=(y*N+x)*4;
+    d[i]=Math.round(128+dx*127);
+    d[i+1]=Math.round(128+dy*127);
+    d[i+2]=128;
+    d[i+3]=255;
+   }
+  }
+  ctx.putImageData(img,0,0);
+  return cv.toDataURL('image/png');
+ }catch(e){return''}
+};
+
+// Navigation: 6 human super-tabs + legacy route mapper
+const SUPER_TABS=[
+ {id:'inicio',label:'Início',short:'Início',subs:[]},
+ {id:'formacao',label:'Formação',short:'Formação',subs:[{id:'profundidade',label:'Profundidade'},{id:'saidas',label:'Saídas & Empréstimos'},{id:'observados',label:'Observados'}]},
+ {id:'salarios',label:'Salários',short:'Salários',subs:[{id:'visao',label:'Visão da Folha'},{id:'orcamento',label:'Orçamento & Caixa'},{id:'compras',label:'Plano de Compras'}]},
+ {id:'desempenho',label:'Desempenho',short:'Desempenho',subs:[{id:'pareto',label:'Custo-Benefício'},{id:'ranking',label:'Ranking'},{id:'comparar',label:'Comparar'}]},
+ {id:'mercado',label:'Mercado',short:'Mercado',subs:[{id:'elenco',label:'Meu Elenco'},{id:'liga',label:'Mercado da Liga'},{id:'todos',label:'Todos'},{id:'importar',label:'Importar FM'}]},
+ {id:'campo',label:'Campo Tático',short:'Campo',subs:[]}
+];
+const mapLegacyRoute=old=>{
+ const k=String(old??'').trim().toLowerCase();
+ if(k==='1'||k==='tac'||k==='campo'||k==='campinho')return{tab:'campo',sub:''};
+ if(k==='squad'||k==='form'||k==='profundidade')return{tab:'formacao',sub:'profundidade'};
+ if(k==='out'||k==='saidas'||k==='sell'||k==='loan')return{tab:'formacao',sub:'saidas'};
+ if(k==='fut'||k==='observados'||k==='dicas')return{tab:'formacao',sub:'observados'};
+ if(k==='salarios'||k==='visao'||k==='folha')return{tab:'salarios',sub:'visao'};
+ if(k==='bud'||k==='fin'||k==='orcamento')return{tab:'salarios',sub:'orcamento'};
+ if(k==='buy'||k==='compras')return{tab:'salarios',sub:'compras'};
+ if(k==='pareto'||k==='desempenho')return{tab:'desempenho',sub:'pareto'};
+ if(k==='dados'||k==='ranking')return{tab:'desempenho',sub:'ranking'};
+ if(k==='cmp'||k==='comparar')return{tab:'desempenho',sub:'comparar'};
+ if(k==='imp'||k==='importar')return{tab:'mercado',sub:'importar'};
+ if(k==='mercado'||k==='liga')return{tab:'mercado',sub:'liga'};
+ if(k==='elenco')return{tab:'mercado',sub:'elenco'};
+ if(k==='todos')return{tab:'mercado',sub:'todos'};
+ return{tab:'inicio',sub:''};
+};
+function NavIcon({name,sz=18}){
+ const p={width:sz,height:sz,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.75,strokeLinecap:'round',strokeLinejoin:'round'};
+ if(name==='inicio')return html`<svg ...${p}><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></svg>`;
+ if(name==='formacao')return html`<svg ...${p}><circle cx="9" cy="7" r="3"/><path d="M3 20v-1a5 5 0 0 1 10 0v1"/><circle cx="17" cy="9" r="2.5"/><path d="M15 20v-1a4 4 0 0 1 6-3.4"/></svg>`;
+ if(name==='salarios')return html`<svg ...${p}><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.5"/><path d="M6.5 12h.01M17.5 12h.01"/></svg>`;
+ if(name==='desempenho')return html`<svg ...${p}><path d="M4 19V5"/><path d="M4 19h16"/><path d="m7 15 4-4 3.5 3L20 7.5"/><circle cx="20" cy="7.5" r="1.2"/></svg>`;
+ if(name==='mercado')return html`<svg ...${p}><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/><path d="M8.5 11h5M11 8.5v5"/></svg>`;
+ if(name==='campo')return html`<svg ...${p}><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><line x1="12" y1="4.5" x2="12" y2="19.5"/><circle cx="12" cy="12" r="2.8"/><path d="M2.5 8.5h3.5v7H2.5M21.5 8.5h-3.5v7h3.5"/></svg>`;
+ if(name==='sliders')return html`<svg ...${p}><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2" fill="var(--surf-1)"/><circle cx="15" cy="12" r="2" fill="var(--surf-1)"/><circle cx="10" cy="17" r="2" fill="var(--surf-1)"/></svg>`;
+ if(name==='book')return html`<svg ...${p}><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/></svg>`;
+ if(name==='collapse')return html`<svg ...${p}><rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="9" y1="4" x2="9" y2="20"/><path d="m15 10-2 2 2 2"/></svg>`;
+ if(name==='expand')return html`<svg ...${p}><rect x="3" y="4" width="18" height="16" rx="2.5"/><line x1="9" y1="4" x2="9" y2="20"/><path d="m13 10 2 2-2 2"/></svg>`;
+ if(name==='download')return html`<svg ...${p}><path d="M12 3v12"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 19.5h16"/></svg>`;
+ return html`<svg ...${p}><circle cx="12" cy="12" r="8"/></svg>`;
+}
+const uiLoad=(k,fb)=>{try{const v=localStorage.getItem(k);return v===null?fb:v}catch(e){return fb}};
+const uiSave=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(e){}};
+const resolveInitialClubTheme=d=>{
+ const preset=findClubPreset(d.cid,d.club,d.myClub);
+ if(preset)return{...DEFAULT_CLUB_THEME,c1:preset.c1,c2:preset.c2,c3:preset.c3,origin:'preset'};
+ return{...DEFAULT_CLUB_THEME};
+};
+
 const norm=d=>{
  if(!d.bm3){d.ballMode=d.ballMode==='crest'?'crest':'det';d.bm3=1}
  if(d.heads&&d.heads[2]==='Jovens / Para trabalhar')d.heads[2]='Jovens e/ou Substitutos';
@@ -334,6 +1077,23 @@ const norm=d=>{
  if(d.myClub===undefined)d.myClub='';
  if(!d.impMode)d.impMode='auto';
  if(d.homeNat===undefined)d.homeNat='BRA';
+ // Persist d.clubTheme OUTSIDE d._impRev (zero statistical recalculation)
+ if(!d.clubTheme||typeof d.clubTheme!=='object'){
+  d.clubTheme=resolveInitialClubTheme(d);
+ }else{
+  const preset=findClubPreset(d.cid,d.club,d.myClub);
+  const ct=d.clubTheme;
+  const promotePreset=!!(preset&&(!ct.origin||ct.origin==='fallback'));
+  d.clubTheme={
+   c1:promotePreset?preset.c1:normalizeHex(ct.c1,preset?preset.c1:DEFAULT_CLUB_THEME.c1),
+   c2:promotePreset?preset.c2:normalizeHex(ct.c2,preset?preset.c2:DEFAULT_CLUB_THEME.c2),
+   c3:promotePreset?preset.c3:normalizeHex(ct.c3,preset?preset.c3:DEFAULT_CLUB_THEME.c3),
+   intensity:['subtle','balanced','intense'].includes(ct.intensity)?ct.intensity:'balanced',
+   origin:promotePreset?'preset':(['preset','auto','manual','fallback'].includes(ct.origin)?ct.origin:(preset?'preset':'fallback')),
+   customCrestDataUrl:typeof ct.customCrestDataUrl==='string'?ct.customCrestDataUrl:'',
+   autoCollapseTactics:ct.autoCollapseTactics!==false
+  };
+ }
  d.sell=(d.sell||[]).map(r=>({sim:true,reason:'',id:'',...r}));
  d.loan=(d.loan||[]).map(r=>({sim:true,pctSal:100,id:'',...r}));
  d.buy=(d.buy||[]).map(r=>({id:'',...r}));
@@ -407,6 +1167,7 @@ const row=(pos,a=[],r=[])=>({pos,s:[0,1,2].map(i=>sl(a[i]||'',i==0?r[0]||'':'',r
 const initial=()=>({
  id:uid(),schemaVer:6,_impRev:0,club:'Novo clube',myClub:'',impMode:'auto',homeNat:'BRA',season:String(new Date().getFullYear()),cur:'€',salMult:12,rate:6,limit:9,limSet:1,minMins:390,mRef:390,idxMethod:'weighted',pct:35,vT:0,vS:0,cid:'',ccust:'',tips:[],
  cats:CATS(),colors:{p:'#d0d0d0',bg:'#0b0f0b',hd:'#1b2a1b'},
+ clubTheme:{...DEFAULT_CLUB_THEME},
  titles:{form:'Formação do clube',sell:'Jogadores para Venda / Dispensa',loan:'Jogadores para Empréstimo',fut:'Contratações futuras / Observar',buy:'Compras Planejadas',fin:'Resumo Financeiro & Orçamento',fo:'Estrangeiros'},
  heads:['Titular','Reservas','Jovens e/ou Substitutos'],fheads:['Observar','Contratados Reservas','Contratados Substitutos'],
  form:[row('Goleiro'),row('Zagueiro'),row('Zagueiro'),row('Lateral'),row('Lateral'),row('Volante'),row('Volante'),row('Meia armador'),row('Meia armador'),row('Meia armador'),row('Atacante')],
@@ -1466,8 +2227,8 @@ function Money({v,on,cur,cls}){
 }
 
 function Sec({d,u,k,children,cls,fixed,nav,extra}){
- const nb=(side,t,ti)=>html`<button title=${ti} onClick=${nav&&(side==='left'?(nav.l||nav.go):(nav.r||nav.go))} style=${{position:'absolute',top:'50%',transform:'translateY(-50%)',[side]:8,width:24,height:24,borderRadius:'50%',border:'1px solid #ffffff44',background:'#10140f',color:'#fff',fontSize:14,fontWeight:700,lineHeight:1,cursor:'pointer',padding:0}}>${t}</button>`;
- return html`<div class="sec"><h3 style=${{background:d.colors.hd,position:'relative'}}>${nav&&nb('left','‹',nav.t)}${nav&&nb('right','›',nav.t)}${fixed?html`<input value=${fixed} readOnly tabIndex=${-1} style=${{pointerEvents:'none',cursor:'default'}}/>`:html`<input value=${d.titles[k]} onChange=${e=>u(x=>{x.titles[k]=e.target.value})}/>`}${extra}</h3><div class="b ${cls||''}">${children}</div></div>`;
+ const nb=(side,t,ti)=>html`<button title=${ti} onClick=${nav&&(side==='left'?(nav.l||nav.go):(nav.r||nav.go))} style=${{position:'absolute',top:'50%',transform:'translateY(-50%)',[side]:8,width:24,height:24,borderRadius:'50%',border:'1px solid #ffffff33',background:'rgba(8,9,12,0.72)',color:'#fff',fontSize:14,fontWeight:700,lineHeight:1,cursor:'pointer',padding:0}}>${t}</button>`;
+ return html`<div class="sec"><h3 style=${{position:'relative'}}>${nav&&nb('left','‹',nav.t)}${nav&&nb('right','›',nav.t)}${fixed?html`<input value=${fixed} readOnly tabIndex=${-1} style=${{pointerEvents:'none',cursor:'default'}}/>`:html`<input value=${d.titles[k]} onChange=${e=>u(x=>{x.titles[k]=e.target.value})}/>`}${extra}</h3><div class="b ${cls||''}">${children}</div></div>`;
 }
 
 function Acts({i,list,u,clr}){
@@ -1585,13 +2346,14 @@ function Tbl({d,u,k,cols,dlId}){
 
 function Escudo({d,u}){
  const[st,setSt]=useState('load'),id=String(d.cid??'').replace(/\D/g,'');
- useEffect(()=>{setSt('load')},[id]);
- const url=d.ccust||`https://sortitoutsi.b-cdn.net/uploads/team/club_${id}.png`;
- const setCustom=()=>{const v=prompt('Cole a URL de um escudo PNG/JPG (ou deixe vazio para usar o Club ID do Sortitoutsi):',d.ccust||'');if(v!==null)u(x=>{x.ccust=v.trim()})};
- return html`<div class="sec"><h3 style=${{background:d.colors.hd}}><input value=${d.titles.escudo??'Escudo do clube'} onChange=${e=>u(x=>{x.titles.escudo=e.target.value})}/></h3>
- <div class="crest"><div class="cid"><span>Club ID:</span><input inputMode="numeric" title="ID do clube" value=${d.cid??''} onChange=${e=>u(x=>{x.cid=e.target.value.replace(/\D/g,'');x.ccust=''})}/></div>
- <div class="cbox" onClick=${setCustom} title="Clique para definir uma URL personalizada (útil para times de patch)">${(id||d.ccust)&&st!=='err'&&html`<img key=${url} src=${url} alt="Escudo" referrerPolicy="no-referrer" onLoad=${()=>setSt('ok')} onError=${()=>setSt('err')} style=${{opacity:st==='ok'?1:0}}/>`}
-  ${st!=='ok'&&html`<div class="cmsg">${!id&&!d.ccust?'Digite o Club ID (ou clique para colar URL)':st==='err'?'Escudo indisponível. Confira o ID ou clique para colar URL.':'Carregando…'}</div>`}</div></div></div>`;
+ const customData=d.clubTheme?.customCrestDataUrl||'';
+ const url=customData||d.ccust||(id?`https://sortitoutsi.b-cdn.net/uploads/team/club_${id}.png`:'');
+ useEffect(()=>{setSt(url?'load':'empty')},[url]);
+ const setCustom=()=>{const v=prompt('Cole a URL de um escudo PNG/JPG (ou deixe vazio para usar o Club ID do Sortitoutsi):',d.ccust||'');if(v!==null)u(x=>{x.ccust=v.trim();if(v.trim()&&x.clubTheme)x.clubTheme.customCrestDataUrl=''})};
+ return html`<div class="sec"><h3><input value=${d.titles.escudo??'Escudo do clube'} onChange=${e=>u(x=>{x.titles.escudo=e.target.value})}/></h3>
+ <div class="crest"><div class="cid"><span>Club ID:</span><input inputMode="numeric" title="ID do clube" value=${d.cid??''} onChange=${e=>{const nextId=e.target.value.replace(/\D/g,'');u(x=>{x.cid=nextId;x.ccust='';const pr=findClubPreset(nextId,x.club,x.myClub);if(pr&&x.clubTheme&&x.clubTheme.origin!=='manual'){x.clubTheme={...x.clubTheme,c1:pr.c1,c2:pr.c2,c3:pr.c3,origin:'preset'}}})}}/></div>
+ <div class="cbox" onClick=${setCustom} title="Clique para definir uma URL personalizada (útil para times de patch)">${url&&st!=='err'&&html`<img key=${url} src=${url} alt="Escudo" referrerPolicy="no-referrer" onLoad=${()=>setSt('ok')} onError=${()=>setSt('err')} style=${{opacity:st==='ok'?1:0}}/>`}
+  ${st!=='ok'&&html`<div class="cmsg">${!url?'Digite o Club ID (ou clique para colar URL)':st==='err'?'Escudo indisponível. Confira o ID ou clique para colar URL.':'Carregando…'}</div>`}</div></div></div>`;
 }
 
 /* --- ROUND 5 HELPERS: FORMATAÇÃO MONETÁRIA, LOOKUP POR ID, COMPRAS & BUDGET SUMMARY --- */
@@ -2243,7 +3005,7 @@ function MovementSection({d,u,scoresObj,budget:budgetProp,onInspect}){
   </div>
 
   <!-- FLOATING / FOOTER IMPACT SIMULATOR BAR -->
-  <div class="sim-bar">
+  <div class="sim-bar liquid-glass lg-refractive">
    <div>
     <div style=${{fontSize:11,textTransform:'uppercase',letterSpacing:'.4px',color:'#86efac',fontWeight:800}}>⚡ Simulador de Impacto no Elenco & Orçamento</div>
     <div style=${{fontSize:12,color:'var(--tx2)',marginTop:2}}>Folha recorrente e caixa de transferências são apurados separadamente (taxas de empréstimo entram como receita única).</div>
@@ -2437,7 +3199,7 @@ function MethodologyDrawer({d,u,scoresObj,onClose}){
   return first?{r:first,det:getDet(scoresObj,first)}:null;
  },[act,scoresObj,mRef]);
 
- return html`<div class="drawer-bg" onClick=${onClose}><div class="drawer" onClick=${e=>e.stopPropagation()}>
+ return html`<div class="drawer-bg" onClick=${onClose}><div class="drawer liquid-glass lg-refractive" onClick=${e=>e.stopPropagation()}>
   <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',borderBottom:'1px solid var(--ln)',paddingBottom:12}}>
    <div>
     <h3 style=${{margin:0,fontSize:18,color:'#ffe600'}}>📐 Motor Estatístico v6.0 (3 Camadas)</h3>
@@ -2584,7 +3346,7 @@ function PlayerModal({p,det,d,u,onClose}){
  const strongPillars=hexPillars.filter(ax=>ax.val!==null&&ax.val!==undefined&&ax.val>=77).sort((a,b)=>b.val-a.val);
  const weakPillars=hexPillars.filter(ax=>ax.val!==null&&ax.val!==undefined&&ax.val<66).sort((a,b)=>a.val-b.val);
 
- return html`<div class="modal-bg" onClick=${onClose}><div class="modal" style=${{maxWidth:690}} onClick=${e=>e.stopPropagation()}>
+ return html`<div class="modal-bg" onClick=${onClose}><div class="modal liquid-glass lg-refractive" style=${{maxWidth:690}} onClick=${e=>e.stopPropagation()}>
   <!-- FIFA CARD HEADER -->
   <div class="fifa-card">
    <div style=${{display:'flex',gap:14,alignItems:'center'}}>
@@ -2696,7 +3458,7 @@ function PlayerModal({p,det,d,u,onClose}){
 }
 
 /* --- SCOUTING & IMPORTED SQUAD LIST (STICKY COLUMN + LOW SAMPLE BADGES + TOOLTIPS) --- */
-function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImportDiag,onInspect}){
+function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImportDiag,onInspect,tableHeight=440}){
  const L=d.imp||[],{sel,setSel}=React.useContext(SwCtx),S=d.impSort||null,flt=d.impFlt||'act';
  const[q,setQ]=useState('');
  const clubCounts=useMemo(()=>getClubCounts(L),[L]);
@@ -2903,6 +3665,10 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
      if(autoMyClub){x.myClub=autoMyClub;x.impFlt='act'}
      else x.myClub='';
     }
+    const pr=findClubPreset(x.cid,x.club,x.myClub);
+    if(pr&&x.clubTheme&&x.clubTheme.origin!=='manual'){
+     x.clubTheme={...x.clubTheme,c1:pr.c1,c2:pr.c2,c3:pr.c3,origin:'preset'};
+    }
    });
   });
  };
@@ -2958,7 +3724,7 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
   </div>`}
  </div>
  ${!L.length?html`<div class="pad"><div class="empty-state">Nenhum atleta importado.<br/>Exporte a vista do elenco no FM 2024 (<b>Ctrl+P → Página Web HTML</b>) contendo colunas como <i>Nome, Posição, Idade, Mins, Cl Méd, Salário</i> (IDU opcional).</div></div>`:(multiClub&&!resolvedClub&&flt==='act')?html`<div class="pad"><div class="empty-state">Modo <b>Liga/Mercado</b> detectado (${clubCounts.length} clubes, ${L.length} atletas).<br/>Escolha seu time no seletor <b>Meu Clube</b> acima para isolar o elenco, ou clique em <b>Mercado (${loanCnt})</b> / <b>Todos (${L.length})</b>.</div></div>`:html`
- <div style=${{height:380,overflow:'auto'}}><table><thead><tr>
+ <div style=${{height:tableHeight,overflow:'auto'}}><table><thead><tr>
   <th style=${{width:34}}></th>
   <th class="sh sticky-col" title="Ordenar por Nome (A–Z / Z–A)" onClick=${()=>sortBy('n')}>Jogador${ar('n')}</th>
   <th class="sh" style=${{width:40}} title="Nota Média do FM" onClick=${()=>sortBy('med')}>Méd${ar('med')}</th>
@@ -2966,8 +3732,8 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
   <th class="sh" style=${{width:40}} title="Idx Pos (0–100 · Disputa intra-setor ou Liga se N<2/Mercado)" onClick=${()=>sortBy('pos')}>Pos${ar('pos')}</th>
   <th class="sh" style=${{width:42}} title="Idx Geral (0–100 · 45% Liga · 25% Pos · 20% Nota · 10% Min)" onClick=${()=>sortBy('ger')}>Ger${ar('ger')}</th>
   <th class="sh" style=${{width:44}} title="Minutos Jogados (M_ref bayesiano: ${scoresObj.mRef||390}')" onClick=${()=>sortBy('min')}>Min${ar('min')}</th>
-  <th class="sh" style=${{width:82}} title="Salário (${d.salMult===52?'Semanal':'Mensal'})" onClick=${()=>sortBy('sal')}>Salário${ar('sal')}</th>
-  <th></th>
+  <th class="sh" style=${{width:124}} title="Salário (${d.salMult===52?'Semanal':'Mensal'})" onClick=${()=>sortBy('sal')}>Salário${ar('sal')}</th>
+  <th style=${{width:52}}></th>
  </tr></thead><tbody>
  ${ord.map(i=>{
   const r=L[i],det=getDet(scoresObj,r),ey=expYear(r.exp),isOtherClub=resolvedClub&&r.club&&r.club!=='-'&&nz(r.club)!==nz(resolvedClub);
@@ -2994,7 +3760,7 @@ function Imp({d,u,scoresObj,posFilter,setPosFilter,ageFilter,setAgeFilter,onImpo
     </div>
    </td>
    <td class="imp c tnum" style=${{fontWeight:700,fontSize:11.5}}>${r.med||'—'}</td>
-   <td class="imp c tnum" style=${{background:'#121812'}} title=${det?`OVR Externo: ${det.ovr??'—'} (${det.secShort})`:''}>${det&&det.ovr!=null?html`<b style=${{color:ovrCol,fontSize:12}}>${det.ovr}</b>`:'—'}</td>
+   <td class="imp c tnum" style=${{background:'#151923'}} title=${det?`OVR Externo: ${det.ovr??'—'} (${det.secShort})`:''}>${det&&det.ovr!=null?html`<b style=${{color:ovrCol,fontSize:12}}>${det.ovr}</b>`:'—'}</td>
    <td class="imp c tnum" title=${det?`Idx Posicional (${det.secShort} · ${idxPosSourceLabel(det.idxPosSource)}): ${det.idxPos??'—'}/100`:''}>${det&&det.idxPos!=null?html`<span class=${posCls} style=${{padding:'1px 5px'}}>${det.idxPos}</span>`:'—'}</td>
    <td class="imp c tnum" title=${det?`Idx Geral: ${det.idxGeral??'—'}/100 · Liga: ${det.idxLiga??'—'} · ${det.mgmt.label}`:''}>${det&&det.idxGeral!=null?html`<span class=${gerCls} style=${{padding:'1px 5px'}}>${det.idxGeral}</span>`:'—'}</td>
    <td class="imp c tnum" style=${{fontSize:11}}>${mins?mins+"'":'—'}</td>
@@ -3089,7 +3855,7 @@ function CompareModal({d,u,act=[],marketPool=[],scoresObj,onClose}){
   return html`<button disabled=${inBuy} onClick=${()=>u(x=>{addPlayerToBuy(player,det,x)})} style=${{fontSize:10.5,padding:'2px 7px',background:inBuy?'#166534':'#15803d',borderColor:'#4ade80',color:'#fff',fontWeight:700,cursor:inBuy?'default':'pointer'}}>${inBuy?'✓ Em Compras':'+ Compras Planejadas'}</button>`;
  };
 
- return html`<div class="modal-bg" onClick=${onClose}><div class="modal" style=${{maxWidth:740}} onClick=${e=>e.stopPropagation()}>
+ return html`<div class="modal-bg" onClick=${onClose}><div class="modal liquid-glass lg-refractive" style=${{maxWidth:740}} onClick=${e=>e.stopPropagation()}>
   <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8,gap:8,flexWrap:'wrap'}}>
    <b style=${{fontSize:15}}>⚖️ Comparador Cruzado (Elenco × Mercado Série A)</b>
    <div style=${{display:'flex',gap:6,alignItems:'center'}}>
@@ -3341,7 +4107,7 @@ const rs=(s,i)=>{const t=s.t||'pen',st={stroke:s.c,strokeWidth:s.w,fill:'none',s
 function Campo({d,u}){
  const ref=React.useRef(),er=React.useRef(false),[dg,setDg]=useState(null),[tool,setTool]=useState(''),[fill,setFill]=useState(false),[cur,setCur]=useState(null),[hist,setHist]=useState([]),[po,setPo]=useState(false),[pc,setPc]=useState('#ffd54a'),[pw,setPw]=useState(4),pen=!!tool,T=d.tacs||[],ti=d.tacI||0;
  const en=b=>{const sl=d.form[b.i]?.s[0],i=findIdx(d,sl?.n,sl?.id),v=i>=0?(d.imp[i].num||''):'';return v||b.n};
- const kid=String(d.cid??'').replace(/\D/g,''),crestUrl=d.ccust||(kid?'https://sortitoutsi.b-cdn.net/uploads/team/club_'+kid+'.png':''),[crOk,setCrOk]=useState(false);
+ const kid=String(d.cid??'').replace(/\D/g,''),crestUrl=d.clubTheme?.customCrestDataUrl||d.ccust||(kid?'https://sortitoutsi.b-cdn.net/uploads/team/club_'+kid+'.png':''),[crOk,setCrOk]=useState(false);
  useEffect(()=>{setCrOk(false);if(!crestUrl)return;const im=new Image();im.referrerPolicy='no-referrer';im.onload=()=>setCrOk(true);im.onerror=()=>setCrOk(false);im.src=crestUrl},[crestUrl]);
  const esc=d.ballMode==='crest'&&!!crestUrl&&crOk;
  const pt=e=>{const s=ref.current,p=s.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const m=p.matrixTransform(s.getScreenCTM().inverse());return{x:Math.max(30,Math.min(1020,m.x)),y:Math.max(45,Math.min(650,m.y))}};
@@ -3368,7 +4134,7 @@ function Campo({d,u}){
  const bc=b=>{const r=d.form[b.i];return r?cc(d,r.s[0].t||ptype(r.pos)):b.c};
  const lum=c=>{const n=parseInt(c.slice(1),16);return(n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114};
 
- return html`<div class="wrap"><div style=${{display:'grid',gridTemplateColumns:'minmax(420px,2fr) minmax(400px,1fr)',gap:20}}>
+ return html`<div class=${'wrap tactics-stage'+(dg||cur?' is-interacting':'')}><div style=${{display:'grid',gridTemplateColumns:'minmax(380px,2fr) minmax(360px,1fr)',gap:18,alignItems:'start'}}>
  <${Sec} d=${d} u=${u} k="campo" fixed="Campo Tático"><div class="kitbar"><div class="pk" role="group">${Object.keys(PITCH).map(k=>html`<button key=${k} class=${'pkd'+((d.pitch||'padrao')===k?' on':'')} title=${PITCH[k].n} style=${{background:PITCH[k].sw}} onClick=${()=>{u(x=>{x.pitch=k});setPo(k==='custom'?(d.pitch==='custom'?!po:true):false)}}/>`)}</div><div class="seg" style=${{width:170}}><button class=${!rings?'on':''} onClick=${()=>u(x=>{x.pstyle='stripes'})}>Listras</button><button class=${rings?'on':''} onClick=${()=>u(x=>{x.pstyle='rings'})}>Circular</button></div>${d.pitch==='custom'&&po&&html`<div style=${{position:'absolute',top:'100%',left:'50%',transform:'translateX(-50%)',zIndex:30,background:'#161c16',border:'1px solid #3a463a',borderRadius:8,padding:'10px 14px',boxShadow:'0 8px 24px #000a',display:'flex',flexDirection:'column',gap:8,minWidth:230}}><div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',fontWeight:700,fontSize:13}}><span>Personalizar campo</span><button onClick=${()=>setPo(false)} style=${{background:'none',border:0,color:'#ccc',cursor:'pointer',fontSize:16}}>×</button></div>${[['a','Cor 1'],['b','Cor 2'],['ln','Linhas'],['out','Borda']].map(([k,l])=>html`<label key=${k} style=${{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexDirection:'row',fontSize:12}}>${l}<input type="color" value=${pcl[k]} onChange=${e=>u(x=>{x.pcol=x.pcol||{a:'#5a8236',b:'#3f6723',ln:'#ffffff',out:'#143023'};x.pcol[k]=e.target.value})} style=${{width:34,height:24,padding:0,border:0}}/></label>`)}<button class="add" onClick=${()=>u(x=>{x.pcol={a:'#5a8236',b:'#3f6723',ln:'#ffffff',out:'#143023'}})}>Restaurar padrão</button></div>`}<div class="seg" style=${{width:340}}><button class=${(d.ballMode||'det')==='det'?'on':''} onClick=${()=>u(x=>{x.ballMode='det'})}>Plantel detalhado</button><button class=${d.ballMode==='crest'?'on':''} onClick=${()=>u(x=>{x.ballMode='crest'})}>Escudo</button><button class=${d.ballMode==='ball'?'on':''} onClick=${()=>u(x=>{x.ballMode='ball'})}>Padrão</button></div></div>
  <div style=${{position:'relative'}}><svg ref=${ref} viewBox="0 0 1050 680" style=${{width:'100%',maxHeight:'calc(100vh - 150px)',display:'block',touchAction:'none',background:th.out,userSelect:'none',borderRadius:6,cursor:pen?'crosshair':'default'}} onPointerDown=${e=>{if(!tool)return;e.preventDefault();ref.current.setPointerCapture(e.pointerId);const q=pt(e),p=[Math.round(q.x),Math.round(q.y)];if(tool==='erase'){er.current=false;setCur({t:'erase'});era(p)}else if(tool==='pen')setCur({t:'pen',c:pc,w:pw,pts:[p]});else setCur({t:tool,c:pc,w:pw,f:fill,a:p,b:p})}} onPointerMove=${e=>{if(dg)setDg({...dg,...pt(e)});else if(cur){const q=pt(e),p=[Math.round(q.x),Math.round(q.y)];if(cur.t==='erase')era(p);else if(cur.t==='pen'){const l=cur.pts[cur.pts.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])>2)setCur({...cur,pts:[...cur.pts,p]})}else setCur({...cur,b:p})}}} onPointerUp=${end} onPointerCancel=${end}>
   <defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor=${th.g0}/><stop offset="1" stopColor=${th.g1}/></linearGradient></defs>
@@ -3406,7 +4172,7 @@ function Campo({d,u}){
     <text x=${p.x} y=${p.y+(esc?7:6)} textAnchor="middle" fontSize="17" fontWeight="700" fill=${esc?'#fff':lum(bc(b))>140?'#000':'#fff'} stroke=${esc?'#0b0f20':'none'} strokeWidth=${esc?3:0} paintOrder="stroke">${en(b)}</text></g>`;
   })}
  </svg></div></${Sec}>
- <div style=${{display:'flex',flexDirection:'column',gap:16}}><${Sec} d=${d} u=${u} k="taticas"><div class="pad"><div class="tools">
+ <div class="tactics-dock liquid-glass lg-refractive"><${Sec} d=${d} u=${u} k="taticas"><div class="pad"><div class="tools">
   <select value=${ti} onChange=${e=>swT(+e.target.value)} style=${{flex:1,minWidth:120}}>${T.map((t,i)=>html`<option key=${i} value=${i}>${t.name}</option>`)}</select>
   <button onClick=${()=>addT(false)}>+ Nova</button><button onClick=${()=>addT(true)}>Duplicar</button><button onClick=${delT}>Excluir</button></div>
   <div class="tools" style=${{marginTop:6}}><input value=${T[ti]?.name||''} onChange=${e=>u(x=>{x.tacs[x.tacI||0].name=e.target.value})} style=${{background:'#222',borderRadius:4,flex:1,minWidth:100}}/>
@@ -3432,18 +4198,491 @@ function Dicas({d,u,alerts}){
  <button class="add" onClick=${()=>u(x=>{x.tips.push('')})}>+ anotação</button></div></${Sec}>`;
 }
 
+/* --- RODADA 6: CLUB IDENTITY EDITOR, POPOVER, SETTINGS DRAWER & SUB-VIEWS --- */
+function ClubThemeEditor({d,u,compact=false}){
+ const ct=d.clubTheme||DEFAULT_CLUB_THEME;
+ const[hexDraft,setHexDraft]=useState({c1:ct.c1,c2:ct.c2,c3:ct.c3});
+ const[msg,setMsg]=useState('');
+ useEffect(()=>{setHexDraft({c1:ct.c1,c2:ct.c2,c3:ct.c3})},[ct.c1,ct.c2,ct.c3]);
+
+ const setColor=(key,val)=>{
+  setHexDraft(p=>({...p,[key]:val}));
+  if(isValidHex(val)){
+   u(x=>{
+    x.clubTheme={...DEFAULT_CLUB_THEME,...(x.clubTheme||{}),[key]:val.toUpperCase(),origin:'manual'};
+   });
+  }
+ };
+ const swapColors=()=>u(x=>{
+  const cur=x.clubTheme||DEFAULT_CLUB_THEME;
+  x.clubTheme={...DEFAULT_CLUB_THEME,...cur,c1:cur.c2,c2:cur.c1,origin:'manual'};
+ });
+ const setIntensity=v=>u(x=>{
+  x.clubTheme={...DEFAULT_CLUB_THEME,...(x.clubTheme||{}),intensity:v};
+ });
+ const reExtract=async()=>{
+  setMsg('Analisando escudo...');
+  const preset=findClubPreset(d.cid,d.club,d.myClub);
+  const customData=d.clubTheme?.customCrestDataUrl||'';
+  if(customData){
+   const pal=await tryExtractFromCrestUrl(customData);
+   if(pal){
+    u(x=>{x.clubTheme={...DEFAULT_CLUB_THEME,...(x.clubTheme||{}),...pal,origin:'auto'}});
+    setMsg('Paleta extraída do escudo local (K-Means).');return;
+   }
+  }
+  if(preset){
+   u(x=>{x.clubTheme={...DEFAULT_CLUB_THEME,...(x.clubTheme||{}),c1:preset.c1,c2:preset.c2,c3:preset.c3,origin:'preset'}});
+   setMsg(`Preset Oficial aplicado: ${preset.label}.`);return;
+  }
+  const kid=String(d.cid??'').replace(/\D/g,'');
+  const url=d.ccust||(kid?`https://sortitoutsi.b-cdn.net/uploads/team/club_${kid}.png`:'');
+  if(!url){setMsg('Informe um Club ID, URL ou envie um escudo PNG local.');return}
+  const pal=await tryExtractFromCrestUrl(url);
+  if(pal){
+   u(x=>{x.clubTheme={...DEFAULT_CLUB_THEME,...(x.clubTheme||{}),...pal,origin:'auto'}});
+   setMsg('Paleta extraída do escudo remoto (K-Means).');
+  }else{
+   setMsg('Servidor bloqueou leitura da imagem (CORS). Envie um arquivo local (PNG ≤ 512 KB) ou ajuste as cores manualmente.');
+  }
+ };
+ const onUpload=e=>{
+  const f=e.target.files?.[0];e.target.value='';
+  if(!f)return;
+  if(f.size>512*1024){
+   setMsg(`Arquivo muito grande (${Math.round(f.size/1024)} KB). Limite máximo: 512 KB.`);return;
+  }
+  const rd=new FileReader();
+  rd.onload=()=>{
+   const dataUrl=String(rd.result||'');
+   u(x=>{x.clubTheme={...DEFAULT_CLUB_THEME,...(x.clubTheme||{}),customCrestDataUrl:dataUrl}});
+   tryExtractFromCrestUrl(dataUrl).then(pal=>{
+    if(pal){
+     u(x=>{x.clubTheme={...DEFAULT_CLUB_THEME,...(x.clubTheme||{}),customCrestDataUrl:dataUrl,...pal,origin:'auto'}});
+     setMsg('Escudo local salvo & paleta extraída automaticamente.');
+    }else{
+     setMsg('Escudo local salvo. Ajuste as cores se desejar.');
+    }
+   });
+  };
+  rd.onerror=()=>setMsg('Não foi possível ler o arquivo selecionado.');
+  rd.readAsDataURL(f);
+ };
+ const clearLocalCrest=()=>u(x=>{
+  x.clubTheme={...DEFAULT_CLUB_THEME,...(x.clubTheme||{}),customCrestDataUrl:''};
+ });
+ const originCls=ct.origin==='preset'?'preset':ct.origin==='auto'?'auto':ct.origin==='manual'?'manual':'';
+ const toks=deriveClubTokens(ct);
+
+ return html`<div style=${{display:'flex',flexDirection:'column',gap:compact?10:12}}>
+  <div style=${{display:'flex',alignItems:'center',justifyContent:'space-between',gap:8,flexWrap:'wrap'}}>
+   <span class=${'origin-tag '+originCls}>${clubThemeOriginLabel(ct.origin)}</span>
+   <span style=${{fontSize:10.5,color:'var(--tx2)'}} class="tnum">AA: ${toks._meta.contrast3}:1 · ${toks._meta.contrastOn1}:1</span>
+  </div>
+
+  ${[['c1','Cor 1 · Principal (30%)'],['c2','Cor 2 · Secundária'],['c3','Cor 3 · Destaque (10%)']].map(([k,lbl])=>html`
+   <div key=${k} class="color-row">
+    <input type="color" aria-label=${lbl} value=${isValidHex(hexDraft[k])?hexDraft[k]:ct[k]} onChange=${e=>setColor(k,e.target.value)}/>
+    <span style=${{fontSize:12,fontWeight:600,color:'var(--tx)'}}>${lbl}</span>
+    <input class="color-hex" aria-label=${lbl+' Hex'} value=${hexDraft[k]} maxLength=${7} onChange=${e=>setColor(k,e.target.value)}/>
+   </div>
+  `)}
+
+  <div style=${{display:'flex',gap:6,flexWrap:'wrap'}}>
+   <button class="btn-secondary btn-sm" onClick=${swapColors}>⇄ Inverter 1 ↔ 2</button>
+   <button class="btn-secondary btn-sm" onClick=${reExtract}>↻ Re-extrair do Escudo</button>
+  </div>
+
+  <div style=${{display:'flex',flexDirection:'column',gap:5}}>
+   <span style=${{fontSize:11,fontWeight:600,color:'var(--tx2)'}}>Intensidade do Atmosférico 60-30-10</span>
+   <div class="seg">
+    ${[['subtle','Sutil'],['balanced','Equilibrado'],['intense','Intenso']].map(([k,l])=>html`
+     <button key=${k} class=${ct.intensity===k?'on':''} onClick=${()=>setIntensity(k)}>${l}</button>
+    `)}
+   </div>
+  </div>
+
+  <div style=${{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+   <label style=${{cursor:'pointer',display:'inline-flex'}}>
+    <span class="btn-secondary btn-sm">Enviar Escudo (≤ 512 KB)</span>
+    <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style=${{display:'none'}} onChange=${onUpload}/>
+   </label>
+   ${ct.customCrestDataUrl&&html`<button class="btn-ghost btn-sm" onClick=${clearLocalCrest}>Remover escudo local</button>`}
+  </div>
+
+  <label style=${{display:'flex',alignItems:'center',gap:8,fontSize:11.5,color:'var(--tx2)',cursor:'pointer'}}>
+   <input type="checkbox" style=${{width:14,height:14}} checked=${ct.autoCollapseTactics!==false} onChange=${e=>u(x=>{x.clubTheme={...DEFAULT_CLUB_THEME,...(x.clubTheme||{}),autoCollapseTactics:e.target.checked}})}/>
+   <span>Recolher barra lateral ao abrir Campo Tático</span>
+  </label>
+
+  ${msg&&html`<div style=${{fontSize:11,padding:'7px 10px',borderRadius:8,background:'rgba(255,255,255,0.05)',border:'1px solid var(--ln-hi)',color:'var(--tx)'}}>${msg}</div>`}
+ </div>`;
+}
+
+function ClubThemePopover({d,u,onClose}){
+ const ref=React.useRef(null);
+ useEffect(()=>{
+  const onKey=e=>{if(e.key==='Escape')onClose()};
+  const onClick=e=>{if(ref.current&&!ref.current.contains(e.target)&&!e.target.closest('.club-badge-btn'))onClose()};
+  window.addEventListener('keydown',onKey);
+  document.addEventListener('mousedown',onClick);
+  return()=>{window.removeEventListener('keydown',onKey);document.removeEventListener('mousedown',onClick)};
+ },[onClose]);
+ return html`<div ref=${ref} class="color-popover liquid-glass lg-refractive" role="dialog" aria-label="Identidade e cores do clube">
+  <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',borderBottom:'1px solid var(--ln)',paddingBottom:8}}>
+   <div>
+    <div style=${{fontSize:13.5,fontWeight:800}}>Identidade & Cores</div>
+    <div style=${{fontSize:10.5,color:'var(--tx2)'}}>Proporção 60-30-10 · semânticas isoladas</div>
+   </div>
+   <button class="btn-ghost btn-sm" onClick=${onClose}>×</button>
+  </div>
+  <${ClubThemeEditor} d=${d} u=${u} compact=${true}/>
+ </div>`;
+}
+
+function ClubSettingsDrawer({d,u,plans,setPlans,setCid,newPlan,expJson,impJson,onClose}){
+ const mult=d.salMult||12;
+ useEffect(()=>{
+  const onKey=e=>{if(e.key==='Escape')onClose()};
+  window.addEventListener('keydown',onKey);
+  return()=>window.removeEventListener('keydown',onKey);
+ },[onClose]);
+ return html`<div class="drawer-bg" onClick=${onClose}><div class="drawer liquid-glass lg-refractive" role="dialog" aria-label="Clube e Regras" onClick=${e=>e.stopPropagation()}>
+  <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',borderBottom:'1px solid var(--ln)',paddingBottom:12}}>
+   <div>
+    <h3 style=${{margin:0,fontSize:17,fontWeight:800}}>Clube & Regras</h3>
+    <div style=${{fontSize:11.5,color:'var(--tx2)'}}>Save, parâmetros estatísticos v6.0, escudo e tema 60-30-10</div>
+   </div>
+   <button class="btn-secondary btn-sm" onClick=${onClose}>Fechar</button>
+  </div>
+
+  <div class="cfg-sec">
+   <h4>Planejamento / Save</h4>
+   <div class="cfg-field">
+    <span>Save ativo</span>
+    <select value=${d.id} onChange=${e=>setCid(e.target.value)}>${plans.map(p=>html`<option key=${p.id} value=${p.id}>${p.club} ${p.season}</option>`)}</select>
+   </div>
+   <div class="cfg-grid">
+    <label class="cfg-field"><span>Nome do Clube</span><input value=${d.club} onChange=${e=>u(x=>{x.club=e.target.value})}/></label>
+    <label class="cfg-field"><span>Temporada</span><input value=${d.season} onChange=${e=>u(x=>{x.season=e.target.value})}/></label>
+   </div>
+   <div style=${{display:'flex',gap:6,flexWrap:'wrap'}}>
+    <button class="btn-secondary btn-sm" onClick=${()=>newPlan()}>+ Novo</button>
+    <button class="btn-secondary btn-sm" onClick=${()=>newPlan(d)}>Duplicar</button>
+    <button class="btn-secondary btn-sm" onClick=${expJson}>Exportar JSON</button>
+    <label style=${{cursor:'pointer',display:'inline-flex'}}><span class="btn-secondary btn-sm">Importar JSON</span><input type="file" accept=".json" style=${{display:'none'}} onChange=${impJson}/></label>
+    <button class="btn-danger btn-sm" disabled=${plans.length<=1} onClick=${()=>{if(plans.length>1&&confirm('Excluir este planejamento?')){setPlans(p=>p.filter(x=>x.id!==d.id));setCid(plans.find(x=>x.id!==d.id).id)}}}>Excluir</button>
+   </div>
+  </div>
+
+  <div class="cfg-sec">
+   <h4>Regras do Save & Parâmetros v6.0</h4>
+   <div class="cfg-grid">
+    <label class="cfg-field"><span>Moeda</span><input value=${d.cur} onChange=${e=>u(x=>{x.cur=e.target.value})}/></label>
+    <label class="cfg-field"><span>Período Salarial</span>
+     <select value=${mult} onChange=${e=>u(x=>{x.salMult=+e.target.value})}>
+      <option value="12">Mensal (×12)</option>
+      <option value="52">Semanal (×52)</option>
+     </select>
+    </label>
+    <label class="cfg-field"><span>Corte Mín. Minutos (Z-Score)</span><input type="number" min="0" step="45" value=${d.minMins??390} onChange=${e=>u(x=>{x.minMins=num(e.target.value)})}/></label>
+    <label class="cfg-field" title="C_min = Min / (Min + M_ref)"><span>Referência Bayesiana (M_ref)</span><input type="number" min="60" step="45" value=${d.mRef??390} onChange=${e=>u(x=>{x.mRef=Math.max(60,num(e.target.value))})}/></label>
+    <label class="cfg-field"><span>Nac. Doméstica (ex: BRA)</span><input style=${{textTransform:'uppercase'}} placeholder="BRA" value=${d.homeNat??'BRA'} onChange=${e=>u(x=>{x.homeNat=e.target.value.toUpperCase()})}/></label>
+    <label class="cfg-field"><span>Método do Índice</span>
+     <select value=${d.idxMethod||'weighted'} onChange=${e=>u(x=>{x.idxMethod=e.target.value})}>
+      <option value="weighted">Ponderado Setorial</option>
+      <option value="topsis">TOPSIS</option>
+      <option value="euclidean">Distância Euclidiana</option>
+     </select>
+    </label>
+   </div>
+   <div class="cfg-field">
+    <span>Limite de Estrangeiros</span>
+    <div style=${{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center'}}>
+     <input type="number" min="0" max="99" style=${{width:70}} value=${d.limit} onChange=${e=>u(x=>{x.limit=num(e.target.value);x.limSet=1})}/>
+     <button class="btn-secondary btn-sm" onClick=${()=>u(x=>{x.limit=9;x.limSet=1})}>9 (BRA)</button>
+     <button class="btn-secondary btn-sm" onClick=${()=>u(x=>{x.limit=5;x.limSet=1})}>5 (EUR)</button>
+     <button class="btn-secondary btn-sm" onClick=${()=>u(x=>{x.limit=99;x.limSet=1})}>Ilimitado</button>
+    </div>
+   </div>
+  </div>
+
+  <div class="cfg-sec">
+   <h4>Identidade & Cores (60-30-10)</h4>
+   <${ClubThemeEditor} d=${d} u=${u}/>
+  </div>
+
+  <div class="cfg-sec">
+   <h4>Escudo do Clube</h4>
+   <${Escudo} d=${d} u=${u}/>
+  </div>
+
+  <div class="cfg-sec">
+   <h4>Categorias & Cores do Campo</h4>
+   <div style=${{display:'flex',flexWrap:'wrap',gap:6}}>
+    ${d.cats.map((x,i)=>html`<div class="cat-chip" key=${x.k}>
+     <input type="color" value=${x.c} onChange=${e=>u(z=>{z.cats[i].c=e.target.value})}/>
+     <input value=${x.n} onChange=${e=>u(z=>{z.cats[i].n=e.target.value})}/>
+     <button class="btn-ghost btn-sm" style=${{padding:'1px 5px'}} onClick=${()=>u(z=>{if(z.cats.length>1)z.cats.splice(i,1)})}>×</button>
+    </div>`)}
+   </div>
+   <div style=${{display:'flex',gap:6,flexWrap:'wrap'}}>
+    <button class="btn-secondary btn-sm" onClick=${()=>u(z=>{z.cats.push({k:uid(),n:'Nova cor',c:'#c8a2e8'})})}>+ nova categoria</button>
+    <button class="btn-ghost btn-sm" onClick=${()=>u(z=>{z.cats=CATS();Object.assign(z.colors,{p:'#d0d0d0',bg:'#08090c',hd:'#1b2230'})})}>Restaurar categorias</button>
+   </div>
+  </div>
+ </div></div>`;
+}
+
+function SalariosVisao({d,budget,onInspect,goSub}){
+ const cur=d.cur||'€',mult=d.salMult||12,perShort=mult===52?'sem':'mês',fm=x=>fmtMoney(x,cur,0);
+ const pct=budget.pctCap;
+ const topList=(budget.salList||[]).slice(0,10);
+ const tot=budget.payrollAct||0;
+ return html`<div style=${{display:'flex',flexDirection:'column',gap:16}}>
+  <div class="kpi-grid">
+   <div class="kpi-tile elev-1">
+    <span class="kpi-lbl">Folha Atual (${perShort})</span>
+    <span class="kpi-val">${fm(budget.payrollAct)}</span>
+    <span class="kpi-sub">${fm(budget.payrollAct*mult)} / ano · ${budget.salList.length} com salário</span>
+   </div>
+   <div class="kpi-tile elev-1">
+    <span class="kpi-lbl">Teto Salarial (${perShort})</span>
+    <span class="kpi-val" style=${{color:pct!=null&&pct>100?'var(--sem-bad)':'var(--club-3-ink)'}}>${budget.payrollCap>0?fm(budget.payrollCap):'Não definido'}</span>
+    <span class="kpi-sub">${pct!=null?`${f1(pct)}% utilizado`:'Configure em Orçamento & Caixa'}</span>
+   </div>
+   <div class="kpi-tile elev-1">
+    <span class="kpi-lbl">Folha Projetada (${perShort})</span>
+    <span class="kpi-val" style=${{color:budget.saldoFolha!=null&&budget.saldoFolha<0?'var(--sem-bad)':'var(--sem-ok)'}}>${fm(budget.folhaProjetada)}</span>
+    <span class="kpi-sub">${budget.saldoFolha!=null?`Saldo: ${fm(budget.saldoFolha)}`:'Com saídas e compras'}</span>
+   </div>
+   <div class="kpi-tile elev-1">
+    <span class="kpi-lbl">Economia Simulada (${perShort})</span>
+    <span class="kpi-val" style=${{color:'var(--sem-ok)'}}>${fm(budget.totEcoPeriod)}</span>
+    <span class="kpi-sub">${fm(budget.totEcoAnnual)} / ano</span>
+   </div>
+  </div>
+
+  <div class="card elev-1">
+   <div class="card-hd">
+    <h4 class="card-title">Maiores Salários do Elenco</h4>
+    <div style=${{display:'flex',gap:6}}>
+     <button class="btn-secondary btn-sm" onClick=${()=>goSub('orcamento')}>Abrir Orçamento & Caixa</button>
+     <button class="btn-primary btn-sm" onClick=${()=>goSub('compras')}>Plano de Compras</button>
+    </div>
+   </div>
+   ${!topList.length?html`<div class="empty-state">Nenhum salário detectado no elenco ativo. Importe a vista do FM contendo a coluna <b>Salário</b> ou preencha na aba <b>Mercado</b>.</div>`:html`
+   <div style=${{overflowX:'auto'}}><table class="rank-tbl">
+    <thead><tr><th class="c" style=${{width:40}}>#</th><th style=${{textAlign:'left'}}>Atleta</th><th style=${{textAlign:'left'}}>Posição</th><th class="c">Salário/${perShort}</th><th class="c">Anualizado</th><th class="c">% da Folha</th></tr></thead>
+    <tbody>${topList.map((it,i)=>{
+     const share=tot>0?(it.v/tot)*100:0;
+     return html`<tr key=${it.r?.id||i} onClick=${()=>it.r&&onInspect(it.r)}>
+      <td class="c tnum" style=${{color:'var(--tx2)'}}>${i+1}</td>
+      <td style=${{fontWeight:700}}>${it.n}</td>
+      <td style=${{color:'var(--tx2)'}}>${it.pos||'—'}</td>
+      <td class="c tnum" style=${{fontWeight:700}}>${fm(it.v)}</td>
+      <td class="c tnum" style=${{color:'var(--tx2)'}}>${fm(it.v*mult)}</td>
+      <td class="c tnum"><span class="bdg bdg-sc-lo">${f1(share)}%</span></td>
+     </tr>`;
+    })}</tbody>
+   </table></div>`}
+  </div>
+ </div>`;
+}
+
+function RankingView({d,scoresObj,onInspect}){
+ const[src,setSrc]=useState('squad'); // 'squad' | 'market' | 'all'
+ const[sec,setSec]=useState('all');
+ const[q,setQ]=useState('');
+ const[sortK,setSortK]=useState('idxGeral');
+ const[sortDir,setSortDir]=useState('desc');
+ const cur=d.cur||'€',perShort=(d.salMult||12)===52?'sem':'mês';
+
+ const rows=useMemo(()=>{
+  const out=[];
+  if((src==='squad'||src==='all')&&scoresObj?.squadScores){
+   scoresObj.squadScores.forEach((det,r)=>out.push({r,det,isMarket:false}));
+  }
+  if((src==='market'||src==='all')&&scoresObj?.marketScores){
+   scoresObj.marketScores.forEach((det,r)=>out.push({r,det,isMarket:true}));
+  }
+  const qn=nz(q);
+  return out.filter(it=>{
+   if(sec!=='all'){
+    const c=posCat(it.r.pos)?.r||ptype(it.r.pos);
+    if(sec==='g'&&c!=='g')return false;
+    if(sec==='d'&&c!=='zag'&&c!=='lat'&&c!=='d')return false;
+    if(sec==='m'&&c!=='vol'&&c!=='mei'&&c!=='m')return false;
+    if(sec==='a'&&c!=='pon'&&c!=='ata'&&c!=='a')return false;
+   }
+   if(qn&&!nz(it.r.n).includes(qn)&&!nz(it.r.club).includes(qn)&&!nz(it.r.pos).includes(qn))return false;
+   return true;
+  }).sort((a,b)=>{
+   const g=x=>sortK==='sal'?parseSal(x.r.sal):sortK==='min'?parseMins(x.r.min):sortK==='med'?pn(x.r.med):(x.det?.[sortK]??-1);
+   const diff=g(a)-g(b);
+   return sortDir==='desc'?-diff:diff;
+  });
+ },[scoresObj,src,sec,q,sortK,sortDir]);
+
+ const toggleSort=k=>{
+  if(sortK===k)setSortDir(d0=>d0==='desc'?'asc':'desc');
+  else{setSortK(k);setSortDir('desc')}
+ };
+ const ar=k=>sortK===k?(sortDir==='desc'?' ▼':' ▲'):'';
+
+ return html`<div class="card elev-1">
+  <div class="card-hd">
+   <div>
+    <h4 class="card-title">Ranking Quantitativo v6.0</h4>
+    <div style=${{fontSize:11.5,color:'var(--tx2)'}}>Ordenável por Idx Geral, Idx Liga, Idx Pos e OVR · clique para abrir Carta FIFA</div>
+   </div>
+   <div class="seg" style=${{width:280}}>
+    <button class=${src==='squad'?'on':''} onClick=${()=>setSrc('squad')}>Meu Elenco</button>
+    <button class=${src==='market'?'on':''} onClick=${()=>setSrc('market')}>Mercado</button>
+    <button class=${src==='all'?'on':''} onClick=${()=>setSrc('all')}>Todos</button>
+   </div>
+  </div>
+  <div style=${{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
+   <input class="sbox" style=${{flex:'1 1 200px'}} placeholder="Filtrar nome, posição ou clube..." value=${q} onChange=${e=>setQ(e.target.value)}/>
+   <div class="pfilt" style=${{marginTop:0}}>
+    ${[['all','Todos'],['g','GOL'],['d','DEF'],['m','MEI'],['a','ATA']].map(([k,l])=>html`<button key=${k} class=${sec===k?'on':''} onClick=${()=>setSec(k)}>${l}</button>`)}
+   </div>
+  </div>
+  ${!rows.length?html`<div class="empty-state">Sem atletas ranqueados neste filtro. Importe um HTML do FM 2024 na aba <b>Mercado → Importar FM</b>.</div>`:html`
+  <div style=${{maxHeight:440,overflow:'auto'}}>
+   <table class="rank-tbl">
+    <thead><tr>
+     <th class="c" style=${{width:38}}>#</th>
+     <th style=${{textAlign:'left'}}>Atleta</th>
+     <th class="c sh" onClick=${()=>toggleSort('ovr')}>OVR${ar('ovr')}</th>
+     <th class="c sh" onClick=${()=>toggleSort('idxLiga')}>Idx Liga${ar('idxLiga')}</th>
+     <th class="c sh" onClick=${()=>toggleSort('idxPos')}>Idx Pos${ar('idxPos')}</th>
+     <th class="c sh" onClick=${()=>toggleSort('idxGeral')}>Idx Geral${ar('idxGeral')}</th>
+     <th class="c sh" onClick=${()=>toggleSort('med')}>Méd${ar('med')}</th>
+     <th class="c sh" onClick=${()=>toggleSort('min')}>Min${ar('min')}</th>
+     <th class="c sh" onClick=${()=>toggleSort('sal')}>Sal/${perShort}${ar('sal')}</th>
+    </tr></thead>
+    <tbody>${rows.slice(0,150).map(({r,det,isMarket},i)=>{
+     const ovrCol=det.ovr>=84?'#38bdf8':det.ovr>=77?'#fbbf24':det.ovr>=70?'#34d399':'#94a3b8';
+     return html`<tr key=${(r.id||r.n)+i} onClick=${()=>onInspect(r)}>
+      <td class="c tnum" style=${{color:'var(--tx2)'}}>${i+1}</td>
+      <td><div style=${{fontWeight:700}}>${r.n} ${isMarket&&html`<span class="bdg bdg-ln" style=${{marginLeft:4}}>Mercado</span>`}</div><div style=${{fontSize:10.5,color:'var(--tx2)'}}>${r.pos||'—'}${r.club&&r.club!=='-'?' · '+r.club:''}</div></td>
+      <td class="c tnum" style=${{fontWeight:800,color:ovrCol}}>${det.ovr??'—'}</td>
+      <td class="c tnum">${det.idxLiga??'—'}</td>
+      <td class="c tnum">${det.idxPos??'—'}</td>
+      <td class="c tnum"><span class=${det.mgmt.cls}>${det.idxGeral??'—'}</span></td>
+      <td class="c tnum">${r.med||'—'}</td>
+      <td class="c tnum">${parseMins(r.min)?parseMins(r.min)+"'":'—'}</td>
+      <td class="c tnum">${parseSal(r.sal)?fmtMoney(parseSal(r.sal),cur,0):'—'}</td>
+     </tr>`;
+    })}</tbody>
+   </table>
+  </div>`}
+ </div>`;
+}
+
 function App(){
  const[plans,setPlans]=useState(load),[cid,setCid]=useState(()=>loadCur(plans));
- const[pn_,setPn]=useState(false),[rulesOpen,setRulesOpen]=useState(false),[drawerOpen,setDrawerOpen]=useState(false);
- const[tab,setTab]=useState(0),[sel,setSel]=useState(null);
+ const[settingsOpen,setSettingsOpen]=useState(false),[themeOpen,setThemeOpen]=useState(false),[drawerOpen,setDrawerOpen]=useState(false);
+ const[route,setRoute]=useState(()=>{
+  const rawTab=uiLoad('pe_ui_last_tab','inicio');
+  const rawSub=uiLoad('pe_ui_last_subtab','');
+  const mapped=mapLegacyRoute(rawTab);
+  const tabMeta=SUPER_TABS.find(t=>t.id===mapped.tab)||SUPER_TABS[0];
+  const validSub=tabMeta.subs.some(s=>s.id===rawSub)?rawSub:(mapped.sub||(tabMeta.subs[0]?.id||''));
+  return{tab:tabMeta.id,sub:validSub};
+ });
+ const[sidebarCollapsed,setSidebarCollapsed]=useState(()=>uiLoad('pe_ui_sidebar_collapsed','0')==='1');
+ const prevCollapsedRef=React.useRef(null);
+ const[sel,setSel]=useState(null),[cmpOpen,setCmpOpen]=useState(false),[cmdToast,setCmdToast]=useState('');
  const[posFilter,setPosFilter]=useState('all'),[ageFilter,setAgeFilter]=useState(null);
  const[inspPlayer,setInspPlayer]=useState(null),[diagMsg,setDiagMsg]=useState(''),[storageWarn,setStorageWarn]=useState('');
+
  useEffect(()=>{try{localStorage.setItem('pe_plans_fm24',JSON.stringify(plans));localStorage.setItem('pe_cur_fm24',cid);setStorageWarn('')}catch(e){console.warn('Storage cheio',e);setStorageWarn('Armazenamento local (localStorage) cheio! Exporte seu plano em JSON ou remova planos antigos para não perder alterações.')}},[plans,cid]);
+ useEffect(()=>{uiSave('pe_ui_sidebar_collapsed',sidebarCollapsed?'1':'0')},[sidebarCollapsed]);
+ useEffect(()=>{uiSave('pe_ui_last_tab',route.tab);uiSave('pe_ui_last_subtab',route.sub||'')},[route]);
 
  const d=norm(plans.find(p=>p.id===cid)||plans[0]);
  const u=fn=>setPlans(ps=>ps.map(p=>{if(p.id!==d.id)return p;const n=structuredClone(p);fn(n);return n}));
- const root=document.documentElement.style,C=d.colors;
- root.setProperty('--bg',C.bg);root.setProperty('--p',C.p);root.setProperty('--hd',C.hd);
+
+ // Apply 60-30-10 dynamic club tokens whenever d.clubTheme changes (zero _impRev bump)
+ const clubTokens=useMemo(()=>deriveClubTokens(d.clubTheme),[d.clubTheme?.c1,d.clubTheme?.c2,d.clubTheme?.c3,d.clubTheme?.intensity]);
+ useEffect(()=>{applyClubTokens(clubTokens)},[clubTokens]);
+
+ // Build optical Liquid Glass bevel lens map once on mount (desktop >= 1024px)
+ useEffect(()=>{
+  const imgEl=document.getElementById('lg-refract-img');
+  if(!imgEl||imgEl.getAttribute('href'))return;
+  if(window.innerWidth>=1024){
+   const url=buildLiquidLensMap();
+   if(url)imgEl.setAttribute('href',url);
+  }
+ },[]);
+
+ // Delegated rAF pointermove sheen for .liquid-glass / .liquid-glass-pill (ZERO setState in mousemove!)
+ useEffect(()=>{
+  if(!window.matchMedia)return;
+  const mqDesk=window.matchMedia('(hover: hover) and (min-width: 1024px)');
+  const mqRed=window.matchMedia('(prefers-reduced-motion: reduce)');
+  if(!mqDesk.matches||mqRed.matches)return;
+  let rafId=0,lastE=null;
+  const flush=()=>{
+   rafId=0;
+   const e=lastE;if(!e||!e.target?.closest)return;
+   const el=e.target.closest('.liquid-glass,.liquid-glass-pill');
+   if(!el)return;
+   const r=el.getBoundingClientRect();
+   if(!r.width||!r.height)return;
+   const mx=((e.clientX-r.left)/r.width)*100;
+   const my=((e.clientY-r.top)/r.height)*100;
+   el.style.setProperty('--mx',mx.toFixed(1)+'%');
+   el.style.setProperty('--my',my.toFixed(1)+'%');
+  };
+  const onMove=e=>{lastE=e;if(!rafId)rafId=requestAnimationFrame(flush)};
+  document.addEventListener('pointermove',onMove,{passive:true});
+  return()=>{document.removeEventListener('pointermove',onMove);if(rafId)cancelAnimationFrame(rafId)};
+ },[]);
+
+ // Keyboard shortcuts: '[' toggles sidebar (ignored in editable fields), Ctrl/Cmd+K shows R7 preview toast
+ useEffect(()=>{
+  const onKey=e=>{
+   const tag=(e.target?.tagName||'').toUpperCase();
+   const isEdit=tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||e.target?.isContentEditable;
+   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){
+    e.preventDefault();
+    setCmdToast('Busca rápida (Command Palette Ctrl+K completa) chega na Rodada 7.');
+    return;
+   }
+   if(e.key==='['&&!isEdit&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    e.preventDefault();
+    setSidebarCollapsed(v=>!v);
+   }
+  };
+  window.addEventListener('keydown',onKey);
+  return()=>window.removeEventListener('keydown',onKey);
+ },[]);
+
+ // Navigate between 6 super-tabs with optional autoCollapseTactics & restore
+ const goTab=(nextTab,nextSub)=>{
+  const meta=SUPER_TABS.find(t=>t.id===nextTab)||SUPER_TABS[0];
+  const sub=nextSub!==undefined?nextSub:(meta.subs[0]?.id||'');
+  if(route.tab!=='campo'&&nextTab==='campo'&&(d.clubTheme?.autoCollapseTactics!==false)){
+   prevCollapsedRef.current=sidebarCollapsed;
+   setSidebarCollapsed(true);
+  }else if(route.tab==='campo'&&nextTab!=='campo'&&prevCollapsedRef.current!==null){
+   setSidebarCollapsed(prevCollapsedRef.current);
+   prevCollapsedRef.current=null;
+  }
+  setRoute({tab:meta.id,sub});
+  if(meta.id==='mercado'){
+   if(sub==='elenco')u(x=>{x.impFlt='act'});
+   else if(sub==='liga')u(x=>{x.impFlt='loan'});
+   else if(sub==='todos')u(x=>{x.impFlt='all'});
+  }
+  if(meta.id==='desempenho'&&sub==='comparar'){
+   setCmpOpen(true);
+  }
+ };
 
  const coreScoresObj=useMemo(()=>calcScores(d.imp,d.minMins??390,d.idxMethod||'weighted',d.mRef??390,d.myClub,d.impMode,d.club),[d._impRev,d.imp?.length,d.minMins,d.idxMethod,d.mRef,d.myClub,d.impMode,d.club,d.homeNat]);
  const scoresObj=useMemo(()=>{
@@ -3487,123 +4726,175 @@ function App(){
  if(budget.saldoFolha!=null&&budget.saldoFolha<0)alerts.push(`Folha projetada acima do teto em ${fm(Math.abs(budget.saldoFolha))}/${perShort}.`);
  if(budget.totEcoPeriod>0)alerts.push(`Simulação libera ${fm(budget.totEcoPeriod)}/${perShort} (${fm(budget.totEcoAnnual)}/ano) em salários + ${fm(budget.verbaVendasRetida)} (vendas ret. ${f1(budget.pctRet)}%) + ${fm(budget.loanFeeTotal)} (taxas emp.).`);
 
- const newPlan=(src)=>{const n=src?structuredClone(src):initial();n.id=uid();if(src)n.club+=' (cópia)';else{n.club='Novo clube';n.myClub='';n.impMode='auto';n.homeNat=d.homeNat||'BRA';n.season=String(new Date().getFullYear());n.form=d.form.map(r=>row(r.pos));n.sell=n.sell.map(()=>({n:'',id:'',s:'',v:'',sim:true,reason:''}));n.loan=n.loan.map(()=>({n:'',id:'',s:'',u:'',m:'12',sim:true,pctSal:100}));n.buy=n.buy.map(()=>({n:'',id:'',s:'',c:''}))}
+ const newPlan=(src)=>{const n=src?structuredClone(src):initial();n.id=uid();if(src)n.club+=' (cópia)';else{n.club='Novo clube';n.myClub='';n.impMode='auto';n.homeNat=d.homeNat||'BRA';n.season=String(new Date().getFullYear());n.clubTheme={...DEFAULT_CLUB_THEME};n.form=d.form.map(r=>row(r.pos));n.sell=n.sell.map(()=>({n:'',id:'',s:'',v:'',sim:true,reason:''}));n.loan=n.loan.map(()=>({n:'',id:'',s:'',u:'',m:'12',sim:true,pctSal:100}));n.buy=n.buy.map(()=>({n:'',id:'',s:'',c:''}))}
   setPlans(p=>[...p,n]);setCid(n.id)};
- const exp=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download=`${d.club}-${d.season}.json`;a.click()};
- const imp=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const n=JSON.parse(t),k=x=>String(x.club||'').trim().toLowerCase()+'|'+String(x.season||'').trim(),ex=plans.find(x=>k(x)===k(n));n.id=ex?ex.id:uid();n._impRev=(n._impRev||0)+1;setPlans(p=>ex?p.map(x=>x.id===ex.id?n:x):[...p,n]);setCid(n.id)}catch(x){alert('Arquivo inválido')}});e.target.value=''};
- const col=(k,l)=>html`<label>${l}<input type="color" value=${C[k]} onChange=${e=>u(x=>{x.colors[k]=e.target.value})}/></label>`;
+ const expJson=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}));a.download=`${d.club}-${d.season}.json`;a.click()};
+ const impJson=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const n=JSON.parse(t),k=x=>String(x.club||'').trim().toLowerCase()+'|'+String(x.season||'').trim(),ex=plans.find(x=>k(x)===k(n));n.id=ex?ex.id:uid();n._impRev=(n._impRev||0)+1;setPlans(p=>ex?p.map(x=>x.id===ex.id?n:x):[...p,n]);setCid(n.id)}catch(x){alert('Arquivo inválido')}});e.target.value=''};
 
- return html`<div>
- <datalist id="imp-names">${(d.imp||[]).map((r,i)=>html`<option key=${r.id||i} value=${buildImpOptionLabel(r,impNameCounts)}/>`)}</datalist>
+ const tabMeta=SUPER_TABS.find(t=>t.id===route.tab)||SUPER_TABS[0];
+ const subMeta=tabMeta.subs.find(s=>s.id===route.sub)||null;
+ const kid=String(d.cid??'').replace(/\D/g,'');
+ const brandCrest=d.clubTheme?.customCrestDataUrl||d.ccust||(kid?`https://sortitoutsi.b-cdn.net/uploads/team/club_${kid}.png`:'');
+ const ct=d.clubTheme||DEFAULT_CLUB_THEME;
 
- <!-- TOP HEADER -->
- <div class="top">
-  <select value=${d.id} onChange=${e=>setCid(e.target.value)}>${plans.map(p=>html`<option key=${p.id} value=${p.id}>${p.club} ${p.season}</option>`)}</select>
-  <button onClick=${()=>newPlan()}>Novo</button><button onClick=${()=>newPlan(d)}>Duplicar</button>
-  <button onClick=${()=>{if(plans.length>1&&confirm('Excluir este planejamento?')){setPlans(p=>p.filter(x=>x.id!==d.id));setCid(plans.find(x=>x.id!==d.id).id)}}}>Excluir</button>
-  <button onClick=${exp}>Exportar</button><label style=${{flexDirection:'row',cursor:'pointer'}}><span style=${{border:'1px solid #2c332c',borderRadius:5,background:'#242d24',padding:'4px 8px'}}>Importar JSON</span><input type="file" accept=".json" style=${{display:'none'}} onChange=${imp}/></label>
-  <input class="club" style=${{color:C.p}} value=${d.club} onChange=${e=>u(x=>{x.club=e.target.value})}/>
-  <input class="season" style=${{color:C.p}} value=${d.season} onChange=${e=>u(x=>{x.season=e.target.value})}/>
-  <div class="top-actions">
-   <button onClick=${()=>setRulesOpen(v=>!v)} style=${{background:'#1b2a1b',borderColor:'#4ade8066',fontWeight:700}}>⚙️ Regras do Save</button>
-   <button onClick=${()=>setDrawerOpen(true)} style=${{background:'#1d4ed8',borderColor:'#60a5fa',color:'#fff',fontWeight:700}}>ℹ️ Como o Índice Funciona</button>
-   <button onClick=${()=>setPn(v=>!v)}>🎨 Cores</button>
-  </div>
- </div>
-
- <!-- COMPACT SAVE RULES PANEL -->
- ${rulesOpen&&html`<div class="pnl">
-  <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-   <b>⚙️ Regras do Save & Parâmetros Estatísticos</b>
-   <button onClick=${()=>setRulesOpen(false)}>Fechar</button>
-  </div>
-  <div class="pr">
-   <label>Moeda<input style=${{width:48,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4}} value=${d.cur} onChange=${e=>u(x=>{x.cur=e.target.value})}/></label>
-   <label>Período Salarial
-    <select value=${mult} onChange=${e=>u(x=>{x.salMult=+e.target.value})}>
-     <option value="12">Mensal (×12)</option>
-     <option value="52">Semanal (×52)</option>
-    </select>
-   </label>
-   <label>Limite Estrangeiros
-    <div style=${{display:'flex',gap:4}}>
-     <input type="number" min="0" max="99" style=${{width:54,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4}} value=${d.limit} onChange=${e=>u(x=>{x.limit=num(e.target.value);x.limSet=1})}/>
-     <button onClick=${()=>u(x=>{x.limit=9;x.limSet=1})}>9 (BRA)</button>
-     <button onClick=${()=>u(x=>{x.limit=5;x.limSet=1})}>5 (EUR)</button>
-     <button onClick=${()=>u(x=>{x.limit=99;x.limSet=1})}>Ilimitado</button>
+ const renderStage=()=>{
+  if(route.tab==='inicio'){
+   return html`<div key="stage-inicio" class="view-stage">
+    <div class="stagger-1"><${OverviewBento} d=${d} u=${u} scoresObj=${scoresObj} budget=${budget} ageFilter=${ageFilter} setAgeFilter=${setAgeFilter} posFilter=${posFilter} setPosFilter=${setPosFilter} onInspect=${setInspPlayer}/></div>
+    <div class="stagger-2" style=${{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))',gap:12}}>
+     ${[['formacao','Formação','Profundidade, saídas e empréstimos'],['salarios','Salários','Folha, orçamento e compras'],['desempenho','Desempenho','Pareto, ranking e comparação'],['mercado','Mercado','Meu elenco e base da liga']].map(([id,t,desc])=>html`
+      <button key=${id} class="elev-0" style=${{padding:'14px 16px',textAlign:'left',display:'flex',flexDirection:'column',gap:4,borderRadius:14}} onClick=${()=>goTab(id)}>
+       <span style=${{fontSize:13,fontWeight:800,color:'var(--club-3-ink)',display:'flex',alignItems:'center',gap:7}}><${NavIcon} name=${id} sz=${15}/> ${t}</span>
+       <span style=${{fontSize:11.5,color:'var(--tx2)'}}>${desc}</span>
+      </button>
+     `)}
     </div>
-   </label>
-   <label>Corte Mín. Minutos (Z-Score)
-    <input type="number" min="0" step="45" style=${{width:76,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4}} value=${d.minMins??390} onChange=${e=>u(x=>{x.minMins=num(e.target.value)})}/>
-   </label>
-   <label title="Minutos de referência para a suavização bayesiana C_min = Min / (Min + M_ref)">Referência Bayesiana (M_ref)
-    <input type="number" min="60" step="45" style=${{width:76,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4}} value=${d.mRef??390} onChange=${e=>u(x=>{x.mRef=Math.max(60,num(e.target.value))})}/>
-   </label>
-   <label title="Códigos de nacionalidade doméstica de 3 letras separados por vírgula (ex: BRA ou POR,ESP). Vazio = confia apenas em Est/Fgn.">Nac. Doméstica
-    <input style=${{width:84,background:'#0d120d',border:'1px solid var(--ln)',borderRadius:4,textTransform:'uppercase'}} placeholder="BRA" value=${d.homeNat??'BRA'} onChange=${e=>u(x=>{x.homeNat=e.target.value.toUpperCase()})}/>
-   </label>
-   <label>Método do Índice
-    <select value=${d.idxMethod||'weighted'} onChange=${e=>u(x=>{x.idxMethod=e.target.value})}>
-     <option value="weighted">Ponderado Setorial</option>
-     <option value="topsis">TOPSIS</option>
-     <option value="euclidean">Distância Euclidiana</option>
-    </select>
-   </label>
-  </div>
- </div>`}
-
- ${pn_&&html`<div class="pnl"><b>🎨 Personalizar cores e nomes</b>
-  <div class="pr">${d.cats.map((x,i)=>html`<div class="ch" key=${x.k}><input type="color" value=${x.c} onChange=${e=>u(z=>{z.cats[i].c=e.target.value})}/><input value=${x.n} onChange=${e=>u(z=>{z.cats[i].n=e.target.value})}/><button onClick=${()=>u(z=>{if(z.cats.length>1)z.cats.splice(i,1)})}>×</button></div>`)}
-  <button onClick=${()=>u(z=>{z.cats.push({k:uid(),n:'Nova cor',c:'#c8a2e8'})})}>+ nova cor</button></div>
-  <div class="pr">${col('p','Principal')}${col('hd','Cabeçalhos')}${col('bg','Fundo')}</div>
-  <div class="pr"><button onClick=${()=>u(z=>{z.cats=CATS();Object.assign(z.colors,{p:'#d0d0d0',bg:'#0b0f0b',hd:'#1b2a1b'})})}>Restaurar padrão</button><button onClick=${()=>setPn(false)}>Fechar</button></div></div>`}
-
- ${storageWarn&&html`<div class="toast-banner" style=${{margin:'12px 16px 0',background:'#450a0a',borderColor:'#f87171',color:'#fee2e2'}}><span>⚠️ <b>Alerta de Armazenamento:</b> ${storageWarn}</span><button onClick=${()=>setStorageWarn('')} style=${{padding:'2px 8px'}}>×</button></div>`}
- ${tab===0?html`<${SwCtx.Provider} value=${{sel,setSel}}><div class="wrap">
-  ${diagMsg&&html`<div class="toast-banner"><span>✅ <b>Diagnóstico Pós-Importação:</b> ${diagMsg}</span><button onClick=${()=>setDiagMsg('')} style=${{padding:'2px 8px'}}>×</button></div>`}
-
-  <!-- MODULE A: OVERVIEW BENTO (FINANCIAL KPIs, TOP 3 SALARIES, AGE PYRAMID, FOREIGNERS) -->
-  <${OverviewBento} d=${d} u=${u} scoresObj=${scoresObj} budget=${budget} ageFilter=${ageFilter} setAgeFilter=${setAgeFilter} posFilter=${posFilter} setPosFilter=${setPosFilter} onInspect=${setInspPlayer}/>
-
-  <!-- MODULE B: WIDE SPLIT-VIEW SQUAD MOVEMENT (SELL & LOAN + FLOATING IMPACT SIMULATOR) -->
-  <${MovementSection} d=${d} u=${u} scoresObj=${scoresObj} budget=${budget} onInspect=${setInspPlayer}/>
-
-  <!-- MAIN WORKSPACE: SQUAD DEPTH + SCOUTING/STATS + PARETO + FINANCES -->
-  <div class="grid-main">
-   <div style=${{display:'flex',flexDirection:'column',gap:20}}>
-    <${Squad} d=${d} u=${u} k="form" heads=${d.heads} rate=${true}/>
-    <${ParetoChart} act=${act} marketPool=${marketPool} scoresObj=${scoresObj} cur=${cur} posFilter=${posFilter} ageFilter=${ageFilter} onInspect=${setInspPlayer}/>
-    <${Squad} d=${d} u=${u} k="fut" heads=${d.fheads} rate=${false}/>
-    <${Dicas} d=${d} u=${u} alerts=${alerts}/>
-   </div>
-
-   <div style=${{display:'flex',flexDirection:'column',gap:20}}>
-    <${Imp} d=${d} u=${u} scoresObj=${scoresObj} posFilter=${posFilter} setPosFilter=${setPosFilter} ageFilter=${ageFilter} setAgeFilter=${setAgeFilter} onImportDiag=${setDiagMsg} onInspect=${setInspPlayer}/>
-    <${Dados} d=${d} u=${u} scoresObj=${scoresObj}/>
-
-    <!-- BUYS & FULL BUDGET TABLE -->
-    <${Sec} d=${d} u=${u} k="buy" cls="cr">
-     <${Tbl} d=${d} u=${u} k="buy" dlId="imp-names" cols=${[['n','Jogador','cr'],['s','Salário ('+cur+')','cr',1],['c','Compra ('+cur+')','cr',1]]}/>
-    </${Sec}>
-
-    <${Sec} d=${d} u=${u} k="fin">
+   </div>`;
+  }
+  if(route.tab==='formacao'){
+   return html`<div key=${'stage-form-'+route.sub} class="view-stage">
+    ${route.sub==='profundidade'&&html`<div class="stagger-1"><${Squad} d=${d} u=${u} k="form" heads=${d.heads} rate=${true}/></div>`}
+    ${route.sub==='saidas'&&html`<div class="stagger-1"><${MovementSection} d=${d} u=${u} scoresObj=${scoresObj} budget=${budget} onInspect=${setInspPlayer}/></div>`}
+    ${route.sub==='observados'&&html`<div class="stagger-1" style=${{display:'flex',flexDirection:'column',gap:16}}><${Squad} d=${d} u=${u} k="fut" heads=${d.fheads} rate=${false}/><${Dicas} d=${d} u=${u} alerts=${alerts}/></div>`}
+   </div>`;
+  }
+  if(route.tab==='salarios'){
+   return html`<div key=${'stage-sal-'+route.sub} class="view-stage">
+    ${route.sub==='visao'&&html`<div class="stagger-1"><${SalariosVisao} d=${d} budget=${budget} onInspect=${setInspPlayer} goSub=${s=>goTab('salarios',s)}/></div>`}
+    ${route.sub==='orcamento'&&html`<div class="stagger-1"><${Sec} d=${d} u=${u} k="fin">
      <table class="fin"><tbody>
       <tr><td class="l">Orçam. Transf. Atual</td><td><${Money} cls="c tnum" v=${d.vT} cur=${cur} on=${v=>u(x=>{x.vT=v})}/></td><td class="l">Teto Salarial /${perShort}</td><td><${Money} cls="c tnum" v=${d.vS} cur=${cur} on=${v=>u(x=>{x.vS=v})}/></td></tr>
-      <tr><td class="l">Retenção Dir. <input class="tnum" style=${{width:36,display:'inline',background:'#fff6'}} value=${d.pct} onChange=${e=>u(x=>{x.pct=clampPct(num(e.target.value))})}/>%</td><td class="v">${fm(budget.verbaVendasRetida)}</td><td class="l">Câmbio R$ <input class="tnum" style=${{width:40,display:'inline',background:'#fff6'}} value=${d.rate} onChange=${e=>u(x=>{x.rate=num(e.target.value)})}/></td><td class="v">R$ ${(budget.caixaTransferenciasProjetado*num(d.rate)).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
-      <tr><td class="l">Gasto Compras</td><td class="v" style=${{background:'#ffb3b3',color:'#991b1b'}}>-${fm(budget.buyFeeTotal)}</td><td class="l">Taxas Empréstimos (+)</td><td class="v" style=${{background:'#c6efce',color:'#14532d'}}>+${fm(budget.loanFeeTotal)}</td></tr>
+      <tr><td class="l">Retenção Dir. <input class="tnum" style=${{width:40,display:'inline',background:'rgba(255,255,255,0.12)',borderRadius:4}} value=${d.pct} onChange=${e=>u(x=>{x.pct=clampPct(num(e.target.value))})}/>%</td><td class="v">${fm(budget.verbaVendasRetida)}</td><td class="l">Câmbio R$ <input class="tnum" style=${{width:46,display:'inline',background:'rgba(255,255,255,0.12)',borderRadius:4}} value=${d.rate} onChange=${e=>u(x=>{x.rate=num(e.target.value)})}/></td><td class="v">R$ ${(budget.caixaTransferenciasProjetado*num(d.rate)).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
+      <tr><td class="l">Gasto Compras</td><td class="v" style=${{background:'rgba(251,113,133,0.18)',color:'#fecdd3'}}>-${fm(budget.buyFeeTotal)}</td><td class="l">Taxas Empréstimos (+)</td><td class="v" style=${{background:'rgba(52,211,153,0.18)',color:'#a7f3d0'}}>+${fm(budget.loanFeeTotal)}</td></tr>
       <tr><td class="l">Folha Proj. / Saldo</td><td class=${budget.saldoFolha!=null&&budget.saldoFolha<0?'red':'v'}>${fm(budget.folhaProjetada)}/${perShort} (${budget.saldoFolha!=null?fm(budget.saldoFolha):'—'})</td><td class="l">Caixa Transf. Proj.</td><td class=${budget.caixaTransferenciasProjetado<0?'red':'grn'}>${fm(budget.caixaTransferenciasProjetado)}</td></tr>
      </tbody></table>
-    </${Sec}>
+    </${Sec}></div>`}
+    ${route.sub==='compras'&&html`<div class="stagger-1"><${Sec} d=${d} u=${u} k="buy" cls="cr">
+     <${Tbl} d=${d} u=${u} k="buy" dlId="imp-names" cols=${[['n','Jogador','cr'],['s','Salário ('+cur+')','cr',1],['c','Compra ('+cur+')','cr',1]]}/>
+    </${Sec}></div>`}
+   </div>`;
+  }
+  if(route.tab==='desempenho'){
+   return html`<div key=${'stage-des-'+route.sub} class="view-stage">
+    ${route.sub==='pareto'&&html`<div class="stagger-1"><${ParetoChart} act=${act} marketPool=${marketPool} scoresObj=${scoresObj} cur=${cur} posFilter=${posFilter} ageFilter=${ageFilter} onInspect=${setInspPlayer}/></div>`}
+    ${route.sub==='ranking'&&html`<div class="stagger-1" style=${{display:'flex',flexDirection:'column',gap:16}}><${RankingView} d=${d} scoresObj=${scoresObj} onInspect=${setInspPlayer}/><${Dados} d=${d} u=${u} scoresObj=${scoresObj}/></div>`}
+    ${route.sub==='comparar'&&html`<div class="stagger-1 card elev-1">
+     <div class="card-hd"><h4 class="card-title">Comparador Cruzado (Elenco × Mercado Série A)</h4><button class="btn-primary btn-sm" onClick=${()=>setCmpOpen(true)}>Abrir Comparador</button></div>
+     <div style=${{fontSize:12.5,color:'var(--tx2)'}}>Compare dois atletas lado a lado (radar hexagonal, eixos compostos v6.0, salário e botão direto <b>+ Compras Planejadas</b>). Disponível com ${act.length} atleta(s) do elenco e ${marketPool.length} do mercado.</div>
+    </div>`}
+   </div>`;
+  }
+  if(route.tab==='mercado'){
+   return html`<div key=${'stage-mer-'+route.sub} class="view-stage">
+    <div class="stagger-1"><${Imp} d=${d} u=${u} scoresObj=${scoresObj} posFilter=${posFilter} setPosFilter=${setPosFilter} ageFilter=${ageFilter} setAgeFilter=${setAgeFilter} onImportDiag=${setDiagMsg} onInspect=${setInspPlayer} tableHeight=${520}/></div>
+   </div>`;
+  }
+  return html`<div key="stage-campo" class="view-stage"><${Campo} d=${d} u=${u}/></div>`;
+ };
 
-    <${Escudo} d=${d} u=${u}/>
-   </div>
+ return html`<${SwCtx.Provider} value=${{sel,setSel}}>
+  <datalist id="imp-names">${(d.imp||[]).map((r,i)=>html`<option key=${r.id||i} value=${buildImpOptionLabel(r,impNameCounts)}/>`)}</datalist>
+
+  <div class="os-shell">
+   <!-- RETRACTABLE FLOATING SIDEBAR (Desktop >= 1024px) -->
+   <aside class=${'os-sidebar liquid-glass lg-refractive'+(sidebarCollapsed?' collapsed':'')} aria-label="Navegação principal">
+    <div class="os-brand">
+     <div class="os-brand-crest">
+      ${brandCrest?html`<img src=${brandCrest} alt="" referrerPolicy="no-referrer" onError=${e=>{e.target.style.display='none'}}/>`:initials(d.myClub||d.club||'FM')}
+     </div>
+     <div class="os-brand-txt">
+      <div class="os-brand-name">${d.myClub||d.club||'Novo clube'}</div>
+      <div class="os-brand-season">FM 2024 · ${d.season}</div>
+     </div>
+    </div>
+
+    <nav class="os-nav">
+     ${SUPER_TABS.map(t=>html`
+      <button key=${t.id} class=${'os-nav-btn'+(route.tab===t.id?' on':'')} title=${t.label} onClick=${()=>goTab(t.id)}>
+       <${NavIcon} name=${t.id}/>
+       <span class="nav-label">${t.label}</span>
+      </button>
+     `)}
+    </nav>
+
+    <div class="os-nav-foot">
+     <button class="os-nav-btn" title="Clube & Regras" onClick=${()=>setSettingsOpen(true)}>
+      <${NavIcon} name="sliders"/>
+      <span class="nav-label">Clube & Regras</span>
+     </button>
+     <button class="os-nav-btn" title="Guia Estatístico v6.0" onClick=${()=>setDrawerOpen(true)}>
+      <${NavIcon} name="book"/>
+      <span class="nav-label">Guia</span>
+     </button>
+     <button class="os-nav-btn" title="Recolher ou expandir barra lateral (atalho: [)" onClick=${()=>setSidebarCollapsed(v=>!v)}>
+      <${NavIcon} name=${sidebarCollapsed?'expand':'collapse'}/>
+      <span class="nav-label">${sidebarCollapsed?'Expandir':'Recolher'}</span>
+     </button>
+    </div>
+   </aside>
+
+   <!-- MAIN CONTENT AREA -->
+   <main class="os-content">
+    <!-- FLOATING TOPBAR COMMAND PILL -->
+    <header class="os-topbar liquid-glass-pill lg-refractive">
+     <div class="os-topbar-title">
+      <h1>${tabMeta.label}</h1>
+      ${subMeta&&html`<span class="os-topbar-crumb">· ${subMeta.label}</span>`}
+     </div>
+
+     <div class="os-topbar-actions">
+      <div class="club-badge-wrap">
+       <button class="club-badge-btn" title="Identidade & Cores do Clube (60-30-10)" onClick=${()=>setThemeOpen(v=>!v)}>
+        <span class="club-dots">
+         <span class="club-dot" style=${{background:ct.c1}}></span>
+         <span class="club-dot" style=${{background:ct.c2}}></span>
+         <span class="club-dot" style=${{background:ct.c3}}></span>
+        </span>
+        <span class="os-hide-sm trunc" style=${{maxWidth:135}}>${d.myClub||d.club||'Clube'}</span>
+       </button>
+      </div>
+
+      <button class="btn-ghost btn-sm os-hide-sm" title="Busca rápida (Command Palette completa na R7)" onClick=${()=>setCmdToast('Busca rápida (Command Palette Ctrl+K completa) chega na Rodada 7.')}>
+       <span class="kbd-pill">Ctrl+K</span>
+      </button>
+      <button class="btn-secondary btn-sm os-hide-sm" onClick=${expJson} title="Exportar save em JSON">Exportar</button>
+      <button class="btn-primary btn-sm" onClick=${()=>goTab('mercado','importar')}>Importar FM</button>
+      <button class="btn-ghost btn-sm" title="Clube & Regras" onClick=${()=>setSettingsOpen(true)}><${NavIcon} name="sliders" sz=${16}/></button>
+      <button class="btn-ghost btn-sm" title="Guia v6.0" onClick=${()=>setDrawerOpen(true)}><${NavIcon} name="book" sz=${16}/></button>
+     </div>
+    </header>
+
+    ${tabMeta.subs.length>0&&html`<div class="os-subtabs" role="tablist" aria-label=${tabMeta.label}>
+     ${tabMeta.subs.map(s=>html`
+      <button key=${s.id} role="tab" aria-selected=${route.sub===s.id} class=${'os-subtab'+(route.sub===s.id?' on':'')} onClick=${()=>goTab(tabMeta.id,s.id)}>${s.label}</button>
+     `)}
+    </div>`}
+
+    ${cmdToast&&html`<div class="toast-banner" style=${{background:'rgba(96,165,250,0.14)',borderColor:'rgba(96,165,250,0.45)',color:'#dbeafe'}}><span>${cmdToast}</span><button class="btn-ghost btn-sm" onClick=${()=>setCmdToast('')}>×</button></div>`}
+    ${storageWarn&&html`<div class="toast-banner" style=${{background:'rgba(251,113,133,0.14)',borderColor:'rgba(251,113,133,0.5)',color:'#fecdd3'}}><span><b>Alerta de Armazenamento:</b> ${storageWarn}</span><button class="btn-ghost btn-sm" onClick=${()=>setStorageWarn('')}>×</button></div>`}
+    ${diagMsg&&html`<div class="toast-banner"><span><b>Diagnóstico Pós-Importação:</b> ${diagMsg}</span><button class="btn-ghost btn-sm" onClick=${()=>setDiagMsg('')}>×</button></div>`}
+
+    ${renderStage()}
+   </main>
   </div>
- </div></${SwCtx.Provider}>`:html`<${Campo} d=${d} u=${u}/>`}
 
- ${sel&&tab===0&&html`<div class="hint">${sel.imp!=null?'Colocar '+(d.imp?.[sel.imp]?.n||'')+': clique no 🔁 do espaço desejado no elenco.':'Trocar '+(d[sel.k]?.[sel.ri]?.s[sel.si]?.n||'(vazio)')+': clique no 🔁 de outro jogador.'}</div>`}
- ${drawerOpen&&html`<${MethodologyDrawer} d=${d} u=${u} scoresObj=${scoresObj} onClose=${()=>setDrawerOpen(false)}/>`}
- <${PlayerModal} p=${inspPlayer} det=${inspPlayer?getDet(scoresObj,inspPlayer):null} d=${d} u=${u} onClose=${()=>setInspPlayer(null)}/>
- <div class="tabs">${TN.map((t,i)=>html`<div key=${i} class=${'tab'+(tab===i?' on':'')} onClick=${()=>setTab(i)}><span class="tl">${t}</span></div>`)}</div></div>`;
+  <!-- MOBILE BOTTOM DOCK (< 1024px) -->
+  <nav class="os-dock liquid-glass" aria-label="Navegação móvel">
+   ${SUPER_TABS.map(t=>html`
+    <button key=${t.id} class=${'os-dock-btn'+(route.tab===t.id?' on':'')} onClick=${()=>goTab(t.id)}>
+     <${NavIcon} name=${t.id} sz=${18}/>
+     <span>${t.short}</span>
+    </button>
+   `)}
+  </nav>
+
+  ${sel&&route.tab!=='campo'&&html`<div class="hint">${sel.imp!=null?'Colocar '+(d.imp?.[sel.imp]?.n||'')+': clique no 🔁 do espaço desejado em Formação.':'Trocar '+(d[sel.k]?.[sel.ri]?.s[sel.si]?.n||'(vazio)')+': clique no 🔁 de outro jogador.'}</div>`}
+  ${themeOpen&&html`<${ClubThemePopover} d=${d} u=${u} onClose=${()=>setThemeOpen(false)}/>`}
+  ${settingsOpen&&html`<${ClubSettingsDrawer} d=${d} u=${u} plans=${plans} setPlans=${setPlans} setCid=${setCid} newPlan=${newPlan} expJson=${expJson} impJson=${impJson} onClose=${()=>setSettingsOpen(false)}/>`}
+  ${drawerOpen&&html`<${MethodologyDrawer} d=${d} u=${u} scoresObj=${scoresObj} onClose=${()=>setDrawerOpen(false)}/>`}
+  ${cmpOpen&&html`<${CompareModal} d=${d} u=${u} act=${act} marketPool=${marketPool} scoresObj=${scoresObj} onClose=${()=>setCmpOpen(false)}/>`}
+  <${PlayerModal} p=${inspPlayer} det=${inspPlayer?getDet(scoresObj,inspPlayer):null} d=${d} u=${u} onClose=${()=>setInspPlayer(null)}/>
+ </${SwCtx.Provider}>`;
 }
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);
 </script></body></html>
