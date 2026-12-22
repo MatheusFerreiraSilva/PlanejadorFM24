@@ -1,6 +1,6 @@
 # 03 — Design System `v2 — Obsidian Club OS` *(histórico `v5` preservado abaixo)*
 
-> **STATUS ATUAL (Rodada 6 — `v6.5`):** O design system ativo passou para **`v2 — Obsidian Club OS`** (ver `.ai-docs/06-protocolo-design-v2.md` e `Lei #1 v2` em `01-filosofia-e-regras.md`). O arquivo mantém este nome por estabilidade de referência histórica.
+> **STATUS ATUAL (Rodada 7 — `v6.5 / v6.6` Completo):** O design system ativo é o **`v2 — Obsidian Club OS`** com **Depth, Motion & Tactical DNA (`v6.6`)** (ver `.ai-docs/06-protocolo-design-v2.md`, `.ai-docs/08-protocolo-depth-motion-dna-v66.md` e `Lei #1 v2`). O arquivo mantém este nome por estabilidade de referência histórica.
 
 ## Tokens Ativos `v2 — Obsidian Club OS` (`<style id="obsidian-v2-css">`)
 ```css
@@ -8,15 +8,18 @@
   --bg-0:#08090c;--surf-1:#111319;--surf-2:#161922;--surf-3:#1d212c;
   --tx:#f1f5f9;--tx2:#9aa4b2;--tx3:#6b7485;
   --ln:rgba(255,255,255,0.085);--ln-hi:rgba(255,255,255,0.16);
+  --font-sans:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,Arial,sans-serif;
+  --font-display:'Space Grotesk','Plus Jakarta Sans',system-ui,sans-serif;
   /* Dinâmicos 30-10 via deriveClubTokens(d.clubTheme) */
   --club-1:#3b4254;--club-2:#64748b;--club-3:#ffffff;
   /* Semânticos ISOLADOS (nunca derivados do clube) */
   --sem-ok:#34d399;--sem-warn:#fbbf24;--sem-bad:#fb7185;--sem-info:#60a5fa;--strat:#a78bfa;
   --ease-silky:cubic-bezier(0.22,1,0.36,1);
+  --dur-route-out:280ms;--dur-route-in:680ms;--dur-modal-out:300ms;
 }
 ```
-- **Novas classes `v2`:** `.obsidian-backdrop`, `.obsidian-grain` (`opacity: 0.025`), `.elev-0`, `.elev-1`, `.elev-2`, `.liquid-glass`, `.liquid-glass-pill`, `.lg-refractive`, `.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.btn-danger`, `.os-shell`, `.os-sidebar`, `.os-topbar`, `.os-subtabs`, `.os-dock`, `.club-badge-btn`, `.color-popover`, `.tactics-stage`, `.tactics-dock`, `.view-stage`, `.stagger-1..6`, `.kpi-grid`, `.kpi-tile`, `.cfg-sec`, `.rank-tbl`.
-- **Proibições absolutas:** zero `backdrop-filter` / `filter: url(#lg-refract)` em `tr`, `td`, `tbody`, listas de 337 atletas ou palco interativo do `Campo Tático`; zero `feTurbulence` em refração de vidro; zero `setState` em `mousemove`.
+- **Novas classes `v2` / `v6.6`:** `.obsidian-backdrop`, `.obsidian-grain` (`opacity: 0.025`), `.elev-0`, `.elev-1`, `.elev-2`, `.liquid-glass`, `.liquid-glass-pill`, `.lg-refractive`, `.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.btn-danger`, `.os-shell`, `.os-sidebar`, `.os-topbar`, `.os-subtabs`, `.os-dock`, `.club-badge-btn`, `.color-popover`, `.tactics-stage`, `.tactics-dock`, `.route-stage` (`is-exiting` / `is-entering`), `.stagger-1..6`, `.is-closing`, `.fifa-card-wrap`, `.fifa-card-3d`, `.exec-hero-grid`, `.exec-body-grid`, `.hero-card`, `.alert-item`, `.depth-list`, `.depth-row`, `.depth-grid`, `.slot-card`, `.slot-ghost`, `.hole-strip`, `.hole-card`, `.dna-list`, `.dna-row`, `.dna-track`, `.dna-ref`, `.cmd-modal`, `.cmd-results`, `.cmd-item`, `.kpi-grid`, `.kpi-tile`, `.cfg-sec`, `.rank-tbl`.
+- **Proibições absolutas:** zero `backdrop-filter` / `filter: url(#lg-refract)` em `tr`, `td`, `tbody`, `.slot-card`, listas de 337 atletas ou palco interativo do `Campo Tático`; zero `feTurbulence` em refração de vidro; zero `setState` em `mousemove`/`pointermove`; zero emojis na UI.
 
 ---
 

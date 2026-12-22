@@ -204,3 +204,17 @@ Amostra de referência: **`N = 337`**, corte **`≥ 392'`**, mediana **`1.126'`*
 | Denivys | GOL | 1.620' | 6,93 | 5k € | 49 | 52 | 72 | Observação |
 | Praxedes | VOL | 402' | 6,98 | 54k € | 39 | 45 | 71 | Substituir / Negociável |
 | Igor Rabello | ZAG | 590' | 6,90 | 68,5k € | 36 | 43 | 70 | Substituir / Negociável |
+
+---
+
+## E) Camada Analítica `v6.6` — Profundidade & DNA Tático *(sobre `v6.0` congelado)*
+*Nota: nenhuma fórmula, peso ou constante `v6.0` acima (`calcScores`, `SERIE_A_REF`, `OVR`, `computeBudgetSummary`) foi alterada.*
+
+- **Agregação por camada em Profundidade (`weightedLayerStats` / `computeDepthAnalysis`):**
+  - Para cada camada (`Titular`, `Reservas`, `Jovens`), os atletas válidos na métrica escolhida (`idxGeral`, `idxLiga` ou `ovr`) são ponderados pelos respectivos minutos jogados (`mins`).
+  - Se todos os atletas válidos da camada somam `0'` minutos, utiliza-se média aritmética simples (`mode: 'unweighted-no-mins'`, badge `"Sem minutos"`).
+  - `gapTR = starter.value − reserve.value` (quando ambos presentes).
+- **DNA Tático (`computeTacticalDNA`):**
+  - Consome diretamente `det.axesDamped` em ponto flutuante (não os inteiros `hexPillars`), ponderado por minutos (ou média simples se `0'`), centrado sobre a referência da Série A (`73`).
+  - **Exclusão honesta `GOL` (`gkFallback`):** goleiros sinalizados com `det.gkFallback` não contribuem para o eixo **`DEF`** (`air/tk/def` ausentes no HTML sem métricas avançadas de goleiro), evitando zeros ou notas `73` artificiais.
+

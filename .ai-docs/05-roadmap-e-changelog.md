@@ -1,9 +1,9 @@
 # 05 — Roadmap e Changelog (`v5 → v6+`)
 
 ## Status Atual
-- **Versão em execução:** **`v6.5` Design v2 Fase A (`Obsidian Club OS`)** sobre o motor **`v6.0` Funcional congelado** em `/index.html` (`312.777 B`, antes R6: `248.613 B`).
-- **Rodada concluída:** **Rodada 6 (`v6.5` Design v2 Fase A)** — Lei #1 v2, motor 60-30-10 dinâmico (3 camadas), Liquid Glass óptico desktop, shell flutuante retrátil, dock mobile e 6 super-abas.
-- **PRÓXIMA ETAPA:** **Rodada 7 (`v6.5` Design v2 Fase B — Obsidian Club OS)** *(novo `Início` 3 Hero Cards, `Command Palette Ctrl+K` completa, Carta FIFA tilt 3D e refinamento fino por sub-aba)*.
+- **Versão em execução:** **`v6.6` ("Depth, Motion & Tactical DNA" — Design v2 Fase A + B completas)** sobre o motor **`v6.0` Funcional congelado** em `/index.html`.
+- **Rodada concluída:** **Rodada 7 (`v6.5` Fase B + `v6.6`)** — ícones SVG unificados (zero UI emojis), transições 2 fases (`useDeferredRoute` / `usePresence`), `Início` executivo, `DepthBoard` 3 colunas + `SlotPickerModal`, `TacticalDNAPanel`, `CommandPalette (Ctrl+K)`, Carta FIFA 3D tilt e fix de cabeçalhos `Posição`/`Nacionalidade` em `Imp`.
+- **PRÓXIMA ETAPA:** **Rodada 8 (`v7.0` Gráficos Fase A — Telemetry Studio)** *(conforme `.ai-docs/07-protocolo-graficos-v7.md`: `deriveChartPalette()`, `<ChartTooltip>`, Teia v2, Pizza Radial, Espectro Bipolar e Diverging Z-Score vs. Série A)*.
 
 ---
 
@@ -22,8 +22,8 @@
   - Wiring completo de `squadPool`/`marketPool` nos módulos (`getDet` por `id`), `ageFilter` em `OverviewBento`, `PlayerModal → Compras Planejadas`, `CompareModal` cruzado, `ParetoChart` (`Idx Liga` + overlay `+ Mercado`), correções financeiras (`$$`, `gLoan`, `d.vS`, `pctSal`, `pctCap` sem teto de texto, `computeBudgetSummary`), textos/badges/`MethodologyDrawer v6.0` com `metaV6` ao vivo.
 - **R6 (`v6.5` Design Fase A — Obsidian Club OS)** *(concluída — `FASE A IMPLEMENTADA`)*
   - Lei #1 v2, motor cromático 3 camadas (`d.clubTheme` fora de `_impRev`, preset Fluminense `#870A28`/`#00613C`/`#FFFFFF`, K-Means `48×48`, controles manuais + upload local `≤ 512 KB`), 60-30-10 sobre `#08090c` com semânticas isoladas, Liquid Glass óptico desktop (`buildLiquidLensMap` → `feImage` + `feDisplacementMap` + fallback `@supports`, zero `backdrop-filter` em linhas de tabela), sidebar flutuante (`236px ↔ 72px`, atalho `[`, `autoCollapseTactics`), topbar Command Pill, dock mobile, 6 super-abas, drawers `Clube & Regras`/`Guia` e animações Silky & Unhurried.
-- **R7 (`v6.5` Design Fase B — Obsidian Club OS)** *(especificação congelada em `.ai-docs/06-protocolo-design-v2.md`)*
-  - Caixas saltadas (bordas diagonais, sombras 3 camadas, corner glow), novo `Início` (Hero KPIs + Raio-X da Formação + Trilho de Alertas), `Command Palette (Ctrl+K)`, Carta FIFA tilt 3D, drawers `Clube & Regras` / `Guia`.
+- **R7 (`v6.5` Fase B + `v6.6` — Depth, Motion & Tactical DNA)** *(concluída)*
+  - `<Icon />` unificado (zero emojis na UI), `.elev-1`/`.elev-2`, overflow `0px` em `390×844`, `useDeferredRoute` + `usePresence`, `Início` executivo (3 Hero Cards + Raio-X + Alertas acionáveis), `DepthBoard` 3 colunas + `autoFillFormDepth` + `SlotPickerModal`, `TacticalDNAPanel` (barras horizontais centradas em `73`), `CommandPalette (Ctrl+K)`, Carta FIFA tilt 3D (`rAF` CSS vars) e fix `Posição`/`Nacionalidade` em `Imp`.
 - **R8 (`v7.0` Gráficos Fase A — Telemetry Studio)** *(especificação congelada em `.ai-docs/07-protocolo-graficos-v7.md`)*
   - `deriveChartPalette()`, `<ChartTooltip>` Liquid Glass, Teia v2 (Nítida/Suave), Pizza Radial de Percentis, Espectro Bipolar de DNA, Diverging Z-Score vs. Série A, Dotted Arc Gauge & LED Bars.
 - **R9 (`v7.0` Gráficos Fase B — Telemetry Studio)** *(especificação congelada em `.ai-docs/07-protocolo-graficos-v7.md`)*
@@ -106,3 +106,9 @@
 - **Preservação:** zero alterações em `04-motor-matematico-v6.md`, `07-protocolo-graficos-v7.md`, fórmulas `v6.0`, mecânica do `Campo Tático` e zero gráficos novos da R8–R9.
 - **Correções da auditoria R6 (`vm` + Playwright):** promoção automática `fallback → preset` em `norm(d)` quando `cid`/`club`/`myClub` casa preset oficial (preservando `manual`/`auto` e sem tocar `_impRev`); largura da coluna `Salário` em `Imp` ampliada (`82px → 124px`, ações `52px`) eliminando recorte de `p/m` em `1440px`.
 
+### Rodada 7 (`2026-12-22`) — Design v2 Fase B + Protocolo `v6.6` ("Depth, Motion & Tactical DNA")
+- **Ícones SVG, tipografia & mobile:** criado sistema `<Icon name sz cls />` (`ICON_PATHS`, zero emojis na UI; `emo` migrado para `GR/DF/VL/MC/AT`), fontes `Plus Jakarta Sans` + `Space Grotesk` (`.fdisp`, `.micro-lbl`), `.elev-1`/`.elev-2`, `.seg` auto-dimensionado sem colisão, `Face` com fundo escuro suave e correções de grid/largura mínima garantindo `scrollWidth <= 390` no mobile `390×844`.
+- **Coreografia 2 fases & Carta FIFA 3D:** `useDeferredRoute` (`exiting` → double-`rAF`/guard `48ms` → `entering` → `idle`), `usePresence` (`.is-closing` em `PlayerModal`, `CompareModal`, `ClubSettingsDrawer`, `MethodologyDrawer`, `ClubThemePopover`, `CommandPalette`, `SlotPickerModal`) e tilt 3D `±3°` no `PlayerModal` via `requestAnimationFrame` + variáveis CSS (`zero setState`).
+- **Motores puros R7 (`v6.6`):** `rowTargetSector`, `ADJ_SECTORS`, `getPlayerSectors`, `getSectorFit`, `autoFillFormDepth` (5 passos com exclusão estrita de `fit === 0` e goleiros), `computeDepthAnalysis` (com fallback `'unweighted-no-mins'` quando minutos são `0`) e `computeTacticalDNA` (6 eixos de linha vs `73`, excluindo goleiros).
+- **Sub-abas & `Ctrl+K`:** `OverviewBento` executivo (3 Hero Cards + Raio-X + Trilho de Alertas clicável), `DepthBoard` (3 colunas Obsidian sem `backdrop-filter`, foco por pulso em lacunas e alternância para `Tabela Clássica`), `TacticalDNAPanel` (barras horizontais sem gráficos R8) e `CommandPalette (Ctrl+K)`.
+- **Parser `Imp` & documentação:** corrigidas regex de cabeçalho para `"Posição"` (`posicao|posicoes`) e `"Nacionalidade"` (`nacional|nacionalidade`); criado `.ai-docs/08-protocolo-depth-motion-dna-v66.md` e mantido `.ai-docs/07-protocolo-graficos-v7.md` intacto (`5.077 B`).

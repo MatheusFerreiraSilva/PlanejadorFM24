@@ -1,8 +1,8 @@
 # 06 — Protocolo Design v2: Obsidian Club OS (Dinâmico & Liquid Glass)
 
-> **STATUS: FASE A IMPLEMENTADA (R6) — FASE B PENDENTE (R7)**
+> **STATUS: FASE A (R6) E FASE B (R7) IMPLEMENTADAS (`v6.6`)**
 >
-> A **Fase A** (Lei #1 v2, motor 60-30-10 dinâmico de 3 camadas, Liquid Glass óptico desktop, shell flutuante retrátil, dock mobile, 6 super-abas, drawers `Clube & Regras`/`Guia` e animações Silky & Unhurried) foi implementada na **Rodada 6 (`v6.5`)**. A **Fase B** (novo `Início` 3 Hero Cards, `Command Palette Ctrl+K` completa, Carta FIFA tilt 3D e refinamentos finos por sub-aba) permanece pendente para a **Rodada 7**.
+> A **Fase A** (Lei #1 v2, motor 60-30-10 dinâmico de 3 camadas, Liquid Glass óptico desktop, shell flutuante retrátil, dock mobile, 6 super-abas e drawers `Clube & Regras`/`Guia`) foi implementada na **Rodada 6 (`v6.5`)**. A **Fase B** e o protocolo **`v6.6` ("Depth, Motion & Tactical DNA")** (novo `Início` com 3 Hero KPIs + Pirâmide Etária + Trilho de Alertas, `Command Palette Ctrl+K` completa, `DepthBoard` com DNA Tático da Formação e `Auto-Preencher`, `Presence` + `routePhase`, Carta FIFA tilt 3D em CSS vars e zero emojis na UI — detalhados em `.ai-docs/08-protocolo-depth-motion-dna-v66.md`) foram implementados na **Rodada 7 (`v6.6`)**.
 
 ---
 

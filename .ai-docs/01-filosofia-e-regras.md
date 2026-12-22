@@ -27,10 +27,11 @@ Para eliminar essa distorção de amostra curta e separar funções analíticas 
 ## As 7 Leis Invioláveis do Projeto
 
 ### Lei 1 v2 — Obsidian Club OS (60-30-10 Dinâmico & Liquid Glass)
-- *Vigente a partir da Rodada 6 (`v6.5`), substituindo o congelamento visual da `v5`:*
+- *Vigente a partir da Rodada 6 (`v6.5`) e concluída na Rodada 7 (`v6.6`), substituindo o congelamento visual da `v5`:*
   - Base fixa obsidian (`#08090c` / `#111319` / `#161922`) com tematização automática **60-30-10** derivada do clube/escudo ativo (`d.clubTheme`) via 3 camadas: Preset Oficial offline (Fluminense `#870A28` / `#00613C` / `#FFFFFF`), extração K-Means determinística (`48×48`) e override manual.
+  - Tipografia editorial **Plus Jakarta Sans** + **Space Grotesk** (`tabular-nums lining-nums`) e **zero emojis na UI** (todos os ícones via componente SVG inline único `<Icon />`).
   - Cores semânticas (`--sem-ok: #34d399`, `--sem-warn: #fbbf24`, `--sem-bad: #fb7185`, `--sem-info: #60a5fa`, `--strat: #a78bfa`) permanecem **estritamente isoladas** das cores do clube.
-  - **Liquid Glass óptico** (`feImage` + `feDisplacementMap` com fallback `@supports`) é exclusivo de superfícies flutuantes únicas no desktop (`>= 1024px`) — **estritamente proibido** em linhas/células de tabelas (`tr`/`td`/`tbody`), listas de 337 atletas ou no canvas/SVG do `Campo Tático`.
+  - **Liquid Glass óptico** (`feImage` + `feDisplacementMap` com fallback `@supports`) é exclusivo de superfícies flutuantes únicas no desktop (`>= 1024px`) — **estritamente proibido** em linhas/células de tabelas (`tr`/`td`/`tbody`), mini-cards de profundidade (`.slot-card`), listas de 337 atletas ou no canvas/SVG do `Campo Tático`.
   - Mantém single-file HTML offline (`/index.html`), **zero** Tailwind/Bootstrap/CDN de UI externos e preserva 100% do motor matemático `v6.0` e mecânica do `Campo Tático`.
 
 ### Lei 2 — Médias da Série A Fixas no Código (`SERIE_A_REF`)
