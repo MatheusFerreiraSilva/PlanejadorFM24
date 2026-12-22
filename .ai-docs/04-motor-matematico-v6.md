@@ -103,36 +103,51 @@ Amostra de referência: **`N = 337`**, corte **`≥ 392'`**, mediana **`1.126'`*
 
 ---
 
-## C) Proposta Alvo `v6` (AINDA NÃO IMPLEMENTADA) & Pendências Matemáticas Abertas
+## C) Status da Proposta `v6` (Rodada 3 Implementada vs. Rodada 4 Pendente)
 
-### Status de Parser & Colunas Preparadas na Rodada 2 (Fórmulas `v6` AINDA NÃO ATIVAS)
-- **Já corrigido/retido no parser (`HAL` / `DRES` / whitelist `r.x`) para a Rodada 3:**
-  - `'rem %'` (e aliases de pontaria) isolado exclusivamente em `rempct` (removido de `remon`).
-  - `xgp90` (estritamente `/90`) separado de `xgp` (acumulado); `getMetricPer90` aplicado em `calcScores.extract` e `Dados.gk_xgp` (sem dupla divisão por `mins/90`).
-  - `gms` sem fallback `|| 1`: `csPct100` e `Dados.gk_cs` (`p90`) retornam `null` quando `gms <= 0`.
-  - Novas chaves mapeadas e retidas pela whitelist: `possCon` / `possCon90`, `possPerd` / `possPerd90`, `blq` / `blq90`, `sprints` / `sprints90`.
-  - Chaves `/90` paralelas retidas pela whitelist: `psc90`, `gls90raw`, `npg90raw`, `xg90raw`, `ast90raw`, `xa90raw`, `fnt90raw`, `tk90raw`, `crt90raw`, `prc90raw`, `pch90raw`, `ocg90raw`.
-- **Ainda inalterado (entra nas Rodadas 3 e 4):** `SECTOR_SPEC`, `OVR_WEIGHTS`, `extScale`, `getMgmtTier` (`75/58/42`), `M_ref` (`450`), `minMins` (`270`), `posCat()`, `SERIE_A_REF`, `con90`, `Idx Liga` e `Idx Geral (45/25/20/10)`.
+### Status de Parser & Colunas Preparadas na Rodada 2 (`P1`)
+- `'rem %'` (e aliases de pontaria) isolado exclusivamente em `rempct` (removido de `remon`).
+- `xgp90` (estritamente `/90`) separado de `xgp` (acumulado); `getMetricPer90` aplicado sem dupla divisão por `mins/90`.
+- `gms` sem fallback `|| 1`: `csPct100` e `Dados.gk_cs` retornam `null` quando `gms <= 0`.
+- Novas chaves mapeadas e retidas pela whitelist: `possCon` / `possCon90`, `possPerd` / `possPerd90`, `blq` / `blq90`, `sprints` / `sprints90`, além de `psc90` e demais `/90` paralelas.
 
-### Mudanças Planejadas para a `v6`
-- `M_ref` default: **`390`**.
-- `con90` (posse conquistada/90) substituindo `prog90` quando `!hasProg`.
-- `Des + Int + Blq /90` quando a coluna `Blq` existir no HTML importado.
-- Fórmula alvo de `Idx Geral`: `0.45 * IdxLiga + 0.25 * IdxPos + 0.20 * Score_Nota + 0.10 * Score_Min`.
-- Novos cortes de gestão previstos: **`75 / 58 / 48`**.
-- Novos eixos hexagonais de linha (`HEX_AXES_OUT`): `FIN`, `CRI`, `CON`, `DRI & MOB`, `DEF`, `INT`.
-- Fallback dinâmico de `GOL` quando `!hasGkAdv`: `50% Cl Méd + 30% % Passe + 20% Retenção`.
+### IMPLEMENTADOS NA RODADA 3 (`P2 parte 1` + `P4`)
+1. **`SERIE_A_META` & `SERIE_A_REF`:** médias empíricas fixas no código (`N = 337`, corte `≥ 392'`, mediana `1.126'`, escala `0–100`); métricas ausentes em `overall serie a.html` (`remPct`, `xa90`, `crzPct`, `prog90`, `dfPct`, `xgp90`, `csPct`) ficam explicitamente `null`.
+2. **`LEGACY_V5_ANCHORS` (`source: 'v5-anchor'`):** isoladas exclusivamente para métricas ausentes quando exportadas por HTMLs futuros.
+3. **`SERIE_A_EST_SD` (`source: 'estimated-fallback'`) & `MIN_SD`:** dispersões heurísticas por setor usadas apenas quando não há pool multi-clube `N_setor >= 15` — nunca rotuladas como empíricas.
+4. **`computeLeagueDistribution(leaguePool, minMins, impMode, isLeagueOverride)`:**
+   - Multi-clube com `N_setor >= 15`: calcula `sdReal` (amostral `N-1`, com piso `MIN_SD`), `muLive`, `p10`, `p50`, `p85`, `p92` (interpolação linear) e marca `sigmaSource: 'empirical-league'`. Centro `μ` permanece fixo em `SERIE_A_REF` (quando não-`null`, Lei #2).
+   - Clube único ou `N_setor < 15`: usa `SERIE_A_EST_SD`, `percentiles: null`, `sigmaSource: 'estimated-fallback'`. Para `possRetPct`, deriva aproximação `getApproxPossRetRef(sec)` (`muSource: 'approx-ratio-of-means'`).
+5. **`posCat(posStr)` híbrido:** remove parênteses antes de testar tokens de defesa (`D`) para não confundir `(D)` (lado direito); regra híbrida classifica `MO + PL/ATA/ST` sem `M` puro, sem volância e sem defesa como `'ata'` (ex.: `'MO (DE), PL (C)' → 'ata'`, enquanto `'M/MO (D), PL (C)' → 'pon'`).
+6. **`extract` v6 (honestidade estatística):**
+   - Removidas imputações fixas (`med = 6.75`, `tkPct = 70%`, `airPct = 55%`, `prPct = 35%`, `df = 70%`). Ausentes viram `null`.
+   - `possRetPct` (`100 * possCon / (possCon + possPerd)`) e `possNet90` (`possCon90 - possPerd90`). Sem `0/0 = NaN`.
+   - `def90` inclui `Blq/90` quando presente (`hasBlq`).
+   - Suavização Beta-Binomial **leve** (`k = 5`, puxando para `SERIE_A_REF[cat]`) em `tkPct` e `airPct` **somente** quando numerador + tentativas (`> 0`) existem; coluna `%` direta não é suavizada; ausência vira `null`.
+   - `datasetFlags`: `{ hasProg, hasBlq, hasGkAdv, hasPoss, hasSprints, gkAdvPresent }`.
+7. **Padronização sub-métrica, renormalização & cobertura:**
+   - `scaleSubToRadar(val, mu, sd, k = 11.5)`: `z = clamp((val - mu) / sd, -2.6, +2.6)` → `clamp(73 + z * 11.5, 45, 99)` (`μ = 73.0`, `+1σ = 84.5`, `+2σ = 96.0`, `P10 ≈ 58.0`; `null` se ausente — zero `73` fantasma!).
+   - `scaleSubToZ(val, mu, sd, cap = 2.0)`: retorna `null` se ausente.
+   - `combineWeightedWithRenorm(items)`: renormaliza apenas sobre itens finitos, devolvendo `{ score, cov: { usedW, totalW, ratio, missing, status } }`.
+8. **Eixos compostos padronizados (`HEX_AXES_OUT_V6` + `con90`):**
+   - **`CON`** (`con90` no `Idx Pos` substituindo `prog90` quando `!hasProg`, e eixo `CON` no radar): `0.45 * psc90 + 0.35 * passPct + 0.20 * possRetPct`.
+   - **`FIN`**: `0.45 * npga90 + 0.35 * xgxa90 + 0.20 * remPct`.
+   - **`CRI`**: `0.55 * cre90 + 0.30 * xa90 + 0.15 * crzPct`.
+   - **`DRI` (`MOB`)**: `0.65 * fnt90 + 0.35 * sprints90`.
+   - **`DEF`**: `0.45 * def90 + 0.30 * tkPct + 0.25 * airPct`.
+   - **`INT`**: `0.45 * prc90 + 0.55 * med` (flag `'int-med-only'` sem `prc90`).
+9. **Fallback dinâmico `GOL` (`!hasGkAdv`):** `SECTOR_SPEC_GK_FALLBACK` (`0.50 * med + 0.30 * passPct + 0.20 * possRetPct`), `gkFallback: true`, `gkNote` explícito; eixos `REF`/`XGP`/`SEG` ficam `null` sem quebrar `RadarHexSVG`, `DualRadarHexSVG` ou `OVR`. Quando `hasGkAdv === true`, mantém `SECTOR_SPEC.g` da `v5` (`xgp90 0.40`, `dfPct 0.30`, `csPct 0.20`, `med 0.10`) com renormalização.
+10. **`metaV6` exposto por `calcScores`:** `{ datasetFlags, leagueDist, sectorCounts, sigmaSourceSummary, gkFallbackCount, avgCoverage }`.
 
-### Pendências Matemáticas Abertas (Fechar nas Rodadas 3 e 4 — NÃO inventar agora)
-1. **Dispersão real da Série A:** extrair `σ`, `P10` e `P92` reais diretamente do HTML bruto da liga, ou documentar explicitamente qualquer dispersão estimada.
-2. **Padronização de sub-métricas antes da soma ponderada:**
-   - Em `CON`: evitar que `% Passe` (escala `0–100`) engula o saldo de posse (`Poss Con/90 - Poss Perd/90`).
-   - Em `DRI & MOB`: evitar que `Sprints/90` engula `Fintas/90`.
-   - Avaliar uso de saldo líquido vs. taxa de retenção.
-3. **Ausência de colunas e cobertura:** definir renormalização proporcional de sub-indicadores ausentes (eliminando fallback silencioso `73` em `extScale` e imputações fixas `70% / 55% / 35%`) + flag de cobertura por atleta.
-4. **Setores pequenos (`N_setor_time < 2`):** usar `100% Idx_Liga` (sem puxar para `50` com blend 50/50) + piso mínimo de `σ` quando `N = 2` (evitar polarização `100 vs. 0` no `TOPSIS`).
-5. **Curva `OVR` e arredondamento:** recalibrar a compressão acima de `85` (hoje `85 + (99 - 85) * 0.72 = 95.08`, impedindo `OVR 96`) e sincronizar o arredondamento entre os valores do radar e o cálculo final da carta.
-6. **`Score_Nota`, `Score_Min` e rótulos do benchmark:** fechar curva de `Score_Nota` (`6.95 → 50` vs. `6.80 → 55`), comportamento de `Score_Min` em início de temporada (`maxMin < 900'`) e alinhar rótulos do benchmark abaixo aos cortes escolhidos.
+### PENDENTES DA RODADA 4 (`P2 parte 2` + `P3` — NÃO ALTERADOS NA R3)
+- `Idx_Liga` separado e regra `N_setor_time < 2` → `100% Idx_Liga`.
+- Piso mínimo de `σ` intra-elenco quando `N = 2` (evitar `100 vs. 0` no `TOPSIS`).
+- Nova fórmula de `Idx_Geral`: `0.45 * IdxLiga + 0.25 * IdxPos + 0.20 * Score_Nota + 0.10 * Score_Min`.
+- Recalibração de `Score_Nota` (`6.95 → 50` vs. `6.80 → 55`) e `Score_Min` de início de temporada (`maxMin < 900'`).
+- `M_ref` default: manter `450` até R4 → **`390`**.
+- Novos cortes `getMgmtTier`: manter `75 / 58 / 42` até R4 → **`75 / 58 / 48`**.
+- Recalibração da compressão `OVR` acima de `85` (hoje `85 + (rawOvr - 85) * 0.72` impede atingir `96`) e sincronização de arredondamento radar/carta.
+- Isolamento de `useMemo` de `calcScores` e alinhamento final dos rótulos da tabela de benchmark.
 
 ---
 

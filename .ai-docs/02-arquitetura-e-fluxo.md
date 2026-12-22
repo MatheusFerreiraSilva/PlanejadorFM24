@@ -160,8 +160,17 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
 - **Parser & regras dinâmicas:** `computeIsFor(r, homeNat)`, `getBaseYear(d)` (`expYear(d.season) || ano atual`), `isAllowedStatKey(k)` (whitelist `ALL_DRES` em `r.x` sem sobrescrever valores válidos), `getMetricPer90(r, totalRes, per90Res, mins)`.
 - **Persistência resiliente:** `storageWarn` exibe `.toast-banner` visível em caso de `QuotaExceededError`.
 
+### Helpers & Estruturas Adicionadas na Rodada 3 (`P2 parte 1` + `P4`)
+- **Passo 0 R2 hardening:** `findIdx` deixou de aceitar fallback por token único (ex.: `'Silva'` sem `ID` retorna `-1`, evitando casamento indevido com `'Lucas Silva'`). Confirmados `src/index.css` (`23 B`: `@import "tailwindcss";`, inativo em runtime) e `public/assets/aistudio/Planejador_de_Elenco_FM24_v5__1__ff0fe906.html` (`176.063 B`, backup somente-leitura).
+- **Referência & distribuição:** `SERIE_A_META`, `SERIE_A_REF` (`N = 337`, `null` onde ausente), `LEGACY_V5_ANCHORS`, `MIN_SD`, `SERIE_A_EST_SD`, `getApproxPossRetRef`, `getLegacyAnchor`, `linearPercentile`, `computeLeagueDistribution(leaguePool, minMins, impMode, isLeagueOverride)` (suporta `o.r.club` unwrap; retorna `sigmaSource: 'empirical-league' | 'estimated-fallback'`).
+- **Escalas padronizadas & renormalização:** `scaleSubToRadar(val, mu, sd, k=11.5)`, `scaleSubToZ(val, mu, sd, cap=2.0)`, `combineWeightedWithRenorm(items)`.
+- **Setores & pilares dinâmicos:** `posCat(p)` híbrido (`MO + PL/ATA/ST` sem `M`/volância/defesa → `ata`, removendo parênteses ao checar `D`), `SECTOR_SPEC_GK_FALLBACK`, `getSectorSpec(sec, datasetFlags)`, `HEX_AXES_OUT_V6` (`CON`, `MOB`).
+- **Diagnóstico exposto por `calcScores`:** `metaV6 = { datasetFlags, leagueDist, sectorCounts, sigmaSourceSummary, gkFallbackCount, avgCoverage }`.
+- **Segurança visual contra `null`:** `RadarHexSVG`, `DualRadarHexSVG`, `PlayerModal` e `MethodologyDrawer` tratam eixos/valores `null` sem `NaN` (desenhando no anel central `25` com rótulo `'—'`).
+
 ## Contrato de Pools (`v5 → v6`)
 1. **`squadPool`** *(isolamento ativo desde a Rodada 2)* — atletas do clube do usuário (`d.myClub`), usado em KPIs financeiros, pirâmide etária, estrangeiros, alertas, `buildXI`/`Mini`, `Auto-XI` e `calcScores`.
 2. **`marketPool`** *(pool pronto desde a Rodada 2; wiring completo de UI na Rodada 5)* — atletas de outros clubes quando `isMultiClubLeague` é `true` (ou emprestados em modo clube único).
-3. **`leaguePool`** *(Rodada 3)* — constantes empíricas fixas `SERIE_A_REF` (Seção B de `04-motor-matematico-v6.md`).
+3. **`leaguePool`** *(ativo desde a Rodada 3)* — constantes empíricas fixas `SERIE_A_REF` (`μ`) + `computeLeagueDistribution` (`σ`/percentis reais quando multi-clube `N_setor >= 15`, ou `SERIE_A_EST_SD` rotulado `'estimated-fallback'`).
 4. **Propagação de `r.id`** *(concluída na Rodada 2)* — `sell`, `loan`, `buy`, `form`, `fut`, `findIdx`, `findPlayer`, `datalist#imp-names`, `OverviewBento`, `MovementSection`, `PlayerModal`, `Face`, `Mini` e `Campo` propagam e respeitam `r.id` (sem `.replace(/\D/g, '')` sobre `syn-...` nem colisão `r-123` × `123`).
+

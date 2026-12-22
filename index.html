@@ -360,7 +360,8 @@ const findIdx=(d,name,customId)=>{
  let c=M.filter(r=>r.k===n);
  if(c.length===1)return c[0].i;
  if(c.length>1)return-1;
- c=M.filter(r=>t.every(w=>r.t.includes(w))||r.t.every(w=>t.includes(w)));
+ if(t.length<2)return-1;
+ c=M.filter(r=>r.t.length>=2&&(t.every(w=>r.t.includes(w))||r.t.every(w=>t.includes(w))));
  return c.length===1?c[0].i:-1;
 };
 const findPlayer=(d,name,customId)=>{
@@ -520,18 +521,188 @@ const getMetricPer90=(r,totalRes,per90Res,mins)=>{
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 
 const posCat=p=>{
- const f=String(p||'').split(',')[0].trim().toUpperCase();if(!f)return null;
- const m=f.match(/^([^(]*?)\s*(?:\(([^)]*)\))?$/);if(!m)return null;
- const a=m[1].trim().split('/'),par=m[2]||'',h=a[0],
- l=['D','E','C'].filter(x=>par.includes(x)),s=l.length?((par.includes('D')?1:0)-(par.includes('E')?1:0))/l.length:0;let r=null;
- if(h==='GR'||h==='GOL')r='g';
- else if(h==='D')r=a.length>1?'lat':par.includes('C')?'zag':'lat';
- else if(h==='DA')r='lat';
- else if(h==='MD')r='vol';
- else if(h==='PL'||h==='ATA')r='ata';
- else if(h==='MO')r=par.includes('C')?'mei':'pon';
- else if(h==='M')r=a[1]==='MO'&&!par.includes('C')?'pon':'mei';
- return r&&{r,s};
+ const raw=String(p||'').trim();if(!raw)return null;
+ const norm=raw.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim();
+ const parts=norm.split(/[,;]/).map(s=>s.trim()).filter(Boolean);if(!parts.length)return null;
+ const first=parts[0];
+ const fm=first.match(/^([^(]*?)\s*(?:\(([^)]*)\))?$/);
+ const fHead=(fm?fm[1]:first).trim();
+ const fPar=(fm&&fm[2]?fm[2]:'').replace(/[^A-Z]/g,'');
+ const l=['D','E','C'].filter(x=>fPar.includes(x));
+ const s=l.length?((fPar.includes('D')?1:0)-(fPar.includes('E')?1:0))/l.length:0;
+
+ // Goleiro (GR/GK/GOL)
+ if(/\b(GR|GK|GOL)\b/.test(fHead))return{r:'g',s};
+
+ // Análise híbrida na string completa (removendo parênteses para evitar confundir '(D)' direita com defesa 'D')
+ const noPar=norm.replace(/\([^)]*\)/g,' ');
+ const withEmptyPar=norm.replace(/\([^)]*\)/g,'()');
+ const hasTrueMid=/\bM(?:\s*\/|\s*$|\s*,|\s*\()/.test(withEmptyPar);
+ const hasDM=/\b(MD|DM|VOL)\b/.test(noPar);
+ const hasAM=/\b(MO|AM|MOD|MOE|MOC|MAD|MAE|AML|AMR|AMC)\b/.test(noPar);
+ const hasST=/\b(PL|ATA|ST|FC)\b/.test(noPar);
+ const hasDef=/\b(D|DA|LD|LE|WB|DC|DR|DL|ZAG|LAT)\b/.test(noPar);
+
+ // Regra híbrida P4: MO + PL/ATA/ST sem M puro, sem volância e sem defesa -> ata
+ if(hasST&&hasAM&&!hasTrueMid&&!hasDM&&!hasDef)return{r:'ata',s};
+
+ // Demais casos baseados no primeiro token (PT-BR e EN FM 2024)
+ const h=fHead.split('/')[0].trim();
+ const fToks=fHead.split('/').map(x=>x.trim()).filter(Boolean);
+ const fWide=fPar.includes('D')||fPar.includes('E');
+ const fCenter=fPar.includes('C');
+ let r=null;
+ if(/\b(PL|ATA|ST|FC)\b/.test(fHead))r='ata';
+ else if(/\b(PE|PD|MAD|MAE|MOD|MOE|AML|AMR)\b/.test(fHead))r='pon';
+ else if((h==='M'||h==='MO'||h==='AM')&&fWide&&!fCenter)r='pon';
+ else if((fToks.includes('M')&&fToks.includes('MO'))&&fWide)r='pon';
+ else if((h==='M'||h==='MO'||h==='AM')&&fPar.includes('D')&&fPar.includes('E'))r='pon';
+ else if(fToks.includes('DA')||/\b(LD|LE|LAT|WB|DL|DR)\b/.test(fHead))r='lat';
+ else if(h==='D'&&(fToks.length>1))r='lat';
+ else if(h==='D'||h==='DC'||h==='ZAG')r=fCenter?'zag':'lat';
+ else if(/\b(MD|DM|VOL)\b/.test(fHead))r='vol';
+ else if(/\b(MC|MOC|MEI|AMC)\b/.test(fHead)||(h==='M'||h==='MO'||h==='AM'))r='mei';
+ else if(fCenter&&fHead.includes('M'))r='mei';
+ else if(fHead.includes('D'))r='zag';
+ else r='mei';
+ return{r,s};
+};
+
+// Fixed empirical Serie A reference (FM 2024, overall serie a.html, N=337, cut>=392', median=1126')
+const SERIE_A_META={source:'overall_serie_a_fm24',totalN:337,minCutMins:392,medianMins:1126,pctScale:'0-100'};
+const SERIE_A_REF={
+ g:  {n:23,npga90:0.00,xgxa90:0.00,cre90:0.06,psc90:19.73,passPct:76.3,possCon90:4.81, possPerd90:6.00, fnt90:0.00,sprints90:0.08, def90:0.15,tkPct:null,airPct:null,prc90:0.00,med:7.00,remPct:null,xa90:null,crzPct:null,prog90:null,dfPct:null,xgp90:null,csPct:null},
+ zag:{n:70,npga90:0.08,xgxa90:0.11,cre90:0.49,psc90:37.72,passPct:90.8,possCon90:13.04,possPerd90:5.17, fnt90:0.29,sprints90:6.40, def90:4.19,tkPct:75.9,airPct:70.0,prc90:1.47,med:6.91,remPct:null,xa90:null,crzPct:null,prog90:null,dfPct:null,xgp90:null,csPct:null},
+ lat:{n:62,npga90:0.17,xgxa90:0.22,cre90:1.59,psc90:45.53,passPct:88.0,possCon90:12.20,possPerd90:11.30,fnt90:1.52,sprints90:14.61,def90:5.94,tkPct:79.7,airPct:54.1,prc90:2.71,med:6.93,remPct:null,xa90:null,crzPct:null,prog90:null,dfPct:null,xgp90:null,csPct:null},
+ vol:{n:66,npga90:0.25,xgxa90:0.29,cre90:1.54,psc90:47.44,passPct:89.3,possCon90:10.24,possPerd90:7.98, fnt90:0.76,sprints90:10.22,def90:4.17,tkPct:75.3,airPct:44.7,prc90:2.86,med:6.93,remPct:null,xa90:null,crzPct:null,prog90:null,dfPct:null,xgp90:null,csPct:null},
+ mei:{n:32,npga90:0.41,xgxa90:0.40,cre90:1.94,psc90:33.49,passPct:86.6,possCon90:7.75, possPerd90:11.88,fnt90:1.56,sprints90:10.62,def90:3.50,tkPct:75.9,airPct:28.1,prc90:2.72,med:6.94,remPct:null,xa90:null,crzPct:null,prog90:null,dfPct:null,xgp90:null,csPct:null},
+ pon:{n:39,npga90:0.46,xgxa90:0.43,cre90:1.95,psc90:30.85,passPct:85.2,possCon90:6.02, possPerd90:14.47,fnt90:3.16,sprints90:12.26,def90:4.31,tkPct:79.4,airPct:26.6,prc90:3.10,med:7.06,remPct:null,xa90:null,crzPct:null,prog90:null,dfPct:null,xgp90:null,csPct:null},
+ ata:{n:45,npga90:0.53,xgxa90:0.50,cre90:1.22,psc90:23.23,passPct:86.2,possCon90:4.18, possPerd90:12.60,fnt90:1.72,sprints90:8.64, def90:3.15,tkPct:76.9,airPct:27.9,prc90:2.23,med:6.99,remPct:null,xa90:null,crzPct:null,prog90:null,dfPct:null,xgp90:null,csPct:null}
+};
+
+// Isolated v5 anchors exclusively for metrics absent in overall serie a.html (source: 'v5-anchor')
+const LEGACY_V5_ANCHORS={
+ source:'v5-anchor',
+ remPct:{all:40.0},
+ xa90:{g:0.00,zag:0.05,lat:0.12,vol:0.09,mei:0.18,pon:0.18,ata:0.12},
+ crzPct:{all:26.0},
+ prog90:{g:1.0,zag:4.2,lat:6.0,vol:6.0,mei:6.0,pon:3.5,ata:3.5},
+ dfPct:{g:72.0},
+ xgp90:{g:0.05},
+ csPct:{g:34.0},
+ finEff90:{all:0.0}
+};
+
+// Heuristic fallback dispersion when league sample N_setor < 15 (explicitly labeled 'estimated-fallback', NEVER empirical)
+const MIN_SD={
+ npga90:0.05,xgxa90:0.05,cre90:0.12,psc90:2.0,passPct:1.5,possRetPct:2.5,
+ possCon90:1.0,possPerd90:1.0,fnt90:0.15,sprints90:0.20,def90:0.35,
+ tkPct:3.0,airPct:3.5,prc90:0.25,med:0.10,remPct:4.0,xa90:0.04,
+ crzPct:4.0,prog90:0.8,dfPct:3.0,xgp90:0.10,csPct:5.0,finEff90:0.08,prPct:4.0
+};
+const SERIE_A_EST_SD={
+ g:  {npga90:0.05,xgxa90:0.05,cre90:0.12,psc90:5.0,passPct:6.5,possRetPct:9.0,fnt90:0.15,sprints90:0.20,def90:0.35,tkPct:8.5,airPct:11.5,prc90:0.25,med:0.24,remPct:9.0,xa90:0.04,crzPct:7.0,prog90:1.5,dfPct:6.5,xgp90:0.18,csPct:12.0,finEff90:0.08,prPct:8.0},
+ zag:{npga90:0.08,xgxa90:0.07,cre90:0.25,psc90:9.5,passPct:3.2,possRetPct:7.5,fnt90:0.30,sprints90:2.5, def90:1.25,tkPct:8.5,airPct:10.5,prc90:0.75,med:0.22,remPct:9.0,xa90:0.05,crzPct:7.0,prog90:2.0,dfPct:6.5,xgp90:0.18,csPct:12.0,finEff90:0.10,prPct:8.0},
+ lat:{npga90:0.14,xgxa90:0.12,cre90:0.65,psc90:9.5,passPct:4.0,possRetPct:7.5,fnt90:0.80,sprints90:3.2, def90:1.45,tkPct:8.5,airPct:11.5,prc90:0.95,med:0.24,remPct:9.0,xa90:0.08,crzPct:7.0,prog90:2.4,dfPct:6.5,xgp90:0.18,csPct:12.0,finEff90:0.12,prPct:8.0},
+ vol:{npga90:0.16,xgxa90:0.14,cre90:0.60,psc90:9.5,passPct:3.8,possRetPct:7.5,fnt90:0.55,sprints90:3.0, def90:1.35,tkPct:8.5,airPct:11.5,prc90:0.95,med:0.24,remPct:9.0,xa90:0.07,crzPct:7.0,prog90:2.4,dfPct:6.5,xgp90:0.18,csPct:12.0,finEff90:0.12,prPct:8.0},
+ mei:{npga90:0.22,xgxa90:0.18,cre90:0.68,psc90:9.5,passPct:4.2,possRetPct:7.5,fnt90:0.90,sprints90:3.2, def90:1.35,tkPct:8.5,airPct:11.5,prc90:0.95,med:0.24,remPct:9.0,xa90:0.10,crzPct:7.0,prog90:2.4,dfPct:6.5,xgp90:0.18,csPct:12.0,finEff90:0.16,prPct:8.0},
+ pon:{npga90:0.24,xgxa90:0.19,cre90:0.70,psc90:9.0,passPct:4.5,possRetPct:7.5,fnt90:1.15,sprints90:3.2, def90:1.35,tkPct:8.5,airPct:11.5,prc90:1.05,med:0.25,remPct:9.0,xa90:0.10,crzPct:7.0,prog90:2.2,dfPct:6.5,xgp90:0.18,csPct:12.0,finEff90:0.18,prPct:8.0},
+ ata:{npga90:0.24,xgxa90:0.20,cre90:0.55,psc90:8.0,passPct:4.5,possRetPct:7.5,fnt90:0.95,sprints90:3.0, def90:1.20,tkPct:8.5,airPct:11.5,prc90:0.90,med:0.25,remPct:9.0,xa90:0.08,crzPct:7.0,prog90:2.0,dfPct:6.5,xgp90:0.18,csPct:12.0,finEff90:0.20,prPct:8.0}
+};
+
+const getApproxPossRetRef=sec=>{
+ const ref=SERIE_A_REF[sec];
+ if(!ref||ref.possCon90===null||ref.possPerd90===null)return null;
+ const tot=ref.possCon90+ref.possPerd90;
+ return tot>0?(100*ref.possCon90/tot):null;
+};
+const getLegacyAnchor=(sec,metric)=>{
+ const a=LEGACY_V5_ANCHORS[metric];
+ if(!a)return null;
+ if(a[sec]!==undefined)return a[sec];
+ if(a.all!==undefined)return a.all;
+ return null;
+};
+const linearPercentile=(sorted,p)=>{
+ if(!sorted.length)return null;
+ if(sorted.length===1)return sorted[0];
+ const pos=(sorted.length-1)*p,lo=Math.floor(pos),hi=Math.ceil(pos);
+ return sorted[lo]+(sorted[hi]-sorted[lo])*(pos-lo);
+};
+
+// Standardized sub-metric scalers & renormalization combiner (R3)
+const scaleSubToRadar=(val,mu,sd,k=11.5)=>{
+ if(val===null||val===undefined||!Number.isFinite(val)||mu===null||mu===undefined||!Number.isFinite(mu)||!Number.isFinite(sd)||sd<=0)return null;
+ const z=clamp((val-mu)/sd,-2.6,2.6);
+ return clamp(73+z*k,45,99);
+};
+const scaleSubToZ=(val,mu,sd,cap=2.0)=>{
+ if(val===null||val===undefined||!Number.isFinite(val)||mu===null||mu===undefined||!Number.isFinite(mu)||!Number.isFinite(sd)||sd<=0)return null;
+ return clamp((val-mu)/sd,-cap,cap);
+};
+const combineWeightedWithRenorm=items=>{
+ const totalW=items.reduce((a,x)=>a+(x.weight||0),0);
+ const valid=items.filter(x=>x.value!==null&&x.value!==undefined&&Number.isFinite(x.value));
+ const usedW=valid.reduce((a,x)=>a+(x.weight||0),0);
+ const missing=items.filter(x=>x.value===null||x.value===undefined||!Number.isFinite(x.value)).map(x=>x.key);
+ if(usedW<=0)return{score:null,cov:{usedW:0,totalW,ratio:0,missing,status:'no-data'}};
+ const score=valid.reduce((a,x)=>a+x.value*(x.weight/usedW),0);
+ const ratio=totalW>0?usedW/totalW:1;
+ const status=missing.length===0?'full':(ratio>=0.5?'partial':'low-coverage');
+ return{score,cov:{usedW,totalW,ratio,missing,status}};
+};
+
+const DIST_METRICS=['npga90','xgxa90','cre90','psc90','passPct','possRetPct','fnt90','sprints90','def90','tkPct','airPct','prc90','med','remPct','xa90','crzPct','prog90','dfPct','xgp90','csPct','finEff90','prPct'];
+const SECTORS_ORDER=['g','zag','lat','vol','mei','pon','ata'];
+
+// Computes real sigma & percentiles when multi-club league pool has N_setor >= 15; otherwise labeled 'estimated-fallback'
+const computeLeagueDistribution=(leaguePool,minMins=270,impMode='auto',isLeagueOverride=null)=>{
+ const pool=leaguePool||[];
+ const isLeague=typeof isLeagueOverride==='boolean'?isLeagueOverride:isMultiClubLeague(pool.map(o=>o&&o.r?o.r:o),impMode);
+ const eligible=pool.filter(o=>o.mins>=minMins);
+ const bySector={};
+ let empCount=0,estCount=0;
+ SECTORS_ORDER.forEach(sec=>{
+  const ref=SERIE_A_REF[sec];
+  const estSdMap=SERIE_A_EST_SD[sec];
+  const secPool=isLeague?eligible.filter(o=>o.c===sec):[];
+  const metrics={};
+  DIST_METRICS.forEach(m=>{
+   const refMu=ref&&ref[m]!==undefined?ref[m]:null;
+   const vals=isLeague?secPool.map(o=>o.vals[m]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(v)):[];
+   const estSd=estSdMap&&estSdMap[m]!==undefined?estSdMap[m]:(MIN_SD[m]||1);
+   if(isLeague&&vals.length>=15){
+    const sorted=[...vals].sort((a,b)=>a-b);
+    const muLive=vals.reduce((a,b)=>a+b,0)/vals.length;
+    const variance=vals.reduce((a,b)=>a+(b-muLive)**2,0)/(vals.length-1);
+    const sdRaw=Math.sqrt(variance);
+    const sd=Math.max(MIN_SD[m]||0.01,sdRaw);
+    const mu=(refMu!==null)?refMu:muLive;
+    const muSource=(refMu!==null)?'serie-a-ref':'empirical-league-live';
+    metrics[m]={
+     mu,sd,muLive,muSource,sigmaSource:'empirical-league',n:vals.length,
+     percentiles:{
+      p10:linearPercentile(sorted,0.10),
+      p50:linearPercentile(sorted,0.50),
+      p85:linearPercentile(sorted,0.85),
+      p92:linearPercentile(sorted,0.92)
+     }
+    };
+    empCount++;
+   }else{
+    let mu=refMu,muSource='serie-a-ref';
+    if(mu===null){
+     if(m==='possRetPct'){mu=getApproxPossRetRef(sec);muSource='approx-ratio-of-means'}
+     else{mu=getLegacyAnchor(sec,m);muSource=mu!==null?'v5-anchor':'unavailable'}
+    }
+    metrics[m]={mu,sd:estSd,muLive:null,muSource,sigmaSource:'estimated-fallback',n:vals.length,percentiles:null};
+    estCount++;
+   }
+  });
+  bySector[sec]={n:secPool.length,metrics};
+ });
+ const mode=!isLeague?'estimated-fallback':(empCount>0&&estCount===0?'empirical-league':(empCount>0?'mixed':'estimated-fallback'));
+ return{mode,isLeague,totalEligible:eligible.length,bySector};
 };
 
 // Intra-sector orthogonal pillars (7 distinct tactical sectors including separate PON vs ATA)
@@ -586,15 +757,46 @@ const SECTOR_SPEC={
  ]}
 };
 
-// 6-Pillar FIFA OVR Calibration (External Benchmarks: Série A Avg ~73, Série A Top 77-84, World Elite 93-96)
-const HEX_AXES_OUT=[
+const SECTOR_SPEC_GK_FALLBACK={
+ n:'Goleiros (GR)',short:'GR',
+ gkFallback:true,
+ gkNote:'Sem % Df / xGP/90 / JSG — avaliação provisória (Nota Média + Saída de Bola)',
+ pillars:[
+  {k:'med',l:'Nota Média',w:0.50,desc:'Consistência geral avaliada pelo motor do jogo'},
+  {k:'passPct',l:'% Passe',w:0.30,desc:'Precisão na saída de bola'},
+  {k:'possRetPct',l:'Retenção de Posse (%)',w:0.20,desc:'Posse ganha / (ganha + perdida)'}
+ ]
+};
+
+const getSectorSpec=(sec,datasetFlags)=>{
+ const base=SECTOR_SPEC[sec]||SECTOR_SPEC.mei;
+ if(sec==='g'&&datasetFlags&&!datasetFlags.hasGkAdv)return SECTOR_SPEC_GK_FALLBACK;
+ return{
+  ...base,
+  gkFallback:false,
+  gkNote:'',
+  pillars:base.pillars.map(p=>{
+   if(p.k==='prog90'&&datasetFlags&&!datasetFlags.hasProg){
+    return{k:'con90',l:'Construção & Retenção (CON)',w:p.w,desc:'Pilar composto padronizado: 45% Passes C/90 · 35% % Passe · 20% Retenção'};
+   }
+   if(p.k==='def90'&&datasetFlags&&datasetFlags.hasBlq){
+    return{...p,l:'Ações Defensivas /90 (c/ Blq)',desc:'Desarmes ganhos + Interceptações + Bloqueios por 90m'};
+   }
+   return p;
+  })
+ };
+};
+
+// 6-Pillar FIFA OVR Calibration (R3: CON & DRI&MOB standardized sub-metrics, short SVG labels preserved)
+const HEX_AXES_OUT_V6=[
  {k:'FIN',l:'Finalização',short:'FIN'},
  {k:'CRI',l:'Criação',short:'CRI'},
- {k:'PAS',l:'Passe & Prog.',short:'PAS'},
- {k:'DRI',l:'Drible & 1v1',short:'DRI'},
+ {k:'CON',l:'Construção & Retenção',short:'CON'},
+ {k:'DRI',l:'Drible & Mobilidade',short:'MOB'},
  {k:'DEF',l:'Defesa & Aéreo',short:'DEF'},
  {k:'INT',l:'Intensidade & Nota',short:'INT'}
 ];
+const HEX_AXES_OUT=HEX_AXES_OUT_V6;
 const HEX_AXES_GK=[
  {k:'REF',l:'% Defesas',short:'REF'},
  {k:'XGP',l:'Gols Evitados/90',short:'XGP'},
@@ -604,18 +806,18 @@ const HEX_AXES_GK=[
  {k:'CON',l:'Regularidade',short:'CON'}
 ];
 const OVR_WEIGHTS={
- ata:{FIN:0.34,CRI:0.14,PAS:0.10,DRI:0.16,DEF:0.06,INT:0.20},
- pon:{FIN:0.22,CRI:0.24,PAS:0.14,DRI:0.22,DEF:0.04,INT:0.14},
- mei:{FIN:0.14,CRI:0.28,PAS:0.24,DRI:0.14,DEF:0.06,INT:0.14},
- vol:{FIN:0.06,CRI:0.12,PAS:0.26,DRI:0.08,DEF:0.30,INT:0.18},
- lat:{FIN:0.06,CRI:0.20,PAS:0.22,DRI:0.12,DEF:0.24,INT:0.16},
- zag:{FIN:0.04,CRI:0.04,PAS:0.20,DRI:0.04,DEF:0.48,INT:0.20},
+ ata:{FIN:0.34,CRI:0.14,CON:0.10,DRI:0.16,DEF:0.06,INT:0.20},
+ pon:{FIN:0.22,CRI:0.24,CON:0.14,DRI:0.22,DEF:0.04,INT:0.14},
+ mei:{FIN:0.14,CRI:0.28,CON:0.24,DRI:0.14,DEF:0.06,INT:0.14},
+ vol:{FIN:0.06,CRI:0.12,CON:0.26,DRI:0.08,DEF:0.30,INT:0.18},
+ lat:{FIN:0.06,CRI:0.20,CON:0.22,DRI:0.12,DEF:0.24,INT:0.16},
+ zag:{FIN:0.04,CRI:0.04,CON:0.20,DRI:0.04,DEF:0.48,INT:0.20},
  g:{REF:0.28,XGP:0.28,SEG:0.16,JOG:0.08,AER:0.06,CON:0.14}
 };
 
-// External anchor scaler: floorRef -> 52, avgRef (Série A ~73) -> 73, eliteRef (World Elite) -> 95
+// External anchor scaler retained for legacy reference (no silent 73 fallback)
 const extScale=(val,floorRef,avgRef,eliteRef)=>{
- if(val===null||val===undefined||isNaN(val))return 73; // Neutral Série A fallback when optional FM view column is absent
+ if(val===null||val===undefined||isNaN(val))return null;
  if(val<=avgRef){
   const t=(val-floorRef)/Math.max(1e-6,avgRef-floorRef);
   return clamp(52+Math.max(-0.35,t)*21,45,73);
@@ -624,7 +826,7 @@ const extScale=(val,floorRef,avgRef,eliteRef)=>{
  return clamp(73+Math.min(1.18,t)*22,73,99);
 };
 
-// Management tier badge for Idx Geral (0-100)
+// Management tier badge for Idx Geral (0-100) — R4 will update 42->48
 const getMgmtTier=ger=>{
  if(ger>=75)return{label:'Pilar',cls:'bdg bdg-pilar',desc:'Peça estrutural inegociável do elenco (75–100)'};
  if(ger>=58)return{label:'Titular / Rotação',cls:'bdg bdg-tit',desc:'Rendimento competitivo confiável (58–74)'};
@@ -634,223 +836,415 @@ const getMgmtTier=ger=>{
 
 const getOvrClass=ovr=>ovr>=88?'fifa-ovr fifa-ovr-elite':ovr>=75?'fifa-ovr fifa-ovr-gold':ovr>=65?'fifa-ovr fifa-ovr-silv':'fifa-ovr fifa-ovr-brz';
 
-// 3-Layer Synchronized Statistical Engine: Idx Pos (0-100), Idx Geral (0-100), OVR FIFA (45-99)
+// 3-Layer Synchronized Statistical Engine (R3: SERIE_A_REF + standardized axes + renorm + GK fallback; R4 keeps formulas unchanged)
 const calcScores=(imp,minThr=270,method='weighted',mRef=450,myClub='',impMode='auto',clubTitle='')=>{
- const act=activeImp(imp,myClub,impMode,clubTitle);
+ const allImp=imp||[];
+ const act=activeImp(allImp,myClub,impMode,clubTitle);
  const M_REF=Math.max(45,Number(mRef)||450);
- if(!act.length)return{map:new Map(),posMap:new Map(),gerMap:new Map(),ovrMap:new Map(),details:new Map(),thr:minThr,mRef:M_REF};
- const maxMin=Math.max(...act.map(r=>parseMins(r.min)),0);
- const effThr=maxMin>0?Math.min(minThr,Math.max(60,Math.round(maxMin*0.25))):minThr;
- const minBench=Math.max(maxMin,900);
+ const emptyMeta={
+  datasetFlags:{hasProg:false,hasBlq:false,hasGkAdv:false,hasPoss:false,hasSprints:false},
+  leagueDist:computeLeagueDistribution([],minThr,impMode),
+  sectorCounts:{},
+  sigmaSourceSummary:{empirical:0,fallback:0,mode:'estimated-fallback'},
+  gkFallbackCount:0,
+  avgCoverage:0
+ };
+ if(!act.length)return{map:new Map(),posMap:new Map(),gerMap:new Map(),ovrMap:new Map(),details:new Map(),thr:minThr,mRef:M_REF,metaV6:emptyMeta};
+
+ const getOptNum=(r,res)=>{
+  const raw=DG(r,res);
+  if(raw===undefined||raw===null)return null;
+  const s=String(raw).trim();
+  if(!s||s==='-')return null;
+  const n=dnum(raw);
+  return n!==null&&Number.isFinite(n)?n:null;
+ };
 
  const extract=r=>{
-  const mins=Math.max(1,parseMins(r.min)),p90=v=>(v||0)*90/mins,c=posCat(r.pos)?.r||'mei';
-  const gls=dnum(DG(r,DRES.g))||0,xg=dnum(DG(r,DRES.xg))||0,pm=dnum(DG(r,DRES.pm))||0;
-  const ast=dnum(DG(r,DRES.a))||0,xa=dnum(DG(r,DRES.xa))||0;
-  const pd=dnum(DG(r,DRES.pch))||0,ocg=dnum(DG(r,DRES.ocg))||0,prog=dnum(DG(r,DRES.prog))||0;
-  const fnt=dnum(DG(r,DRES.f))||0,tk=dnum(DG(r,DRES.tk))||0,tkt=dnum(DG(r,DRES.tkt))||0;
-  const crt=dnum(DG(r,DRES.crt))||0,prc=dnum(DG(r,DRES.prc))||0,pr=dnum(DG(r,DRES.pr))||0;
-  const cba=dnum(DG(r,DRES.cba))||0,cbg=dnum(DG(r,DRES.cbg))||0;
-  const rem=dnum(DG(r,DRES.rem))||0,remon=dnum(DG(r,DRES.remon))||0;
-  const pasa=dnum(DG(r,DRES.pasa))||0,psc=dnum(DG(r,DRES.psc))||0;
-  const ct=dnum(DG(r,DRES.ct))||0,cc=dnum(DG(r,DRES.cc))||0;
-  const medRaw=dnum(r.med),med=medRaw&&medRaw>0?medRaw:6.75;
-  const xgp=getMetricPer90(r,DRES.xgp,DRES.xgp90,mins),dfRaw=dnum(DG(r,DRES.dfpct));
-  const sofr=dnum(DG(r,DRES.sofr));
-  const jsg=dnum(DG(r,DRES.jsg))||0,gms=parseGames(r.gms).tot;
+  const mins=parseMins(r.min),gms=parseGames(r.gms).tot;
+  const c=posCat(r.pos)?.r||'mei';
+  const flags=[];
 
-  // Automatic Fallbacks when FM24 HTML export brings raw counts instead of precomputed %
-  const remPctRaw=dnum(DG(r,DRES.rempct));
-  const remPct=remPctRaw!==null?remPctRaw:(rem>=3?(remon/rem)*100:null);
+  const medRaw=dnum(r.med);
+  const med=(medRaw!==null&&medRaw>0&&medRaw<=10)?medRaw:null;
 
-  const pasPctRaw=dnum(DG(r,DRES.ppct));
-  const pasPct=pasPctRaw!==null?pasPctRaw:(pasa>=5?(psc/pasa)*100:null);
+  // npG + Ast /90 (prefer explicit /90 raw columns, never double-divide)
+  const gls90raw=getOptNum(r,DRES.gls90raw),npg90raw=getOptNum(r,DRES.npg90raw),ast90raw=getOptNum(r,DRES.ast90raw);
+  const glsTot=getOptNum(r,DRES.g),pmTot=getOptNum(r,DRES.pm),astTot=getOptNum(r,DRES.a);
+  const npg90=npg90raw!==null?npg90raw:(gls90raw!==null?(gls90raw-(pmTot!==null&&mins>0?(pmTot*90/mins):0)):(glsTot!==null&&mins>0?(((glsTot-(pmTot||0))*90)/mins):null));
+  const ast90=ast90raw!==null?ast90raw:(astTot!==null&&mins>0?(astTot*90/mins):null);
+  const npga90=(npg90!==null||ast90!==null)?((npg90||0)+(ast90||0)):null;
 
-  const tkPctRaw=dnum(DG(r,DRES.tkpct));
-  const tkPct=tkPctRaw!==null?tkPctRaw:(tkt>=3?(tk/tkt)*100:null);
+  // xG + xA /90
+  const xg90=getMetricPer90(r,DRES.xg,DRES.xg90raw,mins);
+  const xa90=getMetricPer90(r,DRES.xa,DRES.xa90raw,mins);
+  let xgxa90=null;
+  if(xg90!==null&&xa90!==null)xgxa90=xg90+xa90;
+  else if(xg90!==null){xgxa90=xg90;flags.push('xg-only')}
+  else if(xa90!==null){xgxa90=xa90;flags.push('xa-only')}
 
-  const prPctRaw=dnum(DG(r,DRES.prpct));
-  const prPct=prPctRaw!==null?prPctRaw:(pr>=5?(prc/pr)*100:null);
+  // PassD + OCG /90
+  const pch90=getMetricPer90(r,DRES.pch,DRES.pch90raw,mins);
+  const ocg90=getMetricPer90(r,DRES.ocg,DRES.ocg90raw,mins);
+  let cre90=null;
+  if(pch90!==null&&ocg90!==null)cre90=pch90+ocg90;
+  else if(pch90!==null||ocg90!==null){cre90=(pch90||0)+(ocg90||0);flags.push('cre-partial')}
 
-  // Guard for goalkeepers without minimum aerial duels recorded (cba < 3 -> null/neutral fallback)
-  const airPctRaw=dnum(DG(r,DRES.airpct));
-  const airPct=(c==='g'&&cba<3&&airPctRaw===null)?null:(airPctRaw!==null?airPctRaw:(cba>=3?(cbg/cba)*100:null));
+  // Passes C/90 & % Passe (0-100)
+  const psc90=getMetricPer90(r,DRES.psc,DRES.psc90,mins);
+  const pasaTot=getOptNum(r,DRES.pasa),pscTot=getOptNum(r,DRES.psc);
+  const passPctRaw=getOptNum(r,DRES.ppct);
+  const passPct=passPctRaw!==null?passPctRaw:(pasaTot!==null&&pasaTot>0&&pscTot!==null?(100*pscTot/pasaTot):null);
 
-  const crzPctRaw=dnum(DG(r,DRES.crpct));
-  const crzPct=crzPctRaw!==null?crzPctRaw:(ct>=3?(cc/ct)*100:null);
+  // Possession retention % (0-100) & net /90
+  const possConTot=getOptNum(r,DRES.possCon),possPerdTot=getOptNum(r,DRES.possPerd);
+  const possCon90=getMetricPer90(r,DRES.possCon,DRES.possCon90,mins);
+  const possPerd90=getMetricPer90(r,DRES.possPerd,DRES.possPerd90,mins);
+  let possRetPct=null,possNet90=null;
+  if(possCon90!==null&&possPerd90!==null){
+   possNet90=possCon90-possPerd90;
+   if((possCon90+possPerd90)>0)possRetPct=100*possCon90/(possCon90+possPerd90);
+  }else if(possConTot!==null&&possPerdTot!==null&&(possConTot+possPerdTot)>0){
+   possRetPct=100*possConTot/(possConTot+possPerdTot);
+  }
 
-  // GK Save % fallback if % df column missing
-  const dfPct=dfRaw!==null?dfRaw:(sofr!==null&&gms>0?clamp(76-(sofr/gms)*12,48,88):null);
-  const csPctVal=gms>0?(jsg/gms)*100:null;
+  // Fintas/90 & Sprints/90
+  const fnt90=getMetricPer90(r,DRES.f,DRES.fnt90raw,mins);
+  const sprints90=getMetricPer90(r,DRES.sprints,DRES.sprints90,mins);
+
+  // Def actions /90 (Des C + Crt + Blq when Blq present)
+  const tk90=getMetricPer90(r,DRES.tk,DRES.tk90raw,mins);
+  const crt90=getMetricPer90(r,DRES.crt,DRES.crt90raw,mins);
+  const blq90=getMetricPer90(r,DRES.blq,DRES.blq90,mins);
+  const hasBlq=blq90!==null;
+  const def90=(tk90!==null||crt90!==null||blq90!==null)?((tk90||0)+(crt90||0)+(blq90||0)):null;
+  if(def90!==null&&!hasBlq)flags.push('def-no-blq');
+
+  // Tackles % with Beta-Binomial k=5 ONLY when numerator + attempts exist
+  const tkWon=getOptNum(r,DRES.tk),tkAtt=getOptNum(r,DRES.tkt);
+  const tkPctRaw=getOptNum(r,DRES.tkpct);
+  let tkPct=null,tkPctSmooth=false;
+  if(tkWon!==null&&tkAtt!==null&&tkAtt>0){
+   const muRate=((SERIE_A_REF[c]?.tkPct??75)/100);
+   tkPct=100*(tkWon+5*muRate)/(tkAtt+5);
+   tkPctSmooth=true;
+  }else if(tkPctRaw!==null){
+   tkPct=tkPctRaw;
+  }
+
+  // Aerial % with Beta-Binomial k=5 ONLY when numerator + attempts exist (GK guard if att<3)
+  const airWon=getOptNum(r,DRES.cbg),airAtt=getOptNum(r,DRES.cba);
+  const airPctRaw=getOptNum(r,DRES.airpct);
+  let airPct=null,airPctSmooth=false;
+  if(c==='g'&&(airAtt===null||airAtt<3)&&airPctRaw===null){
+   airPct=null;
+  }else if(airWon!==null&&airAtt!==null&&airAtt>0){
+   const muRate=((SERIE_A_REF[c]?.airPct??55)/100);
+   airPct=100*(airWon+5*muRate)/(airAtt+5);
+   airPctSmooth=true;
+  }else if(airPctRaw!==null){
+   airPct=airPctRaw;
+  }
+
+  // Pressures /90 & %
+  const prc90=getMetricPer90(r,DRES.prc,DRES.prc90raw,mins);
+  const prWon=getOptNum(r,DRES.prc),prAtt=getOptNum(r,DRES.pr);
+  const prPctRaw=getOptNum(r,DRES.prpct);
+  const prPct=prPctRaw!==null?prPctRaw:(prWon!==null&&prAtt!==null&&prAtt>0?(100*prWon/prAtt):null);
+
+  // Optional / advanced columns (remPct, crzPct, prog90, finEff90, GK dfPct/xgp90/csPct)
+  const remTot=getOptNum(r,DRES.rem),remonTot=getOptNum(r,DRES.remon);
+  const remPctRaw=getOptNum(r,DRES.rempct);
+  const remPct=remPctRaw!==null?remPctRaw:(remTot!==null&&remTot>=3&&remonTot!==null?(100*remonTot/remTot):null);
+
+  const ctTot=getOptNum(r,DRES.ct),ccTot=getOptNum(r,DRES.cc);
+  const crzPctRaw=getOptNum(r,DRES.crpct);
+  const crzPct=crzPctRaw!==null?crzPctRaw:(ctTot!==null&&ctTot>=3&&ccTot!==null?(100*ccTot/ctTot):null);
+
+  const prog90=getMetricPer90(r,DRES.prog,null,mins);
+  const finEff90=(npg90!==null&&xg90!==null)?(gls90raw!==null?(gls90raw-xg90):(glsTot!==null&&mins>0?((glsTot*90/mins)-xg90):(npg90-xg90))):null;
+
+  const dfPctRaw=getOptNum(r,DRES.dfpct);
+  const sofrTot=getOptNum(r,DRES.sofr);
+  const dfPct=dfPctRaw!==null?dfPctRaw:(sofrTot!==null&&gms>0?clamp(76-(sofrTot/gms)*12,48,88):null);
+  const xgp90=getMetricPer90(r,DRES.xgp,DRES.xgp90,mins);
+  const jsgTot=getOptNum(r,DRES.jsg);
+  const csPct=(gms>0&&jsgTot!==null)?(jsgTot/gms)*100:null;
 
   return{
-   r,c,mins:parseMins(r.min),hasMed:!!(medRaw&&medRaw>0),
-   hasPrc:DG(r,DRES.prc)!==undefined,
-   hasProg:DG(r,DRES.prog)!==undefined,
-   hasFnt:DG(r,DRES.f)!==undefined,
+   r,c,mins,gms,
+   hasMed:med!==null,
+   hasPrc:prc90!==null,
+   hasProg:prog90!==null,
+   hasFnt:fnt90!==null,
+   hasBlq,
+   tkPctSmooth,
+   airPctSmooth,
+   flags,
    vals:{
     med,
-    xgp:xgp!==null?xgp:0,
-    df:dfPct!==null?dfPct:70,
-    csPct:gms>0?jsg/gms:0,
-    csPct100:csPctVal,
-    airPct:(airPct!==null?airPct:55)/100,
-    airPct100:airPct,
-    def90:p90(tk+crt),
-    tkPct:(tkPct!==null?tkPct:70)/100,
-    tkPct100:tkPct,
-    prPct:(prPct!==null?prPct:35)/100,
-    prPct100:prPct,
-    pasPct100:pasPct,
-    remPct100:remPct,
-    crzPct100:crzPct,
-    prog90:p90(prog),
-    cre90:p90(pd+ocg),
-    prc90:p90(prc),
-    npgA90:p90((gls-pm)+ast),
-    xgxa90:p90(xg+xa),
-    finEff90:p90(gls-xg),
-    fnt90:p90(fnt),
-    gls90:p90(gls-pm),
-    xg90:p90(xg),
-    ast90:p90(ast),
-    xa90:p90(xa)
+    npga90,npgA90:npga90,
+    xgxa90,
+    cre90,
+    psc90,
+    passPct,pasPct100:passPct,
+    possCon90,possPerd90,possRetPct,possNet90,
+    fnt90,
+    sprints90,
+    def90,
+    tkPct,tkPct100:tkPct,
+    airPct,airPct100:airPct,
+    prc90,
+    prPct,prPct100:prPct,
+    remPct,remPct100:remPct,
+    xa90,
+    crzPct,crzPct100:crzPct,
+    prog90,
+    finEff90,
+    dfPct,df:dfPct,
+    xgp90,xgp:xgp90,
+    csPct:csPct!==null?csPct/100:null,
+    csPct100:csPct,
+    gls90:npg90,
+    xg90,
+    ast90,
+    con90:null // filled after leagueDist is computed
    }
   };
  };
 
+ const isLeague=isMultiClubLeague(allImp,impMode);
+ const allImpRows=allImp.filter(r=>parseMins(r.min)>0).map(extract);
  const allRows=act.filter(r=>parseMins(r.min)>0).map(extract);
+ const maxMin=Math.max(...allRows.map(o=>o.mins),0);
+ const effThr=maxMin>0?Math.min(minThr,Math.max(60,Math.round(maxMin*0.25))):minThr;
+ const minBench=Math.max(maxMin,900);
+
+ // Compute league distribution (uses full multi-club pool when available, else labeled estimated-fallback)
+ const distPool=isLeague?allImpRows:allRows;
+ const leagueDist=computeLeagueDistribution(distPool,minThr,impMode,isLeague);
+
+ // Dataset-level capability flags (evaluated on eligible pool, fallback to all mins>0)
+ const flagPool=distPool.filter(o=>o.mins>=effThr).length?distPool.filter(o=>o.mins>=effThr):distPool;
+ const outPool=flagPool.filter(o=>o.c!=='g');
+ const gkPool=flagPool.filter(o=>o.c==='g');
+ const hasProg=outPool.length>0&&(outPool.filter(o=>o.vals.prog90!==null).length/outPool.length)>=0.50;
+ const hasBlq=outPool.length>0&&(outPool.filter(o=>o.hasBlq).length/outPool.length)>=0.50;
+ const hasPoss=flagPool.length>0&&flagPool.some(o=>o.vals.possCon90!==null||o.vals.possPerd90!==null);
+ const hasSprints=outPool.length>0&&outPool.some(o=>o.vals.sprints90!==null);
+ const gkAdvCols=['dfPct','xgp90','csPct'].filter(k=>gkPool.length>0&&(gkPool.filter(o=>o.vals[k]!==null).length/gkPool.length)>=0.50);
+ const hasGkAdv=gkPool.length>0&&gkAdvCols.length>=2;
+ const datasetFlags={hasProg,hasBlq,hasGkAdv,hasPoss,hasSprints,gkAdvPresent:gkAdvCols};
+
+ // Populate standardized composite CON pillar (z-scale for Idx Pos / con90)
+ const getDist=(sec,metric)=>leagueDist.bySector[sec]?.metrics[metric]||{mu:null,sd:1,sigmaSource:'estimated-fallback',percentiles:null};
+ const fillCon=o=>{
+  const v=o.vals,c=o.c;
+  const dPsc=getDist(c,'psc90'),dPas=getDist(c,'passPct'),dRet=getDist(c,'possRetPct');
+  const res=combineWeightedWithRenorm([
+   {key:'psc90',value:scaleSubToZ(v.psc90,dPsc.mu,dPsc.sd,2.0),weight:0.45},
+   {key:'passPct',value:scaleSubToZ(v.passPct,dPas.mu,dPas.sd,2.0),weight:0.35},
+   {key:'possRetPct',value:scaleSubToZ(v.possRetPct,dRet.mu,dRet.sd,2.0),weight:0.20}
+  ]);
+  v.con90=res.score;
+  o.conCov=res.cov;
+ };
+ allRows.forEach(fillCon);
+
  const refRows=allRows.filter(o=>o.mins>=effThr);
  const map=new Map(),posMap=new Map(),gerMap=new Map(),ovrMap=new Map(),details=new Map();
 
- // Compute 6 FIFA Radar Pillars & External OVR (45-99) for any player object
- const computeFifaProfile=o=>{
+ // Compute 6 FIFA Radar Pillars & External OVR (45-99) using standardized sub-metrics & renormalization (NO silent 73)
+ const computeFifaProfile=(o,spec)=>{
   const v=o.vals,c=o.c;
   const cOvr=(o.mins+0.35*M_REF)/(o.mins+M_REF);
-  const damp=raw=>Math.round(clamp(67+cOvr*(raw-67),45,99));
+  const damp=raw=>raw===null||!Number.isFinite(raw)?null:Math.round(clamp(67+cOvr*(raw-67),45,99));
+  const subRadar=(metric,val)=>{
+   const dm=getDist(c,metric);
+   return scaleSubToRadar(val,dm.mu,dm.sd,11.5);
+  };
+  const axisFlags=[...o.flags];
+  const axisCov={};
 
   if(c==='g'){
-   const rawP={
-    REF:extScale(v.df,58,72,84),
-    XGP:extScale(v.xgp,-0.25,0.05,0.42),
-    SEG:extScale(v.csPct100,15,34,55),
-    JOG:extScale(v.pasPct100,60,78,92),
-    AER:extScale(v.airPct100,50,75,95),
-    CON:extScale(v.med,6.45,6.82,7.35)
-   };
-   const pillars=HEX_AXES_GK.map(ax=>({...ax,val:damp(rawP[ax.k]),raw:Math.round(rawP[ax.k])}));
-   const w=OVR_WEIGHTS.g;
-   const rawOvr=pillars.reduce((acc,p)=>acc+p.raw*(w[p.k]||0),0);
+   const isFb=!hasGkAdv;
+   const rRef=isFb?null:subRadar('dfPct',v.dfPct);
+   const rXgp=isFb?null:subRadar('xgp90',v.xgp90);
+   const rSeg=isFb?null:subRadar('csPct',v.csPct100);
+   const rJog=subRadar('passPct',v.passPct);
+   const rAer=subRadar('airPct',v.airPct);
+   const rCon=subRadar('med',v.med);
+   const rawP={REF:rRef,XGP:rXgp,SEG:rSeg,JOG:rJog,AER:rAer,CON:rCon};
+   const pillars=HEX_AXES_GK.map(ax=>{
+    const rv=rawP[ax.k];
+    return{...ax,val:damp(rv),raw:rv!==null&&Number.isFinite(rv)?Math.round(rv):null,missing:rv===null};
+   });
+   let rawOvr=67,ovrCov={usedW:0,totalW:1,ratio:0,missing:[],status:'no-data'};
+   if(isFb){
+    const fbRes=combineWeightedWithRenorm([
+     {key:'med',value:subRadar('med',v.med),weight:0.50},
+     {key:'passPct',value:subRadar('passPct',v.passPct),weight:0.30},
+     {key:'possRetPct',value:subRadar('possRetPct',v.possRetPct),weight:0.20}
+    ]);
+    rawOvr=fbRes.score!==null?fbRes.score:67;
+    ovrCov=fbRes.cov;
+    axisFlags.push('gk-fallback');
+   }else{
+    const w=OVR_WEIGHTS.g;
+    const ovrRes=combineWeightedWithRenorm(pillars.map(p=>({key:p.k,value:p.raw,weight:w[p.k]||0})));
+    rawOvr=ovrRes.score!==null?ovrRes.score:67;
+    ovrCov=ovrRes.cov;
+   }
    const compOvr=rawOvr>85?85+(rawOvr-85)*0.72:rawOvr;
    const ovr=Math.round(clamp(67+cOvr*(compOvr-67),45,99));
-   return{axes:HEX_AXES_GK,pillars,ovr};
+   return{axes:HEX_AXES_GK,pillars,ovr,cov:ovrCov,axisCov,flags:axisFlags,gkFallback:isFb,gkNote:isFb?SECTOR_SPEC_GK_FALLBACK.gkNote:''};
   }
 
-  // Position-calibrated external anchors for outfield players
-  const isFwd=(c==='ata'||c==='pon');
-  const isMid=(c==='mei'||c==='vol'||c==='lat');
-  const finGoal=extScale(v.npgA90,isFwd?0.15:isMid?0.05:0.01,isFwd?0.48:isMid?0.22:0.07,isFwd?1.05:isMid?0.58:0.22);
-  const finXg=extScale(v.xgxa90,isFwd?0.18:isMid?0.08:0.02,isFwd?0.52:isMid?0.26:0.09,isFwd?1.08:isMid?0.62:0.24);
-  const finRem=extScale(v.remPct100,24,40,58);
-  const rawFIN=0.45*finGoal+0.35*finXg+0.20*finRem;
+  // Outfield 6 axes (HEX_AXES_OUT_V6) — each sub-metric standardized individually before weighted sum + renorm
+  const finRes=combineWeightedWithRenorm([
+   {key:'npga90',value:subRadar('npga90',v.npga90),weight:0.45},
+   {key:'xgxa90',value:subRadar('xgxa90',v.xgxa90),weight:0.35},
+   {key:'remPct',value:subRadar('remPct',v.remPct),weight:0.20}
+  ]);
+  const criRes=combineWeightedWithRenorm([
+   {key:'cre90',value:subRadar('cre90',v.cre90),weight:0.55},
+   {key:'xa90',value:subRadar('xa90',v.xa90),weight:0.30},
+   {key:'crzPct',value:subRadar('crzPct',v.crzPct),weight:0.15}
+  ]);
+  const conRes=combineWeightedWithRenorm([
+   {key:'psc90',value:subRadar('psc90',v.psc90),weight:0.45},
+   {key:'passPct',value:subRadar('passPct',v.passPct),weight:0.35},
+   {key:'possRetPct',value:subRadar('possRetPct',v.possRetPct),weight:0.20}
+  ]);
+  const driRes=combineWeightedWithRenorm([
+   {key:'fnt90',value:subRadar('fnt90',v.fnt90),weight:0.65},
+   {key:'sprints90',value:subRadar('sprints90',v.sprints90),weight:0.35}
+  ]);
+  const defRes=combineWeightedWithRenorm([
+   {key:'def90',value:subRadar('def90',v.def90),weight:0.45},
+   {key:'tkPct',value:subRadar('tkPct',v.tkPct),weight:0.30},
+   {key:'airPct',value:subRadar('airPct',v.airPct),weight:0.25}
+  ]);
+  const intRes=combineWeightedWithRenorm([
+   {key:'prc90',value:subRadar('prc90',v.prc90),weight:0.45},
+   {key:'med',value:subRadar('med',v.med),weight:0.55}
+  ]);
+  if(v.prc90===null&&v.med!==null)axisFlags.push('int-med-only');
 
-  const criVol=extScale(v.cre90,isFwd||c==='mei'?0.6:0.2,isFwd||c==='mei'?1.9:0.9,isFwd||c==='mei'?3.8:2.1);
-  const criXa=extScale(v.xa90,0.03,isFwd||c==='mei'?0.18:0.09,isFwd||c==='mei'?0.42:0.24);
-  const criCrz=extScale(v.crzPct100,14,26,42);
-  const rawCRI=0.50*criVol+0.35*criXa+0.15*criCrz;
+  axisCov.FIN=finRes.cov;axisCov.CRI=criRes.cov;axisCov.CON=conRes.cov;
+  axisCov.DRI=driRes.cov;axisCov.DEF=defRes.cov;axisCov.INT=intRes.cov;
 
-  const pasProg=extScale(v.prog90,c==='zag'?1.5:isFwd?1.2:2.5,c==='zag'?4.2:isFwd?3.5:6.0,c==='zag'?8.5:isFwd?7.0:11.5);
-  const pasAcc=extScale(v.pasPct100,70,82,93);
-  const rawPAS=o.hasProg?(0.55*pasProg+0.45*pasAcc):pasAcc;
-
-  const driFnt=extScale(v.fnt90,c==='zag'?0.1:0.4,c==='pon'?2.4:isFwd||c==='mei'?1.6:0.8,c==='pon'?5.2:isFwd||c==='mei'?3.6:2.0);
-  const rawDRI=o.hasFnt?driFnt:Math.round(0.6*pasProg+0.4*73);
-
-  const defAct=extScale(v.def90,isFwd?0.3:c==='mei'?1.0:1.8,isFwd?1.2:c==='mei'?2.8:4.2,isFwd?2.6:c==='mei'?5.2:7.2);
-  const defTk=extScale(v.tkPct100,55,74,90);
-  const defAir=extScale(v.airPct100,38,58,78);
-  const rawDEF=c==='zag'?(0.40*defAct+0.25*defTk+0.35*defAir):(0.50*defAct+0.30*defTk+0.20*defAir);
-
-  const intPrc=o.hasPrc?extScale(v.prc90,4.0,11.0,20.0):73;
-  const intMed=o.hasMed?extScale(v.med,6.45,6.85,7.55):73;
-  const rawINT=0.45*intPrc+0.55*intMed;
-
-  const rawP={FIN:rawFIN,CRI:rawCRI,PAS:rawPAS,DRI:rawDRI,DEF:rawDEF,INT:rawINT};
-  const pillars=HEX_AXES_OUT.map(ax=>({...ax,val:damp(rawP[ax.k]),raw:Math.round(rawP[ax.k])}));
+  const rawP={FIN:finRes.score,CRI:criRes.score,CON:conRes.score,DRI:driRes.score,DEF:defRes.score,INT:intRes.score};
+  const pillars=HEX_AXES_OUT_V6.map(ax=>{
+   const rv=rawP[ax.k];
+   return{...ax,val:damp(rv),raw:rv!==null&&Number.isFinite(rv)?Math.round(rv):null,missing:rv===null,cov:axisCov[ax.k]};
+  });
   const w=OVR_WEIGHTS[c]||OVR_WEIGHTS.mei;
-  const rawOvr=pillars.reduce((acc,p)=>acc+p.raw*(w[p.k]||0),0);
+  const ovrRes=combineWeightedWithRenorm(pillars.map(p=>({key:p.k,value:p.raw,weight:w[p.k]||0})));
+  const rawOvr=ovrRes.score!==null?ovrRes.score:67;
   const compOvr=rawOvr>85?85+(rawOvr-85)*0.72:rawOvr;
   const ovr=Math.round(clamp(67+cOvr*(compOvr-67),45,99));
-  return{axes:HEX_AXES_OUT,pillars,ovr};
+  const avgCov=Object.values(axisCov).reduce((a,cv)=>a+cv.ratio,0)/6;
+  return{axes:HEX_AXES_OUT_V6,pillars,ovr,cov:{...ovrRes.cov,axisAvgRatio:avgCov},axisCov,flags:axisFlags,gkFallback:false,gkNote:''};
  };
 
- ['g','zag','lat','vol','mei','pon','ata'].forEach(sec=>{
-  const spec=SECTOR_SPEC[sec];
+ const sectorCounts={};
+ let gkFallbackCount=0,covSum=0,covCnt=0;
+
+ SECTORS_ORDER.forEach(sec=>{
+  const spec=getSectorSpec(sec,datasetFlags);
   const subAll=allRows.filter(o=>o.c===sec);
   const subRef=refRows.filter(o=>o.c===sec);
   const refPool=subRef.length>=2?subRef:subAll;
+  sectorCounts[sec]=subAll.length;
   if(!subAll.length)return;
 
-  // Intra-sector mean & std ONLY on eligible sample (refPool)
+  // Intra-sector mean & std ONLY on non-null values inside eligible sample (refPool)
   const stats={};
   spec.pillars.forEach(p=>{
-   const arr=refPool.map(o=>o.vals[p.k]);
+   const arr=refPool.map(o=>o.vals[p.k]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(v));
+   if(!arr.length){stats[p.k]={mu:null,sd:0,n:0};return}
    const mu=arr.reduce((a,b)=>a+b,0)/arr.length;
    const sd=Math.sqrt(arr.reduce((a,b)=>a+(b-mu)**2,0)/arr.length);
    stats[p.k]={mu,sd,n:arr.length};
   });
 
-  // Clamped Z-Score [-2.0, +2.0] on Base 50 (50 + 22*Z) -> eliminates 0-collapse in small sectors
+  // Clamped Z-Score [-2.0, +2.0] on Base 50 (returns null when metric missing for player/pool)
   const zBaseVec=o=>spec.pillars.map(p=>{
    const st=stats[p.k],raw=o.vals[p.k];
-   if(st.n<2||st.sd<1e-6)return 50;
+   if(raw===null||raw===undefined||!Number.isFinite(raw))return null;
+   if(p.k==='con90'&&st.n<2)return clamp(50+22*clamp(raw,-2.0,2.0),0,100);
+   if(st.n<2||st.sd<1e-6)return null;
    const z=clamp((raw-st.mu)/st.sd,-2.0,2.0);
    return clamp(50+22*z,0,100);
   });
 
-  // Aggregate raw sector score [0..100] via chosen method
+  // Aggregate raw sector score [0..100] via chosen method with renormalization on nulls
   let rawSectorScores=[];
   if(method==='topsis'){
-   const wMat=subAll.map(o=>zBaseVec(o).map((v,i)=>(v/100)*spec.pillars[i].w));
-   const refMat=refPool.map(o=>zBaseVec(o).map((v,i)=>(v/100)*spec.pillars[i].w));
-   const vPlus=spec.pillars.map((_,i)=>Math.max(...refMat.map(row=>row[i])));
-   const vMinus=spec.pillars.map((_,i)=>Math.min(...refMat.map(row=>row[i])));
-   rawSectorScores=subAll.map((_,idx)=>{
-    const wv=wMat[idx];
-    const dPlus=Math.sqrt(wv.reduce((acc,val,i)=>acc+(val-vPlus[i])**2,0));
-    const dMinus=Math.sqrt(wv.reduce((acc,val,i)=>acc+(val-vMinus[i])**2,0));
+   const refVecs=refPool.map(o=>zBaseVec(o));
+   const vPlus=spec.pillars.map((_,i)=>{
+    const col=refVecs.map(v=>v[i]).filter(x=>x!==null);
+    return col.length?Math.max(...col)*spec.pillars[i].w/100:null;
+   });
+   const vMinus=spec.pillars.map((_,i)=>{
+    const col=refVecs.map(v=>v[i]).filter(x=>x!==null);
+    return col.length?Math.min(...col)*spec.pillars[i].w/100:null;
+   });
+   rawSectorScores=subAll.map(o=>{
+    const zv=zBaseVec(o);
+    let dp=0,dm=0,used=0;
+    spec.pillars.forEach((p,i)=>{
+     if(zv[i]===null||vPlus[i]===null||vMinus[i]===null)return;
+     const wv=(zv[i]/100)*p.w;
+     dp+=(wv-vPlus[i])**2;
+     dm+=(wv-vMinus[i])**2;
+     used+=p.w;
+    });
+    if(used<=0)return 50;
+    const dPlus=Math.sqrt(dp),dMinus=Math.sqrt(dm);
     const cStar=(dPlus+dMinus)>1e-9?dMinus/(dPlus+dMinus):0.5;
     return clamp(cStar*100,0,100);
    });
   }else if(method==='euclidean'){
-   const maxDist=Math.sqrt(spec.pillars.reduce((acc,p)=>acc+p.w,0));
    rawSectorScores=subAll.map(o=>{
     const zv=zBaseVec(o);
-    const dist=Math.sqrt(spec.pillars.reduce((acc,p,i)=>acc+p.w*((1-zv[i]/100)**2),0));
-    return clamp((1-dist/maxDist)*100,0,100);
+    let sumW=0,sumD=0;
+    spec.pillars.forEach((p,i)=>{
+     if(zv[i]===null)return;
+     sumW+=p.w;
+     sumD+=p.w*((1-zv[i]/100)**2);
+    });
+    if(sumW<=0)return 50;
+    return clamp((1-Math.sqrt(sumD)/Math.sqrt(sumW))*100,0,100);
    });
   }else{
    rawSectorScores=subAll.map(o=>{
     const zv=zBaseVec(o);
-    return clamp(spec.pillars.reduce((acc,p,i)=>acc+p.w*zv[i],0),0,100);
+    const res=combineWeightedWithRenorm(spec.pillars.map((p,i)=>({key:p.k,value:zv[i],weight:p.w})));
+    return res.score!==null?clamp(res.score,0,100):50;
    });
   }
 
   subAll.forEach((o,idx)=>{
    const zv=zBaseVec(o);
    const idxRaw=rawSectorScores[idx];
-   // Layer 1: Idx Pos (0-100) with Bayesian reliability shrinkage C_min = mins / (mins + M_ref) toward 48
+   const sectorCov=combineWeightedWithRenorm(spec.pillars.map((p,i)=>({key:p.k,value:zv[i],weight:p.w}))).cov;
+   // Layer 1: Idx Pos (0-100) — v5 formula preserved for R4
    const cMin=o.mins/(o.mins+M_REF);
    const idxPos=Math.round(clamp(48+cMin*(idxRaw-48),0,100));
 
-   // Layer 2: Idx Geral (0-100) = 0.45*Idx_Pos + 0.30*Score_NotaFM + 0.25*Score_Minutagem
+   // Layer 2: Idx Geral (0-100) — v5 formula preserved for R4
    const scNota=o.hasMed?clamp(55+((o.vals.med-6.80)/0.60)*35,0,100):50;
    const scMin=clamp((o.mins/minBench)*100,0,100);
    const idxGeral=Math.round(clamp(0.45*idxPos+0.30*scNota+0.25*scMin,0,100));
    const mgmt=getMgmtTier(idxGeral);
 
-   // Layer 3: OVR FIFA (45-99) + 6 Hexagonal Pillars
-   const fifa=computeFifaProfile(o);
+   // Layer 3: OVR FIFA (45-99) + 6 Standardized Hexagonal Pillars
+   const fifa=computeFifaProfile(o,spec);
+   if(fifa.gkFallback)gkFallbackCount++;
+   covSum+=fifa.cov.axisAvgRatio!==undefined?fifa.cov.axisAvgRatio:fifa.cov.ratio;
+   covCnt++;
 
    map.set(o.r,idxGeral);
    posMap.set(o.r,idxPos);
@@ -858,24 +1252,42 @@ const calcScores=(imp,minThr=270,method='weighted',mRef=450,myClub='',impMode='a
    ovrMap.set(o.r,fifa.ovr);
    details.set(o.r,{
     sec:spec.n,secShort:spec.short,cat:o.c,
-    pillars:spec.pillars,vals:o.vals,norms:zv.map(v=>v/100),zScores:zv,stats,
+    pillars:spec.pillars,vals:o.vals,norms:zv.map(v=>v!==null?v/100:null),zScores:zv,stats,
     idxRaw:Math.round(idxRaw),idxPos,idxGeral,ovr:fifa.ovr,sc:idxGeral,
     cMin,scNota:Math.round(scNota),scMin:Math.round(scMin),mgmt,
     hexAxes:fifa.axes,hexPillars:fifa.pillars,
+    cov:fifa.cov,sectorCov,axisCov:fifa.axisCov,flags:fifa.flags,
+    gkFallback:fifa.gkFallback,gkNote:fifa.gkNote,
     lowMin:o.mins<M_REF,belowThr:o.mins<effThr,mins:o.mins
    });
   });
  });
- return{map,posMap,gerMap,ovrMap,details,thr:effThr,mRef:M_REF};
+
+ let empM=0,estM=0;
+ SECTORS_ORDER.forEach(sec=>{
+  Object.values(leagueDist.bySector[sec].metrics).forEach(m=>{
+   if(m.sigmaSource==='empirical-league')empM++;else estM++;
+  });
+ });
+ const metaV6={
+  datasetFlags,
+  leagueDist,
+  sectorCounts,
+  sigmaSourceSummary:{empirical:empM,fallback:estM,mode:leagueDist.mode},
+  gkFallbackCount,
+  avgCoverage:covCnt>0?covSum/covCnt:0
+ };
+ return{map,posMap,gerMap,ovrMap,details,thr:effThr,mRef:M_REF,metaV6};
 };
 
-/* --- NATIVE SVG HEXAGONAL RADAR COMPONENTS (SINGLE & DUAL OVERLAY) --- */
+/* --- NATIVE SVG HEXAGONAL RADAR COMPONENTS (SINGLE & DUAL OVERLAY, NULL-SAFE R3) --- */
 function RadarHexSVG({pillars,refVal=73,size=250}){
  if(!pillars||pillars.length!==6)return null;
  const cx=size/2,cy=size/2,R=size*0.33;
  const pt=(i,val)=>{
+  const v=(val===null||val===undefined||!Number.isFinite(val))?25:val;
   const ang=(-90+i*60)*Math.PI/180;
-  const r=(clamp(val,0,99)/99)*R;
+  const r=(clamp(v,0,99)/99)*R;
   return[cx+r*Math.cos(ang),cy+r*Math.sin(ang)];
  };
  const poly=vals=>vals.map((v,i)=>pt(i,v).map(n=>n.toFixed(1)).join(',')).join(' ');
@@ -891,12 +1303,13 @@ function RadarHexSVG({pillars,refVal=73,size=250}){
   <!-- Player Polygon -->
   <polygon points=${poly(pillars.map(p=>p.val))} fill="#4ade8038" stroke="#4ade80" strokeWidth="2.2" strokeLinejoin="round"/>
   ${pillars.map((p,i)=>{
+   const has=p.val!==null&&p.val!==undefined&&Number.isFinite(p.val);
    const[vx,vy]=pt(i,p.val);
    const[lx,ly]=pt(i,116);
    return html`<g key=${p.k}>
-    <circle cx=${vx.toFixed(1)} cy=${vy.toFixed(1)} r="3.6" fill="#4ade80" stroke="#0b0f0b" strokeWidth="1.2"/>
+    <circle cx=${vx.toFixed(1)} cy=${vy.toFixed(1)} r="3.6" fill=${has?'#4ade80':'#6b7280'} stroke="#0b0f0b" strokeWidth="1.2"/>
     <text x=${lx.toFixed(1)} y=${(ly-3).toFixed(1)} textAnchor="middle" dominantBaseline="middle" fontSize="9.5" fontWeight="800" fill="#d1d5db">${p.short}</text>
-    <text x=${lx.toFixed(1)} y=${(ly+8).toFixed(1)} textAnchor="middle" dominantBaseline="middle" fontSize="10.5" fontWeight="800" fill="#4ade80">${p.val}</text>
+    <text x=${lx.toFixed(1)} y=${(ly+8).toFixed(1)} textAnchor="middle" dominantBaseline="middle" fontSize="10.5" fontWeight="800" fill=${has?'#4ade80':'#6b7280'}>${has?p.val:'—'}</text>
    </g>`;
   })}
  </svg>`;
@@ -906,8 +1319,9 @@ function DualRadarHexSVG({pillarsA,pillarsB,nameA,nameB,size=260}){
  if(!pillarsA||!pillarsB||pillarsA.length!==6||pillarsB.length!==6)return null;
  const cx=size/2,cy=size/2,R=size*0.33;
  const pt=(i,val)=>{
+  const v=(val===null||val===undefined||!Number.isFinite(val))?25:val;
   const ang=(-90+i*60)*Math.PI/180;
-  const r=(clamp(val,0,99)/99)*R;
+  const r=(clamp(v,0,99)/99)*R;
   return[cx+r*Math.cos(ang),cy+r*Math.sin(ang)];
  };
  const poly=vals=>vals.map((v,i)=>pt(i,v).map(n=>n.toFixed(1)).join(',')).join(' ');
@@ -926,13 +1340,16 @@ function DualRadarHexSVG({pillarsA,pillarsB,nameA,nameB,size=260}){
    <polygon points=${poly(pillarsA.map(p=>p.val))} fill="#4ade802e" stroke="#4ade80" strokeWidth="2.2" strokeLinejoin="round"/>
    <polygon points=${poly(pillarsB.map(p=>p.val))} fill="#60a5fa2e" stroke="#60a5fa" strokeWidth="2.2" strokeLinejoin="round"/>
    ${pillarsA.map((p,i)=>{
-    const[ax,ay]=pt(i,p.val),[bx,by]=pt(i,pillarsB[i].val),[lx,ly]=pt(i,117);
+    const aHas=p.val!==null&&p.val!==undefined&&Number.isFinite(p.val);
+    const bVal=pillarsB[i]?.val;
+    const bHas=bVal!==null&&bVal!==undefined&&Number.isFinite(bVal);
+    const[ax,ay]=pt(i,p.val),[bx,by]=pt(i,bVal),[lx,ly]=pt(i,117);
     return html`<g key=${p.k}>
-     <circle cx=${ax.toFixed(1)} cy=${ay.toFixed(1)} r="3.4" fill="#4ade80" stroke="#0b0f0b" strokeWidth="1"/>
-     <circle cx=${bx.toFixed(1)} cy=${by.toFixed(1)} r="3.4" fill="#60a5fa" stroke="#0b0f0b" strokeWidth="1"/>
+     <circle cx=${ax.toFixed(1)} cy=${ay.toFixed(1)} r="3.4" fill=${aHas?'#4ade80':'#6b7280'} stroke="#0b0f0b" strokeWidth="1"/>
+     <circle cx=${bx.toFixed(1)} cy=${by.toFixed(1)} r="3.4" fill=${bHas?'#60a5fa':'#6b7280'} stroke="#0b0f0b" strokeWidth="1"/>
      <text x=${lx.toFixed(1)} y=${(ly-4).toFixed(1)} textAnchor="middle" dominantBaseline="middle" fontSize="9.5" fontWeight="800" fill="#e5e7eb">${p.short}</text>
      <text x=${lx.toFixed(1)} y=${(ly+8).toFixed(1)} textAnchor="middle" dominantBaseline="middle" fontSize="9.5" fontWeight="800">
-      <tspan fill="#4ade80">${p.val}</tspan><tspan fill="#6b7280"> / </tspan><tspan fill="#60a5fa">${pillarsB[i].val}</tspan>
+      <tspan fill=${aHas?'#4ade80':'#6b7280'}>${aHas?p.val:'—'}</tspan><tspan fill="#6b7280"> / </tspan><tspan fill=${bHas?'#60a5fa':'#6b7280'}>${bHas?bVal:'—'}</tspan>
      </text>
     </g>`;
    })}
@@ -1698,12 +2115,15 @@ Idx_Pos = 48 + C_min · (Idx_Bruto - 48)</div>
      </div>
     </div>
     <table class="mv-tbl"><thead><tr><th>Pilar Setorial</th><th class="c">Peso</th><th class="c">Valor/90</th><th class="c">Z-Base</th></tr></thead><tbody>
-     ${sampleEntry.det.pillars.map((p,idx)=>html`<tr key=${p.k}>
-      <td style=${{fontSize:11.5}}>${p.l}</td>
-      <td class="c tnum">${Math.round(p.w*100)}%</td>
-      <td class="c tnum">${f2(sampleEntry.det.vals[p.k])}</td>
-      <td class="c tnum" style=${{color:'#4ade80',fontWeight:700}}>${Math.round(sampleEntry.det.zScores[idx])}</td>
-     </tr>`)}
+     ${sampleEntry.det.pillars.map((p,idx)=>{
+      const val=sampleEntry.det.vals[p.k],zs=sampleEntry.det.zScores[idx];
+      return html`<tr key=${p.k}>
+       <td style=${{fontSize:11.5}}>${p.l}</td>
+       <td class="c tnum">${Math.round(p.w*100)}%</td>
+       <td class="c tnum">${val!==null&&val!==undefined&&Number.isFinite(val)?f2(val):'—'}</td>
+       <td class="c tnum" style=${{color:zs!==null&&zs!==undefined?'#4ade80':'#6b7280',fontWeight:700}}>${zs!==null&&zs!==undefined&&Number.isFinite(zs)?Math.round(zs):'—'}</td>
+      </tr>`;
+     })}
     </tbody></table>
    </div>`:html`<div class="empty-state" style=${{padding:12}}>Importe o HTML do elenco do FM 2024 para visualizar a auditoria completa de um atleta real do seu save.</div>`}
   </div>
@@ -1739,8 +2159,8 @@ function PlayerModal({p,det,d,u,onClose}){
 
  // Automated Diagnostic from 6 Hexagonal Pillars
  const hexPillars=det?.hexPillars||[];
- const strongPillars=hexPillars.filter(ax=>ax.val>=77).sort((a,b)=>b.val-a.val);
- const weakPillars=hexPillars.filter(ax=>ax.val<66).sort((a,b)=>a.val-b.val);
+ const strongPillars=hexPillars.filter(ax=>ax.val!==null&&ax.val!==undefined&&ax.val>=77).sort((a,b)=>b.val-a.val);
+ const weakPillars=hexPillars.filter(ax=>ax.val!==null&&ax.val!==undefined&&ax.val<66).sort((a,b)=>a.val-b.val);
 
  return html`<div class="modal-bg" onClick=${onClose}><div class="modal" style=${{maxWidth:680}} onClick=${e=>e.stopPropagation()}>
   <!-- FIFA CARD HEADER -->
@@ -1793,14 +2213,15 @@ function PlayerModal({p,det,d,u,onClose}){
    <div style=${{display:'flex',flexDirection:'column',gap:8}}>
     <div style=${{fontSize:11.5,fontWeight:800,color:'#e5e7eb',borderBottom:'1px solid #232b23',paddingBottom:4}}>Atributos Técnicos & Táticos (0–99)</div>
     ${hexPillars.map(ax=>{
-     const col=ax.val>=80?'#4ade80':ax.val>=73?'#60a5fa':ax.val>=65?'#fbbf24':'#f87171';
+     const has=ax.val!==null&&ax.val!==undefined&&Number.isFinite(ax.val);
+     const col=!has?'#6b7280':ax.val>=80?'#4ade80':ax.val>=73?'#60a5fa':ax.val>=65?'#fbbf24':'#f87171';
      return html`<div key=${ax.k}>
       <div style=${{display:'flex',justifyContent:'space-between',fontSize:11,marginBottom:2}}>
-       <span style=${{fontWeight:700}}>${ax.l} <span style=${{color:'var(--tx2)',fontSize:10}}>({ax.short})</span></span>
-       <span class="tnum" style=${{fontWeight:800,color:col}}>${ax.val} <span style=${{fontSize:9.5,color:'#9ca3af',fontWeight:500}}>(ref: 73)</span></span>
+       <span style=${{fontWeight:700}}>${ax.l} <span style=${{color:'var(--tx2)',fontSize:10}}>(${ax.short})</span></span>
+       <span class="tnum" style=${{fontWeight:800,color:col}}>${has?ax.val:'—'} <span style=${{fontSize:9.5,color:'#9ca3af',fontWeight:500}}>${has?'(ref: 73)':'(sem dado)'}</span></span>
       </div>
       <div class="pbar" style=${{height:7,position:'relative'}}>
-       <div style=${{width:ax.val+'%',background:col}}></div>
+       <div style=${{width:(has?ax.val:0)+'%',background:col}}></div>
        <div title="Média Série A (73)" style=${{position:'absolute',left:'73%',top:0,bottom:0,width:2,background:'#ffe600'}}></div>
       </div>
      </div>`;
@@ -1810,6 +2231,9 @@ function PlayerModal({p,det,d,u,onClose}){
 
   <!-- AUTOMATED DIAGNOSTIC CALLOUTS -->
   ${det&&html`<div style=${{display:'flex',flexDirection:'column',gap:6,marginTop:10}}>
+   ${det.gkFallback&&det.gkNote&&html`<div style=${{background:'#1e3a8a33',border:'1px solid #60a5fa66',color:'#dbeafe',borderRadius:6,padding:'6px 10px',fontSize:11.5}}>
+    ℹ️ <b>Fallback Goleiro Ativo:</b> ${det.gkNote}
+   </div>`}
    ${det.lowMin&&html`<div style=${{background:'#451a03',border:'1px solid #d9770688',color:'#fde68a',borderRadius:6,padding:'6px 10px',fontSize:11.5}}>
     ⚠️ <b>Aviso de Amostra Curta (${mins}' &lt; ${mRef}'):</b> Confiabilidade bayesiana em <b>${Math.round(det.cMin*100)}%</b>. O Idx Pos foi suavizado em direção à linha neutra (48) para evitar distorções de poucos jogos.
    </div>`}
