@@ -240,3 +240,14 @@ Amostra de referência: **`N = 337`**, corte **`≥ 392'`**, mediana **`1.126'`*
   - Segmenta `computeTacticalDNA` por setor (`ALL`, `ata`, `pon`, `mei`, `vol`, `lat`, `zag`, `g`); apenas no setor `'g'` utiliza eixos `HEX_AXES_GK`.
   - `buildTacticalAdvice` identifica automaticamente gargalos críticos (`avg < 68`) e pontos fortes (`avg >= 78`), mapeando cada déficit ao filtro correspondente em `Mercado → Liga` (`sectorToMarketPos`).
 
+---
+
+## G) Telemetry Studio `v7.0` Fase B — Reconciliação, Curvas & Fronteiras *(Rodada 9)*
+*Nota: motor `v6.0` (`calcScores`, `SERIE_A_REF`, `OVR`, `computeBudgetSummary`) e `v6.6` (`computeDepthAnalysis`, `computeTacticalDNA`) permanecem 100% congelados.*
+
+- **Fronteira de Pareto (`computeParetoFrontier`) & Beeswarm determinístico (`computeDeterministicBeeswarm`):** zero `Math.random()`; modo `Idx × Valor` exclui explicitamente `!(valMid > 0)` (exibindo contagem `"Sem valor: X"`); Beeswarm desenha IQR somente em setores com `N >= 4`.
+- **Curva Idade × Retorno (`computeAgingBins`):** agrupa o elenco em 6 faixas (`<=20`, `21–23`, `24–26`, `27–29`, `30–32`, `33+`) e traça mediana/banda apenas entre faixas adjacentes com `N >= 4` (nunca ligando lacunas ou inventando série temporal).
+- **Muro de Vencimentos (`resolveContractRefDate` / `buildContractBuckets`):** resolve data-base dinâmica (`contractRefYear/Month` → `impDate` → `d.season` → `expYear`), separa `"Sem data"` (`exp_nodate`) de `"≤ 6m"` / `"6–12m"`, aplica deduplicação Venda > Empréstimo no modo `Pós-Simulação` e reconcilia a soma dos buckets com `payrollAct` / `folhaProjetada`.
+- **Simulador Divergente (`computeSimDivergingData`):** normaliza variação de folha, % do teto (`cap <= 0 → '—'` sem `Infinity%`), caixa de transferências, vagas estrangeiras, `Idx Geral` médio e contagem ativa respeitando polaridade por métrica.
+
+

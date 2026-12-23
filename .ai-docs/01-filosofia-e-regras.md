@@ -27,7 +27,7 @@ Para eliminar essa distorção de amostra curta e separar funções analíticas 
 ## As 7 Leis Invioláveis do Projeto
 
 ### Lei 1 v2 — Obsidian Club OS (60-30-10 Dinâmico & Liquid Glass)
-- *Vigente a partir da Rodada 6 (`v6.5`), ampliada na Rodada 7 (`v6.6`) e integrada ao Telemetry Studio `v7.0` na Rodada 8:*
+- *Vigente a partir da Rodada 6 (`v6.5`), ampliada na Rodada 7 (`v6.6`) e concluída no Telemetry Studio `v7.0` nas Rodadas 8–9:*
   - Base fixa obsidian (`#08090c` / `#111319` / `#161922`) com tematização automática **60-30-10** derivada do clube/escudo ativo (`d.clubTheme`) via 3 camadas: Preset Oficial offline (Fluminense `#870A28` / `#00613C` / `#FFFFFF`), extração K-Means determinística (`48×48`) e override manual.
   - Tipografia editorial **Plus Jakarta Sans** + **Space Grotesk** (`tabular-nums lining-nums`) e **zero emojis na UI** (todos os ícones via componente SVG inline único `<Icon />`).
   - Cores semânticas (`--sem-ok: #34d399`, `--sem-warn: #fbbf24`, `--sem-bad: #fb7185`, `--sem-info: #60a5fa`, `--strat: #a78bfa`) permanecem **estritamente isoladas** das cores do clube; em gráficos (`deriveChartPalette`), cores do clube são elevadas para contraste `>= 4.5:1` sobre Obsidian.

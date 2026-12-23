@@ -1,9 +1,9 @@
 # 05 — Roadmap e Changelog (`v5 → v6+`)
 
 ## Status Atual
-- **Versão em execução:** **`v7.0` Telemetry Studio (Fase A completa)** sobre o motor **`v6.0` Funcional congelado** e design system **`v6.5/v6.6`** em `/index.html`.
-- **Rodada concluída:** **Rodada 8 (`v7.0` Telemetry Studio Fase A)** — motor compartilhado de gráficos SVG (`deriveChartPalette`, `safeSvgId`, `<ChartTooltipPortal />`, `<ChartCard />`), percentis mid-rank `buildPosPercentileMaps`, `RadarHexSVG` v2 (unificando `DualRadarHexSVG`), `PercentilePizzaSVG`, `BipolarSpectrumSVG`, `DottedArcGaugeSVG` nos 3 Hero Cards e **DNA Tático Flagship** (LEDs divergentes 14+14, Mini-Teia `teamOverlay`, chips por setor e conselhos com salto para `Mercado → Liga`).
-- **PRÓXIMA ETAPA:** **Rodada 9 (`v7.0` Telemetry Studio Fase B)** *(Pareto 2.0 morphing, Beeswarm/Strip Formação, Curva Idade × Retorno vs. Salário, Hyper Bar Matrix, Muro de Vencimentos, Diverging Simulator Bars, Comparador Upgrade Mercado, cross-highlighting global e export PNG).*
+- **Versão em execução:** **`v7.0` Telemetry Studio COMPLETO (Fases A + B)** sobre o motor **`v6.0` Funcional congelado** e design system **`v6.5/v6.6`** em `/index.html`.
+- **Rodada concluída:** **Rodada 9 (`v7.0` Telemetry Studio Fase B — fechamento da era `v7.0`)** — `hlController` global (`rAF`), `exportSvgCardToPng` (`2×` HiDPI offline), `ParetoChart` v2 Morphing (`Idade × Retorno`, Log, `+ Mercado`, *pin* H2H), `BeeswarmPositionSVG`, `AgingCurveSVG`, `PerformanceChartsHub`, `HyperBarMatrix` (paginado sem `backdrop-filter`), `ContractWallSVG` (reconciliado com data-base dinâmica), `SimDivergingBarsSVG`, `SalaryOrbStripSVG` + alerta `≤ 12m` e `MarketUpgradeStrip`.
+- **PRÓXIMA ETAPA:** **Rodada 10+ (`v8+` Backlog Estratégico)** *(histórico multi-temporada via múltiplos JSONs, `buildXI` inteligente por `Idx`/`OVR`, `d.tac[k].i` por UUID, remoção de `structuredClone` global).*
 
 ---
 
@@ -26,10 +26,10 @@
   - `<Icon />` unificado (zero emojis na UI), `.elev-1`/`.elev-2`, overflow `0px` em `390×844`, `useDeferredRoute` + `usePresence`, `Início` executivo (3 Hero Cards + Raio-X + Alertas acionáveis), `DepthBoard` 3 colunas + `autoFillFormDepth` + `SlotPickerModal`, `TacticalDNAPanel` (barras horizontais centradas em `73`), `CommandPalette (Ctrl+K)`, Carta FIFA tilt 3D (`rAF` CSS vars) e fix `Posição`/`Nacionalidade` em `Imp`.
 - **R8 (`v7.0` Gráficos Fase A — Telemetry Studio)** *(concluída — `FASE A IMPLEMENTADA`)*
   - `deriveChartPalette()`, `<ChartTooltipPortal />` singleton (zero `setState` em `pointermove`), `safeSvgId` (`useId`), `buildPosPercentileMaps` (mid-rank `1..99`, `N < 8` honesto), `RadarHexSVG` v2 (substituindo `DualRadarHexSVG`), `PercentilePizzaSVG`, `BipolarSpectrumSVG`, `DottedArcGaugeSVG` nos 3 Hero Cards e `TacticalDNAPanel` Flagship (LEDs 14+14 + Mini-Teia + setores + conselhos acionáveis).
-- **R9 (`v7.0` Gráficos Fase B — Telemetry Studio)** *(especificação congelada em `.ai-docs/07-protocolo-graficos-v7.md`)*
-  - Pareto 2.0 (morphing + overlay mercado), Beeswarm/Strip Formação, Curva Idade × Retorno vs. Salário, Hyper Bar Matrix (Folha vs. Entrega), Muro de Vencimentos, Diverging Simulator Bars, Delta Preview no Mercado, cross-highlighting e auditoria GPU.
+- **R9 (`v7.0` Gráficos Fase B — Telemetry Studio)** *(concluída — `v7.0 COMPLETO`)*
+  - `hlController` global (`rAF`), `exportSvgCardToPng` (`2×` HiDPI), `ParetoChart` v2 Morphing (`Idx × Salário`, `Idx × Valor`, `Idade × Retorno`, Log, `+ Mercado`, *pin* H2H), `BeeswarmPositionSVG`, `AgingCurveSVG`, `PerformanceChartsHub`, `HyperBarMatrix` (`25/50/100`), `ContractWallSVG`, `SimDivergingBarsSVG`, `SalaryOrbStripSVG` + alerta `≤ 12m` e `MarketUpgradeStrip`.
 - **R10+ (`v8+`) — Backlog Estratégico** *(futuro)*
-  - Histórico multi-temporada via múltiplos JSONs, export PNG de gráficos individuais, `buildXI` inteligente por `Idx`/`OVR`, `d.tac[k].i` estável por UUID, `autoFill` separando pontas (`MAD`/`MAE`), substituição de `structuredClone` global.
+  - Histórico multi-temporada via múltiplos JSONs, `buildXI` inteligente por `Idx`/`OVR`, `d.tac[k].i` estável por UUID, `autoFill` separando pontas (`MAD`/`MAE`), substituição de `structuredClone` global.
 
 ---
 
@@ -120,4 +120,10 @@
 - **Componentes SVG Fase A:** `RadarHexSVG` v2 (`solo` / `dual` / `teamOverlay` usando `axesDamped` float; `DualRadarHexSVG` removido), `PercentilePizzaSVG` (`320×320`, 6 pétalas), `BipolarSpectrumSVG` (`balance` `[-24,+24]`, `serieA` `[-28,+28]`, `duel`), `DottedArcGaugeSVG` (`220°`, `32` segmentos, halo `>100%`; corrigido callback `refAngle` para IIFE pura sem prefixo `html` e hooks incondicionais em `RadarHexSVG`/`PercentilePizzaSVG`).
 - **Integrações:** `OverviewBento` (3 Hero Cards com `DottedArcGaugeSVG`, `d.limit === 0 → "Livre"`, `OVR Médio` reativo a `ageFilter`), `TacticalDNAPanel` Flagship (`computeSectorDNA` + 14+14 LEDs + Mini-Teia `teamOverlay` + chips de setor + `Comparar Ambos` + `buildTacticalAdvice` com salto `Mercado → Liga`), `PlayerModal` (Teia v2 + Pizza + Bipolar + abas `<720px`) e `CompareModal` (Teia Dual + Percentis A/B + Duelo Bipolar + guarda `GOL × Linha`).
 - **Preservação:** zero alterações em `v6.0` (`calcScores`, `SERIE_A_REF`, `OVR`, `computeBudgetSummary`), `v6.6` (`computeDepthAnalysis`, `autoFillFormDepth`, `computeTacticalDNA`), `06-protocolo-design-v2.md`, `08-protocolo-depth-motion-dna-v66.md` e itens Fase B (`R9`).
+
+### Rodada 9 (`2026-12-23`) — `v7.0` Telemetry Studio (Fase B — Fechamento da Era `v7.0`)
+- **Infraestrutura transversal:** `hlController` (imperativo via `rAF` + `.hl-scope[data-hl-active="1"]`/`.is-hl`, limpo por `Esc` e troca de rota/modal), `resolveCssVarsString`, `exportSvgCardToPng` (`Canvas 2× HiDPI` sobre `#0e1017` com faixa do clube em `<ChartCard />`, `TacticalDNAPanel`, `PlayerModal` e `CompareModal`) e compactação cirúrgica de CSS/espaços preservando `/index.html` dentro do teto `<= 465 KB` (`463.967 B`).
+- **Gráficos & fluxos entregues:** `ParetoChart` v2 Morphing (`Idx × Salário`, `Idx × Valor` excluindo `valMid <= 0` + `"Sem valor: X"`, `Idade × Retorno`, `Linear/Log`, `+ Mercado`, 4 quadrantes, Shift+Clique *pin*), `BeeswarmPositionSVG` (7 raias, IQR `N >= 4`), `AgingCurveSVG` (6 faixas etárias reais, mediana/banda apenas em bins adjacentes `N >= 4`), `PerformanceChartsHub`, `HyperBarMatrix` (paginado `25/50/100`, sticky sem `backdrop-filter`, gap `%Folha − %Min` em `p.p.`, `'N/D'` em `gkFallback`), `ContractWallSVG` (data-base dinâmica via `resolveContractRefDate`, reconciliado com `payrollAct`/`folhaProjetada`, drill-down `"Planejar Saída"`), `SimDivergingBarsSVG` (abaixo da `.sim-bar` e compacto em `Salários → Orçamento`), `SalaryOrbStripSVG` + alerta clicável `≤ 12m` + atalho para `Curva Idade × Retorno` em `OverviewBento`, e `MarketUpgradeStrip` em `Imp`.
+- **Preservação:** `0 B` de alteração no motor congelado `v6.0` (`calcScores`, `SERIE_A_REF`, `OVR`, `computeBudgetSummary`), `v6.6` (`computeDepthAnalysis`, `computeTacticalDNA`, `autoFillFormDepth`), `Campo Tático`, `.ai-docs/06-protocolo-design-v2.md` e `.ai-docs/08-protocolo-depth-motion-dna-v66.md`.
+
 

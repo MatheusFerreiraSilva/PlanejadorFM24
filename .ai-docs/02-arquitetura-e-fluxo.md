@@ -234,3 +234,18 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
   4. `DottedArcGaugeSVG` (arco `220°`, `32` segmentos, tick opcional de referência e halo externo tracejado para `>100%`).
 - **DNA Tático Flagship & integrações:** `DNA_SECTORS`, `computeSectorDNA`, `sectorToMarketPos`, `buildTacticalAdvice`, `TacticalDNAPanel` (2 colunas: 14+14 LEDs divergentes em torno de `73` + Mini-Teia `teamOverlay` + chips de setor + `Comparar Ambos` + conselhos com `exploreMarketSector` para `Mercado → Liga`), `OverviewBento` (3 Hero Cards com `DottedArcGaugeSVG` + tratamento explícito de `d.limit === 0` como `"Livre"`), `PlayerModal` (Teia v2 + Pizza + Bipolar + abas `<720px`) e `CompareModal` (Teia Dual + Percentis A/B + Duelo Bipolar + toggles de série + guarda `GOL × Linha`).
 
+## Atualizações da Rodada 9 (`v7.0` — Telemetry Studio Fase B Completo)
+- **Cross-highlighting global & Exportação PNG:** `hlController` (controlador imperativo via `rAF` + `.hl-scope[data-hl-active="1"]` / `.is-hl`, zero `setState` em `hover`/`pin`, limpo por `Esc` e troca de rota/modal), `resolveCssVarsString` e `exportSvgCardToPng` (renderização `Canvas 2× HiDPI` sobre `#0e1017` com tarja `--club-1`/`--club-2` e cabeçalho do clube; habilitado em `<ChartCard exportMeta />`, `TacticalDNAPanel`, `PlayerModal` e `CompareModal`).
+- **Motores puros R9 (sem `Math.random()` e sem ano fixo `2026`):** `computeParetoFrontier`, `computeDeterministicBeeswarm`, `AGING_BINS` / `computeAgingBins` (`N >= 4` em faixas adjacentes para mediana/banda), `parseContractExpDate`, `resolveContractRefDate` (`contractRefYear/Month` → `impDate` → `d.season` → `expYear` → relógio local), `buildContractBuckets` (`exp_0_6`, `exp_6_12`, `exp_1_2`, `exp_2_3`, `exp_3_4`, `exp_4p`, `exp_nodate` reconciliado centavo a centavo com `payrollAct`/`folhaProjetada`) e `computeSimDivergingData`.
+- **Gráficos & fluxos R9 (`v7.0` completo):**
+  1. `ParetoChart` v2 Morphing (`Idx × Salário`, `Idx × Valor` com exclusão `valMid <= 0` + badge `"Sem valor: X"`, `Idade × Retorno`, escala `Linear/Log`, `+ Mercado`, 4 quadrantes rotulados, morphing via `transform` CSS + *pin* H2H via Shift+Clique).
+  2. `BeeswarmPositionSVG` (7 raias por setor com IQR `N >= 4`, `0'` translúcido e área proporcional a `mins`).
+  3. `AgingCurveSVG` (6 faixas etárias reais `≤20..33+`, mediana e banda em bins adjacentes `N >= 4`, destaques `Sweet Spot` e `Risco Custo`).
+  4. `PerformanceChartsHub` (`Pareto | Beeswarm | Idade` sob `Desempenho → Pareto`).
+  5. `HyperBarMatrix` (paginado `25/50/100` sob `RankingView`, cabeçalho sticky sem `backdrop-filter`, 6 barras FIFA `45–99` com tick `73` e `'N/D'` em `gkFallback`, gap `%Folha − %Min` em `p.p.`).
+  6. `ContractWallSVG` (Muro de Vencimentos em `Salários → Visão Geral`, seletor `Ano-base`, alternância `Massa Salarial | Nº Atletas` e `Atual | Pós-Simulação`, drill-down `.cwall-drill` com ação `"Planejar Saída"`).
+  7. `SimDivergingBarsSVG` (acoplado à `.sim-bar` em `Formação → Saídas` e compacto em `Salários → Orçamento`).
+  8. `SalaryOrbStripSVG` (em `OverviewBento`, orbs ordenados por salário + LEDs de cobertura setorial + alerta clicável `≤ 12m` + atalho para `Curva Idade × Retorno`).
+  9. `MarketUpgradeStrip` (em `Imp`, comparativo instantâneo `Alvo Mercado × Titular` em 4 barras divergentes `Δ Idx Liga`, `Δ OVR`, `Δ Salário`, `Δ Idade` + `+ Compras Planejadas`).
+
+

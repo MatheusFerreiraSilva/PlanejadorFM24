@@ -1,8 +1,8 @@
 # 07 — Protocolo Gráficos v7.0: Telemetry Studio
 
-> **STATUS: FASE A IMPLEMENTADA (R8 — `v7.0`) — FASE B PENDENTE (R9)**
+> **STATUS: v7.0 TELEMETRY STUDIO COMPLETO (Fases A [R8] + B [R9] IMPLEMENTADAS)**
 >
-> Este documento registra a especificação completa dos gráficos inteligentes das **Rodadas 8–9 (`v7.0`)**, construídos integralmente em **SVG puro offline** (zero biblioteca externa de gráficos). A **Rodada 8 (Fase A)** implementou o motor compartilhado, `<ChartTooltipPortal />`, paleta `deriveChartPalette`, `buildPosPercentileMaps`, `RadarHexSVG` v2, `PercentilePizzaSVG`, `BipolarSpectrumSVG`, `DottedArcGaugeSVG` e o **DNA Tático Flagship**. Os itens marcados como `[ ] R9` permanecem reservados para a **Rodada 9 (Fase B)**.
+> Este documento registra a especificação completa dos gráficos inteligentes das **Rodadas 8–9 (`v7.0`)**, construídos integralmente em **SVG puro offline** (zero biblioteca externa de gráficos). A **Rodada 8 (Fase A)** implementou o motor compartilhado, `<ChartTooltipPortal />`, paleta `deriveChartPalette`, `buildPosPercentileMaps`, `RadarHexSVG` v2, `PercentilePizzaSVG`, `BipolarSpectrumSVG`, `DottedArcGaugeSVG` e o **DNA Tático Flagship**. A **Rodada 9 (Fase B)** fechou todos os gráficos avançados, *cross-highlighting* imperativo, exportação `PNG 2× HiDPI` offline e integrações em `Início`, `Formação`, `Salários`, `Desempenho` e `Mercado`.
 
 ---
 
@@ -21,16 +21,16 @@
 | # | Super-Aba / Local | Nome do Gráfico | Status | Dados Reais / Papel Analítico |
 |---:|---|---|---|---|
 | 1 | `Início` | **Dotted Concentric Arc Gauge** (`DottedArcGaugeSVG`) | `[x] R8` | 3 arcos pontilhados (220°, 32 segs): `% Teto Salarial` (halo `>100%`), `OVR Médio & XI` (tick `73`, reativo a `ageFilter`), `Estrangeiros X/limit` (`0 → Livre`). |
-| 2 | `Início` | **LED Coverage Bars & Spark-Orb de Dispersão Salarial** | `[ ] R9` | Ordenado do menor ao maior salário (zero eixo temporal fictício). |
-| 3 | `Formação` | **Mapa de Profundidade & Sucessão (Multi-Row Strip / Beeswarm)** | `[ ] R9` | Linhas por setor com eixo de **Idade** (faixa de auge `24–29` destacada), `Idx Geral` ou `OVR`; tamanho do ponto = minutos. |
-| 4 | `Formação` | **Diverging Simulator Bars** | `[ ] R9` | Acoplado à `.sim-bar`: impacto positivo/negativo em folha, verba e vagas estrangeiras ao marcar/desmarcar saídas e empréstimos. |
-| 5 | `Salários` | **Curva Idade × Retorno vs. Salário** | `[ ] R9` | Histograma luminoso + spline divergente sobre **idade real** do plantel (nunca série temporal inventada). |
-| 6 | `Salários` | **Hyper Bar Matrix** | `[ ] R9` | Pares LED `% Folha` vs. `% Minutos` ou `% Valor Índice`, exibindo gap exato em pontos percentuais (`p.p.`). |
-| 7 | `Salários` | **Muro de Vencimentos Contratuais** | `[ ] R9` | Eixo `baseYear → baseYear + 5`: folha liberada por ano + *dot-strip* de jogadores com contrato expirando. |
-| 8 | `Desempenho` | **Fronteira Eficiente 2.0 (Pareto Morphing)** | `[ ] R9` | Overlay de mercado (`marketPool`), 4 quadrantes rotulados, escala logarítmica opcional e *pin H2H*. |
+| 2 | `Início` | **LED Coverage Bars & Spark-Orb de Dispersão Salarial** (`SalaryOrbStripSVG`) | `[x] R9` | Ordenado do menor ao maior salário (zero eixo temporal fictício), com LEDs de cobertura setorial e alerta clicável `≤ 12m`. |
+| 3 | `Desempenho` / `Formação` | **Mapa de Profundidade & Sucessão (Beeswarm por Setor)** (`BeeswarmPositionSVG`) | `[x] R9` | 7 raias por setor (`GOL..ATA`) determinísticas com IQR (`N >= 4`), escala proporcional a minutos e destaque de `0'`. |
+| 4 | `Formação` / `Salários` | **Diverging Simulator Bars** (`SimDivergingBarsSVG`) | `[x] R9` | Acoplado à `.sim-bar` e `Orçamento & Caixa`: variação líquida de folha, `%` teto, caixa, vagas estrangeiras e `Idx Geral` com toggle `+ Compras`. |
+| 5 | `Desempenho` | **Curva Idade × Retorno vs. Salário** (`AgingCurveSVG`) | `[x] R9` | 6 faixas etárias reais (`≤20..33+`), mediana e banda apenas entre faixas adjacentes `N >= 4` + selos `Sweet Spot` e `Risco Custo`. |
+| 6 | `Desempenho` | **Hyper Bar Matrix** (`HyperBarMatrix`) | `[x] R9` | Tabela visual paginada (`25/50/100`) com 6 barras FIFA `45–99` (tick `73`, `'N/D'` em `GOL` fallback) e gap `%Folha − %Min` em `p.p.`. |
+| 7 | `Salários` | **Muro de Vencimentos Contratuais** (`ContractWallSVG`) | `[x] R9` | Data-base dinâmica (`Ref.: MM/AAAA`), `Massa Salarial | Nº Atletas`, `Atual | Pós-Simulação`, total reconciliado e drill-down `"Planejar Saída"`. |
+| 8 | `Desempenho` | **Fronteira Eficiente 2.0 (Pareto Morphing)** (`ParetoChart`) | `[x] R9` | Modos `Idx × Salário`, `Idx × Valor` (excluindo `valMid <= 0` + `"Sem valor: X"`), `Idade × Retorno`, `Linear/Log`, `+ Mercado`, 4 quadrantes e *pin* H2H. |
 | 9 | `Desempenho` / Modais | **Espectro Bipolar de DNA Estatístico** (`BipolarSpectrumSVG`) | `[x] R8` | Eixos bipolares reais do FM 2024: `balance` (`[-24,+24]`), `serieA` (`[-28,+28]` vs. `73`) e `duel` (A × B sobreposto). |
 | 10 | `Formação` (DNA Tático) | **Termômetro Z-Score / DNA Tático LED vs. Série A** (`TacticalDNAPanel`) | `[x] R8` | 2 colunas de 14+14 LEDs divergentes centrados em `73` + Mini-Teia `teamOverlay` + chips de setor + conselhos FM 24 com atalho ao Mercado. |
-| 11 | `Mercado` | **Comparador Instantâneo de Upgrade** | `[ ] R9` | 4 *delta spark-bars* comparando alvo vs. melhor titular do setor: `Δ Idx Liga`, `Δ OVR`, `Δ Salário`, `Δ Idade`. |
+| 11 | `Mercado` | **Comparador Instantâneo de Upgrade** (`MarketUpgradeStrip`) | `[x] R9` | 4 *delta spark-bars* comparando alvo vs. melhor titular do setor (`Δ Idx Liga`, `Δ OVR`, `Δ Salário`, `Δ Idade`) + `+ Compras Planejadas`. |
 | 12 | `PlayerModal` / `CompareModal` | **Teia Hexagonal v2 (`RadarHexSVG`) + Pizza Radial de Percentis (`PercentilePizzaSVG`)** | `[x] R8` | Teia unificada (`solo` / `dual` / `teamOverlay`, `axesDamped` floats, `[45,58,73,85,99]`) + Pizza de 6 pétalas por setor com percentil mid-rank (`1..99`) no hover. |
 
 ---
@@ -44,7 +44,7 @@
 
 ## 4. Interação, Cross-Highlighting & Orçamento de GPU
 - **Spotlight `[x] R8`:** ao focar/passar mouse em um vértice/pétala/linha LED, atenua irmãos para opacidade `0.40–0.48`.
-- **Cross-highlighting global & export PNG `[ ] R9`:** seleção de setor/jogador/faixa em um gráfico destaca instantaneamente o par correspondente nos demais gráficos da mesma super-aba.
+- **Cross-highlighting global & export PNG `[x] R9`:** `hlController` (controlador imperativo `rAF` via `.hl-scope[data-hl-active="1"]` e `.is-hl`, limpo por `Esc` e troca de rota/modal) destaca pares correspondentes na mesma vista; `exportSvgCardToPng` gera `PNG 2× HiDPI` offline com fundo `#0e1017` e faixa de tema do clube.
 - **Tooltip único `[x] R8`:** `<ChartTooltipPortal />` singleton em Liquid Glass via `ReactDOM.createPortal`, posicionado via `chartTooltip` + `requestAnimationFrame` + `translate3d` (**zero `setState` em `pointermove`**, clamping automático de bordas e limpeza em troca de rota/modal/scroll/Esc).
 - **IDs únicos em `<defs>` `[x] R8`:** `safeSvgId()` via `React.useId()` garante zero colisão de gradientes entre múltiplos SVGs simultâneos na página.
 - **Morphing `[x] R8 / R9`:** transições CSS respeitam `prefers-reduced-motion`.
