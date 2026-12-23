@@ -1,57 +1,102 @@
 # 09 — Protocolo Hub Unificado: Planejador FM 2024 + FLU SCOUT `7.5.1`
 
-> **STATUS: GOVERNANÇA ATIVA (Rodada 1 / Etapa E0.1 — Split Modular Estático)**
+> **STATUS: CONTRATO ARQUITETURAL ATIVO (Rodada 1 / Etapa E0.1 — base para R2–R7)**
 >
-> Este documento estabelece a arquitetura, o isolamento de dados e as regras de convivência entre o **Planejador de Elenco FM 2024 (`v7.0`)** e o futuro módulo **FLU SCOUT `7.5.1`** *(sempre usar a grafia oficial `FLU SCOUT`, nunca "Flow Scout")*.
+> Este documento define o contrato arquitetural do **Hub Unificado** que integrará o **Planejador de Elenco FM 2024 (`v7.0`)** e o **FLU SCOUT `7.5.1`** *(sempre usar a grafia oficial `FLU SCOUT`, nunca "Flow Scout")* dentro do design system **Obsidian Club OS**.
 
 ---
 
-## 1. Stack & Arquitetura Imutáveis
-- **Runtime obrigatório:** `React 18.3.1` + `ReactDOM 18.3.1` + `htm 3.1.1` (scripts clássicos síncronos carregados antes de `public/js/01..13`).
-- **Proibições absolutas:** zero bundler na app real, zero transpilação, zero `<script type="module">`, zero `async`/`defer` nos scripts locais, zero Tailwind/Bootstrap/Chart.js/D3/Lucide React.
-- **Módulos estáticos em `public/`:**
-  - `public/styles/obsidian-v2.css` (CSS único do design system **Obsidian Club OS**).
-  - `public/js/01-core-utils-parsers.js` … `public/js/13-app-bootstrap.js` (ordem estrita de execução no escopo global).
-  - `src/` e `vite.config.ts` são scaffold do workspace AI Studio e **não** fazem parte do runtime da aplicação.
-- **Gráficos & Ícones:** 100% SVG puro offline (`ICON_PATHS` + `Icon`/`NavIcon` e os primitivos SVG nativos).
-  - **Ativos (`v7.0`):** `ChartCard`, `RadarHexSVG`, `PercentilePizzaSVG`, `BipolarSpectrumSVG`, `DottedArcGaugeSVG`, `BeeswarmPositionSVG`, `AgingCurveSVG`, `ContractWallSVG`, `SimDivergingBarsSVG`, `HyperBarMatrix` e `SalaryOrbStripSVG`.
-  - **Previstos (R2+):** `WaterfallBridgeSVG`, `TrajectoryLineSVG` e `RingDonutSVG`.
-- **Exportação & Importação:**
-  - PNG: `exportSvgCardToPng` (`2×` HiDPI nativo em `<canvas>`).
-  - Futura exportação `.xlsx`: `FluScoutOfflineXlsx` (`5.279 B`, OOXML nativo offline).
-  - Futura importação `.xlsx`/`.xlsm`: `SheetJS` (`xlsx@0.18.5`) carregado de forma estritamente **lazy** (somente no clique de importar planilha, nunca no boot).
-- **Localização & Segurança:** `pt-BR` (vírgula decimal, ponto de milhar, `cur` dinâmico — nunca hardcoded `€` ou `R$`), zero `innerHTML` com dados do usuário (tudo via `htm`), e `safeSvgId` via `React.useId()` em `<defs>` de SVG.
+## 1. Objetivo & Pergunta Central
+> **Como integrar a inteligência de scouting (`Moneyball V4.9`) e evolução de plantel (`Desenvolvimento IOA/AB`) dentro do Obsidian Club OS sem quebrar o Planejador FM 2024, sua matemática `v6.0`, seu design ou seu `localStorage`?**
+
+- **Runtime imutável:** `React 18.3.1` + `ReactDOM 18.3.1` + `htm 3.1.1` com 13 scripts clássicos síncronos (`public/js/01..13`) + `public/styles/obsidian-v2.css`. Zero bundler na app real, zero transpilação, zero `type="module"`, zero TSX/Tailwind/Bootstrap/Chart.js/D3/Lucide React.
+- **Localização & Segurança:** `pt-BR` (vírgula decimal, ponto de milhar, `cur` dinâmico — nunca hardcoded `€` ou `R$`), zero `innerHTML` com dados do usuário (tudo via `htm`) e `safeSvgId` via `React.useId()` em `<defs>` de SVG.
 
 ---
 
-## 2. Leis de Produto & Motor (Lei #1 v2 – Lei #7)
-1. **Lei #1 v2 — Escopo de Dados & Persistência:**
-   - As 5 chaves `localStorage` existentes (`pe_plans_fm24`, `pe_cur_fm24`, `pe_ui_sidebar_collapsed`, `pe_ui_last_tab`, `pe_ui_last_subtab`) permanecem **exclusivamente** para planos, elenco, tática, finanças e preferências de UI já existentes.
-   - **Bases brutas de Excel (Moneyball / Desenvolvimento) jamais entram no `localStorage`.** A partir da R2, viverão exclusivamente em **`IndexedDB`** com chave dedicada e schema versionado.
-2. **Lei #2 — Três Motores Isolados + Ponte Explícita:**
-   - **`[FM v6]`:** estatísticas HTML do jogo (`calcScores` + `OVR 45–99` + `v6.6 Depth/DNA`) — **nunca** misturado nem alterado pelas abas FLU SCOUT.
-   - **`[MB TOPSIS]`:** Moneyball Excel (distância Euclidiana winsorizada + TOPSIS `0–100` + Pareto Trifecta/Elite).
-   - **`[DEV IOA]`:** Desenvolvimento Excel (`J`, `IOA`, `AB`, `AE`, curva de projeção e alertas).
-   - **Ponte de 3 Motores:** único ponto de contato entre os três motores, operando em modo **somente leitura cruzada** por ID FM ou nome normalizado + idade. **Nunca** sobrescreve `d.vT`, `d.vS` ou `d._impRev` sem ação explícita do usuário.
-3. **Lei #3 — Determinismo:** `d._impRev` só incrementa quando `d.imp` muda de fato; `d.clubTheme` e preferências de UI jamais alteram cálculos esportivos ou financeiros.
-4. **Lei #4 — Zero Fake Data:** nenhum fallback silencioso inventa números onde não há coluna ou métrica válida (`'—'` ou `null` explícito + renomeação transparente de denominador quando aplicável).
-5. **Lei #5 — Regra do Campo Tático:** durante interação/arraste no Campo (`is-interacting`), `backdrop-filter` / `blur` dinâmico deve ser suspenso; `Ctrl+Z` (undo), drag & drop e exportação PNG permanecem intactos.
-6. **Lei #6 — Design Obsidian Club OS:** paleta derivada exclusivamente de `--club-1`, `--club-2`, `--club-3` + superfície Obsidian (`obsidian-backdrop`, `obsidian-grain`), sem cores hardcoded fora dos tokens semânticos (`CHART_SEM` / `--sem-*`).
-7. **Lei #7 — Motion Flagship & Acessibilidade:** toda animação respeita `@media (prefers-reduced-motion: reduce)`, usa exclusivamente `transform` / `opacity` / `clip-path` (zero `filter: blur()` em loop contínuo — *zero-blur guard*), e mantém saídas mais rápidas que entradas (ver `.ai-docs/11-protocolo-motion-flagship.md`).
+## 2. Mapa das 6 Super-Abas & Sub-Abas Planejadas
+Preserva integralmente `SUPER_TABS` e `mapLegacyRoute` (retrocompatíveis com `pe_ui_last_tab` e `pe_ui_last_subtab`), mantendo todas as telas atuais intactas e encaixando as frentes `FLU SCOUT` como novas sub-abas dedicadas nas rodadas R2–R7:
+
+| Super-Aba | Sub-Abas Atuais (Preservadas) | Encaixe Planejado `FLU SCOUT` (R2–R7) |
+|---|---|---|
+| 1. `inicio` (**Início**) | `OverviewBento`, Hero Gauges, Raio-X, Alertas, `SalaryOrbStripSVG`, `SimDivergingBarsSVG` | Card compacto de status das bases `IndexedDB` + atalhos para a Ponte de 3 Motores |
+| 2. `formacao` (**Formação**) | `profundidade` (`DepthBoard`, `TacticalDNAPanel`), `saidas` (`MovementSection`), `observados` (`fut` + `Dicas`) | Sub-aba **`desenvolvimento`** (`[DEV IOA]`: `J`, `IOA`, `AB`, `AE`, `TrajectoryLineSVG`, alertas de evolução) |
+| 3. `salarios` (**Salários**) | `visao` (`SalariosVisao`, `ContractWallSVG`), `orcamento` (`fin` reconciliado, `SimDivergingBarsSVG`), `compras` (`buy`) | `WaterfallBridgeSVG` (ponte orçamentária) e cruzamento de projeção salarial via `SharedFinanceCodec` |
+| 4. `desempenho` (**Desempenho**) | `pareto` (`PerformanceChartsHub`: Pareto/Beeswarm/Aging), `ranking` (`RankingView` + `HyperBarMatrix` + `Dados`), `comparar` (`CompareModal`) | Leitura cruzada da **Ponte de 3 Motores** no dossiê/comparador (`[FM v6]` × `[MB TOPSIS]` × `[DEV IOA]`) com selos de origem explícitos |
+| 5. `mercado` (**Mercado**) | `elenco`, `liga`, `todos`, `importar` (`Imp`, `MarketUpgradeStrip`) | Sub-aba/painel **`moneyball`** com as **9 sub-abas Moneyball V4.9** (ver `.ai-docs/10-protocolo-moneyball-dev.md`) |
+| 6. `campo` (**Campo Tático**) | Prancheta SVG `1050×680`, drag-and-drop, desenho, `Ctrl+Z`, PNG, `Mini` | Mantida intacta (suspensão de `backdrop-filter` em `is-interacting`) |
 
 ---
 
-## 3. Regras de Ouro para a Ponte de 3 Motores (R2+)
-- **Identidade de cruzamento:** priorizar sempre `isRealFmId(id)`; quando ausente, casar `nz(nome) + idade` com confirmação de unicidade (nunca casar token único de sobrenome).
-- **Isolamento de estado:** dados de `[MB TOPSIS]` e `[DEV IOA]` vivem em stores `IndexedDB` separados e em estados React independentes do array `plans` (`d`), evitando poluir `structuredClone` ou inflar exportações JSON de planos.
-- **Imutabilidade financeira:** sugestões vindas de Moneyball/Desenvolvimento podem abrir `PlayerModal` ou propor adição a `d.buy` apenas mediante **clique explícito do usuário**, sem inventar preço (`c: ''`) e sem incrementar `d._impRev`.
-- **Degradação elegante:** se o usuário não importar planilhas Excel, 100% do Planejador FM 2024 (`[FM v6]`) continua funcionando normalmente com zero requisições de rede extras no boot.
+## 3. Armazenamento em 2 Camadas (Lei #1 v2)
+
+### Camada A — `localStorage` (5 chaves `pe_*` existentes — inalteradas)
+Exclusivo para planos, elenco, tática, finanças e preferências de UI leves:
+1. `pe_plans_fm24` — array JSON de planos (`d[]`)
+2. `pe_cur_fm24` — `id` do plano ativo
+3. `pe_ui_sidebar_collapsed` — estado recolhido/expandido da sidebar
+4. `pe_ui_last_tab` — última super-aba
+5. `pe_ui_last_subtab` — última sub-aba
+
+### Camada B — `IndexedDB` (`pe_hub_db_v1`, a implementar na R2)
+Bases brutas de Excel (`Moneyball` / `Desenvolvimento`) **jamais** entram no `localStorage`. Schema versionado (`schemaVersion: 1`) com object stores segregadas:
+- `mb_raw_datasets` — planilhas brutas importadas de Moneyball (`Moneyball FM24 V4.9`) e metadados (data do save, moeda, hash).
+- `dev_raw_datasets` — planilhas brutas importadas de Desenvolvimento (`Desenvolvimento de Jogadores.xlsx`).
+- `hub_snapshots` — snapshots históricos/temporadas para comparação temporal real (zero série temporal inventada).
+- `hub_caches` — caches deriváveis descartáveis (percentis/TOPSIS/euclidiana), reconstruíveis a partir das bases brutas.
+- **Governança operacional:** monitoramento de cota (`navigator.storage.estimate()`), ação explícita de limpeza por store, exportação/importação JSON **separada** de `pe_plans_fm24` e migração versionada via `onupgradeneeded`.
 
 ---
 
-## 4. Referências Cruzadas
+## 4. `SharedFinanceCodec` (R2)
+Contrato único de parse, normalização e formatação financeira compartilhado entre Planejador, Moneyball e Desenvolvimento:
+- Funções unificadas: `parseMoney`, `parseRange`, `format`, `formatCompact`, `toAnnual`, `fromAnnual`.
+- Moeda dinâmica `cur` (nunca hardcoded `€` ou `R$`) e formatação `pt-BR`.
+- Períodos explícitos e conversíveis entre `p/s` (semanal, `×52`), `p/m` (mensal, `×12`) e `p/a` (anual, `×1`), respeitando `d.salMult` sem sobrescrever preferências do save.
+
+---
+
+## 5. `CommandPortal` (R3+)
+Extensão do `CommandPalette` (`Ctrl+K` / `Cmd+K`) existente para pesquisar atletas e ações nos 3 motores:
+- **`[FM v6]`** (HTML do jogo — `squadPool` + `marketPool`).
+- **`[MB TOPSIS]`** (base Moneyball no `IndexedDB`).
+- **`[DEV IOA]`** (base Desenvolvimento no `IndexedDB`).
+- Cada resultado exibe **badge explícita de origem**, idade, posição e ação direta (abrir Dossiê, Comparador 1v1 ou navegar à aba correspondente).
+
+---
+
+## 6. Exportação & Importação
+- **PNG de cards:** `exportSvgCardToPng` (`2×` HiDPI nativo em `<canvas>`, já ativo em `public/js/05-telemetry-charts-core.js`).
+- **Exportação `.xlsx` futura:** `FluScoutOfflineXlsx` (`5.279 B`, OOXML nativo offline, zero CDN).
+- **Importação `.xlsx`/`.xlsm` futura:** `SheetJS` (`xlsx@0.18.5`) carregado de forma estritamente **lazy** exclusivamente no clique de importar planilha — **nunca** carregado no boot.
+
+---
+
+## 7. Invariante de Não-Mistura (Ponte de 3 Motores)
+A única ligação entre `[FM v6]`, `[MB TOPSIS]` e `[DEV IOA]` é a **Ponte de 3 Motores** (identidade via `isRealFmId(id)` ou `nz(nome) + idade` único — compatível com `makeSynId` e `isSamePlayer`):
+- **O que a Ponte PODE ler:** scores, percentis, métricas brutas e flags de amostra dos 3 motores em modo **somente leitura cruzada**.
+- **O que a Ponte NUNCA pode mutar automaticamente:** `d.vT`, `d.vS`, `d._impRev`, `pe_plans_fm24` e qualquer constante de `public/js/04-engine-v6.js` ou `07-engine-v66-dna.js`. Qualquer envio de alvo para `d.buy` exige **clique explícito do usuário** (sem inventar `fee`).
+
+---
+
+## 8. Roadmap Macro (`R1 → R7`, alinhado ao `05-roadmap-e-changelog.md`)
+| Rodada | Etapa | Escopo Principal |
+|---:|---|---|
+| **R1** | `E0.1` | Split modular estático (`public/styles/` + `public/js/01..13`), governança `.ai-docs/09–11` e correção de derivas documentais *(concluída)* |
+| **R2** | `E0.2` | Camada `IndexedDB` (`pe_hub_db_v1`), `SharedFinanceCodec` e shell de integração do Hub |
+| **R3** | `E1` | Loader *lazy* `SheetJS` + importação e motor `[MB TOPSIS]` (Moneyball V4.9 — 9 sub-abas + SVG) |
+| **R4** | `E2` | Motor `[DEV IOA]` (`J`, `IOA`, `AB`, `AE`, Golden Test Sutton-Bangura `61,24 / 101,88`) + `TrajectoryLineSVG` |
+| **R5** | `E3` | Ponte de 3 Motores (leitura cruzada + `CommandPortal` `Ctrl+K` unificado + `WaterfallBridgeSVG`/`RingDonutSVG`) |
+| **R6** | `E4` | Exportação `.xlsx` offline (`FluScoutOfflineXlsx`) + Motion Flagship (`.ai-docs/11`) |
+| **R7** | `E5` | Auditoria final ponta a ponta, regressão zero, performance 60 fps e trava de versão |
+
+---
+
+## 9. Referências Cruzadas
+- Leis fundamentais: `.ai-docs/01-filosofia-e-regras.md`
+- Arquitetura modular & `file://`: `.ai-docs/02-arquitetura-e-fluxo.md`
+- Design System Obsidian: `.ai-docs/03-design-system-congelado.md` e `.ai-docs/06-protocolo-design-v2.md`
 - Motor `[FM v6]`: `.ai-docs/04-motor-matematico-v6.md`
-- Design Obsidian Club OS: `.ai-docs/03-design-system-congelado.md` e `.ai-docs/06-protocolo-design-v2.md`
 - Gráficos `v7.0`: `.ai-docs/07-protocolo-graficos-v7.md`
 - Depth / DNA `v6.6`: `.ai-docs/08-protocolo-depth-motion-dna-v66.md`
 - Moneyball & Desenvolvimento (`FLU SCOUT 7.5.1`): `.ai-docs/10-protocolo-moneyball-dev.md`

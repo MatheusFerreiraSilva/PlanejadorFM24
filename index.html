@@ -11,9 +11,9 @@
       <feGaussianBlur in="disp" stdDeviation="0.4"/>
     </filter>
   </defs></svg><div id="root"></div>
-<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react@18.3.1/umd/react.production.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.3.1/umd/react-dom.production.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/htm@3.1.1/dist/htm.umd.js" crossorigin="anonymous"></script>
 
   <!-- Scripts clássicos síncronos em ordem estrita (sem type="module", sem async) -->
   <script src="./js/01-core-utils-parsers.js"></script>
@@ -28,5 +28,17 @@
   <script src="./js/10-views-market-dados.js"></script>
   <script src="./js/11-views-tactics-campo.js"></script>
   <script src="./js/12-views-club-salarios-rank.js"></script>
+  <script>
+    (function(){
+      var ok = typeof React !== 'undefined' && typeof ReactDOM !== 'undefined' && typeof html === 'function' && typeof calcScores === 'function' && typeof computeBudgetSummary === 'function' && typeof OverviewBento === 'function' && typeof Campo === 'function';
+      if (ok) { try { sessionStorage.removeItem('pe_boot_retry'); } catch (e) {} return; }
+      try {
+        if (!sessionStorage.getItem('pe_boot_retry')) {
+          sessionStorage.setItem('pe_boot_retry', '1');
+          location.reload();
+        }
+      } catch (e) {}
+    })();
+  </script>
   <script src="./js/13-app-bootstrap.js"></script>
 </body></html>

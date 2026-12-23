@@ -1,54 +1,62 @@
-# 11 — Protocolo Motion Flagship (Vigente vs. Alvo R2+)
+# 11 — Protocolo Motion Flagship (Vigente R1 vs. Meta Futura)
 
-> **STATUS: REFERÊNCIA CANÔNICA DE MOTION (Rodada 1 / Etapa E0.1)**
+> **STATUS: REFERÊNCIA CANÔNICA UNIFICADA DE MOTION (Rodada 1 / Etapa E0.1)**
 >
-> Este documento elimina as divergências anteriores entre `.ai-docs/03`, `.ai-docs/06` e `.ai-docs/08`, separando claramente:
-> 1. Os **tokens vigentes hoje** em `public/styles/obsidian-v2.css` (imutáveis na E0.1).
-> 2. A **evolução alvo Flagship** prevista para as próximas rodadas (R2+).
+> Este documento unifica `.ai-docs/03`, `.ai-docs/06` e `.ai-docs/08`, eliminando divergências e separando explicitamente:
+> 1. **Tokens vigentes na R1** (lidos literalmente de `public/styles/obsidian-v2.css`).
+> 2. **Meta Flagship** para as próximas rodadas (R2+ — **não** aplicada na E0.1).
 
 ---
 
-## 1. Tokens Vigentes Hoje (`public/styles/obsidian-v2.css`)
-Extraídos literalmente do CSS real em execução:
-
-| Token CSS | Valor Vigente | Modo `prefers-reduced-motion: reduce` |
+## 1. Tabela Comparativa: Vigente na R1 vs. Meta Flagship Futura
+| Token / Comportamento | Vigente na R1 (`obsidian-v2.css`) | Meta Flagship (rodadas futuras R2+) |
 |---|---|---|
-| `--ease-silky` | `cubic-bezier(.16, 1, .3, 1)` | — |
-| `--ease-exit` | `cubic-bezier(.4, 0, 1, 1)` | — |
-| `--dur-route-out` | `280ms` | `0ms` |
-| `--dur-route-in` | `680ms` | `120ms` |
-| `--dur-modal-in` | `440ms` | `120ms` |
-| `--dur-modal-out` | `300ms` | `0ms` |
-| `--dur-hover` | `340ms` | `1ms` |
-| `--dur-sidebar` | `440ms` | `1ms` |
-| `--dur-theme` | `680ms` | `1ms` |
+| Curva de entrada (`--ease-silky`) | `cubic-bezier(.16, 1, .3, 1)` | `cubic-bezier(.16, 1, .3, 1)` (preservada) |
+| Curva de saída (`--ease-exit`) | `cubic-bezier(.4, 0, 1, 1)` | `cubic-bezier(.4, 0, 1, 1)` (preservada) |
+| Saída de rota (`--dur-route-out`) | `280ms` | **`280–320ms`** (saída rápida e nítida) |
+| Entrada de rota (`--dur-route-in`) | `680ms` | **`820–960ms`** (entrada cinematográfica assimétrica) |
+| Entrada de modal (`--dur-modal-in`) | `440ms` | `440–520ms` |
+| Saída de modal (`--dur-modal-out`) | `300ms` | `260–300ms` |
+| Hover (`--dur-hover`) | `340ms` | `280–340ms` |
+| Sidebar retrátil (`--dur-sidebar`) | `440ms` | `400–460ms` |
+| Troca de tema (`--dur-theme`) | `680ms` | `640–720ms` |
+| Stagger de blocos irmãos | classes `.stagger-*` | **`35–55ms`** por item, **limitado a 6 itens** por bloco |
 
 ---
 
-## 2. Evolução Alvo — Motion Flagship (R2+, NÃO aplicada na E0.1)
-Quando o ciclo de **Motion Flagship** for executado em rodada dedicada futura:
-- **Ritmo assimétrico:** saídas sempre mais rápidas e nítidas que entradas.
-- **Faixas alvo para cenas flagship:**
-  - Saída de rota/cena: **`280–320ms`** (`--ease-exit`).
-  - Entrada de rota/cena flagship: **`820–960ms`** (`--ease-silky`), preservando cliques rápidos sem travar `.is-exiting`.
-  - Modais/drawers: entrada fluida (`440ms–520ms`) e saída ágil (`260ms–300ms`).
-- **Stagger controlado:** intervalos curtos (`45–65ms`) com teto de atraso total (`<= 390ms`) para nunca atrasar a leitura de dados.
+## 2. Zero-Blur Guard & Propriedades Permitidas
+- **Propriedades permitidas em animações:** exclusivamente **`transform`**, **`opacity`** e **`clip-path`**.
+- **Proibido (Zero-Blur Guard):**
+  - Nunca animar `filter: blur(...)` nem recalcular `backdrop-filter` em loops de scroll, resize ou arraste.
+  - No **`Campo Tático`** sob `.is-interacting`, toda transição e `backdrop-filter` / `blur` dinâmico ficam suspensos para manter drag & drop e traço vetorial responsivos.
+  - Nunca aplicar `backdrop-filter` em `<svg>`, `tr`, `td`, `tbody`, `.slot-card`, `.hbm-tbl` ou listas densas (`> 20` linhas).
 
 ---
 
-## 3. Regras Invioláveis (Zero-Blur Guard & Acessibilidade)
-1. **Propriedades permitidas em animação:** exclusivamente `transform`, `opacity` e `clip-path`.
-2. **Zero-blur guard:** é **proibido** animar `filter: blur()` ou `backdrop-filter` em loop contínuo de scroll, hover repetitivo ou arraste.
-3. **Campo Tático (`is-interacting`):** durante arraste de pinos ou desenho vetorial, transições e `backdrop-filter` / `blur` dinâmicos permanecem suspensos.
-4. **Zero `setState` em `pointermove`:** interações de alta frequência (`chartTooltip`, `hlController`, sheen `--mx/--my`, `.fifa-card-3d` tilt `±3°`) operam exclusivamente via `requestAnimationFrame` + variáveis CSS / DOM imperativo.
-5. **Acessibilidade obrigatória:** toda nova animação deve respeitar `@media (prefers-reduced-motion: reduce)`, garantindo zero deslocamento abrupto e encerramento instantâneo (`0ms–120ms`).
-6. **Superfícies proibidas para Liquid Glass:** nunca aplicar `backdrop-filter` em `<svg>`, `tr`, `td`, `tbody`, `.slot-card`, `.hbm-tbl` ou listas densas de centenas/milhares de atletas.
+## 3. Acessibilidade: `@media (prefers-reduced-motion: reduce)`
+Quando o usuário ativa movimento reduzido, as durações colapsam para **`0ms–120ms`** preservando feedback funcional imediato (sem saltos invisíveis nem bloqueio de clique):
+
+| Token CSS | Redução Real Vigente (`obsidian-v2.css`) |
+|---|---|
+| `--dur-route-out` | `0ms` |
+| `--dur-route-in` | `120ms` |
+| `--dur-modal-in` | `120ms` |
+| `--dur-modal-out` | `0ms` |
+| `--dur-hover` | `1ms` |
+| `--dur-sidebar` | `1ms` |
+| `--dur-theme` | `1ms` |
 
 ---
 
-## 4. Primitivos de Coreografia Existentes (Preservar)
-- `useDeferredRoute(route)` (`public/js/02-theme-nav-icons.js`) — transição em 2 fases (`exiting` → double-`rAF`/guard → `entering` → `idle`).
-- `usePresence(open, durationMs)` (`public/js/02-theme-nav-icons.js`) — saída controlada com `.is-closing` antes da desmontagem.
-- `chartTooltip` & `<ChartTooltipPortal />` (`public/js/05-telemetry-charts-core.js`) — singleton portal via `rAF` + `translate3d`.
-- `hlController` (`public/js/05-telemetry-charts-core.js`) — cross-highlighting imperativo via `.hl-scope[data-hl-active="1"]` e `.is-hl`.
-- `.fifa-card-3d` (`public/js/09-views-perf-modals.js`) — tilt especular `±3°` via `rAF` + `(hover: hover)`.
+## 4. Orçamento de Frames & GPU
+- **Alvo:** **`60 fps`** estáveis em desktop e mobile.
+- **`will-change`:** **nunca** deixar `will-change` permanente em listas grandes (**`> 20` nós**). Aplicar apenas pontualmente durante a transição ativa e remover ao concluir.
+- **Zero `setState` em `pointermove`:** `chartTooltip`, `hlController`, sheen `--mx/--my` e `.fifa-card-3d` tilt `±3°` operam exclusivamente via `requestAnimationFrame` + variáveis CSS / DOM imperativo.
+
+---
+
+## 5. Orquestração `useDeferredRoute` + `usePresence`
+Localizados em `public/js/02-theme-nav-icons.js`:
+- **Unmount seguro:** `usePresence(open, durationMs = 300)` mantém overlays/modais/drawers montados com `.is-closing` durante a animação de saída antes da desmontagem; `PlayerModal` preserva o último atleta em `lastRef` e executa hooks incondicionalmente.
+- **Cancelamento de timers e `rAF`:** tanto `useDeferredRoute` quanto `usePresence` retornam funções de cleanup que executam `clearTimeout` e `cancelAnimationFrame` em mudanças rápidas de aba ou desmontagem, evitando estados presos em `.is-exiting` ou vazamento de memória.
+- **Bloqueio de flash branco:** o fundo Obsidian (`#08090c` + `.obsidian-backdrop`) permanece sempre montado abaixo de `.route-stage`; a troca de `shown` ocorre apenas após a conclusão de `exiting`, seguida de double-`rAF` (com guarda `48ms`) antes de aplicar `entering`.

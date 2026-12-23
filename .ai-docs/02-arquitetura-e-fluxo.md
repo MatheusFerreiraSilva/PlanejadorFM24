@@ -3,7 +3,9 @@
 ## Formato do Projeto Neste Workspace (Atualizado na Rodada 1 / E0.1)
 - **Modo adotado:** **HTML/CSS/JS estáticos modulares sem bundler** (`/index.html` + `public/styles/obsidian-v2.css` + `public/js/01..13`), split literal byte-exato (`463.064 B` extraídos, zero alteração semântica) do monolito `v7.0` (`464.595 B`, `3.478` linhas).
 - **Runtime no navegador:** React `18.3.1`, ReactDOM `18.3.1` e `htm` `3.1.1` carregados via jsDelivr (`https://cdn.jsdelivr.net/...`), executando `html = htm.bind(React.createElement)` sem transpilação, seguido por **13 scripts clássicos síncronos** (sem `type="module"`, sem `async`/`defer`).
-- **Execução local / AI Studio:** o servidor Vite (`npm run dev` / `npm run build` / `npm run preview`) usa `publicDir: 'public'` e `base: '/'` padrão, copiando `public/styles/` e `public/js/` para `dist/` sem tocar em `vite.config.ts`.
+- **Execução local / AI Studio:** o servidor Vite (`npm run dev` / `npm run build` / `npm run preview`) usa `publicDir: 'public'` e `base: '/'` padrão, copiando `public/styles/` e `public/js/` para `dist/styles/` e `dist/js/` automaticamente sem tocar em `vite.config.ts`. Mesmo que o Vite 8 emita aviso informativo sobre scripts clássicos sem `type="module"`, o `dist/index.html` preserva literalmente todas as 13 tags `<script src="./js/...">` e `<link href="./styles/obsidian-v2.css">`.
+- **Observação sobre `file://`:** abrir `/index.html` direto da raiz do repositório por `file://` **não resolve `./js/`** porque os arquivos ficam em `public/js/`; para abrir offline sem servidor, usa-se **`dist/index.html`** (pós-build) ou um servidor estático local (`vite preview` / `npx serve dist`).
+
 
 ### Árvore Real de Arquivos Gerada
 ```text
