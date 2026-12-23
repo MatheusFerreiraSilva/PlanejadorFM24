@@ -2,7 +2,7 @@
 
 > **STATUS ATUAL (Rodada 9 — `v7.0` Telemetry Studio COMPLETO):** O design system ativo é o **`v2 — Obsidian Club OS`** com **Depth, Motion, Tactical DNA (`v6.6`)** e **Telemetry Studio (`v7.0` Fases A + B completas)** (ver `.ai-docs/06-protocolo-design-v2.md`, `.ai-docs/07-protocolo-graficos-v7.md`, `.ai-docs/08-protocolo-depth-motion-dna-v66.md` e `Lei #1 v2`). O arquivo mantém este nome por estabilidade de referência histórica.
 
-## Tokens Ativos `v2 — Obsidian Club OS` (`<style id="obsidian-v2-css">`)
+## Tokens Ativos `v2 — Obsidian Club OS` (`public/styles/obsidian-v2.css`)
 ```css
 :root{
   --bg-0:#08090c;--surf-1:#111319;--surf-2:#161922;--surf-3:#1d212c;
@@ -14,10 +14,13 @@
   --club-1:#3b4254;--club-2:#64748b;--club-3:#ffffff;
   /* Semânticos ISOLADOS (nunca derivados do clube) */
   --sem-ok:#34d399;--sem-warn:#fbbf24;--sem-bad:#fb7185;--sem-info:#60a5fa;--strat:#a78bfa;
-  --ease-silky:cubic-bezier(0.16,1,0.3,1);
-  --dur-route-out:280ms;--dur-route-in:680ms;--dur-modal-out:300ms;
+  --ease-silky:cubic-bezier(.16,1,.3,1);--ease-exit:cubic-bezier(.4,0,1,1);
+  --dur-route-out:280ms;--dur-route-in:680ms;--dur-modal-in:440ms;--dur-modal-out:300ms;
+  --dur-hover:340ms;--dur-sidebar:440ms;--dur-theme:680ms;
 }
 ```
+> *Metas futuras de evolução (Motion Flagship R2+) e tabela `prefers-reduced-motion` estão isoladas em `.ai-docs/11-protocolo-motion-flagship.md`.*
+
 - **Classes `v2` / `v6.6` / `v7.0`:** `.obsidian-backdrop`, `.obsidian-grain` (`opacity: 0.025`), `.elev-0`, `.elev-1`, `.elev-2`, `.liquid-glass`, `.liquid-glass-pill`, `.lg-refractive`, `.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.btn-danger`, `.os-shell`, `.os-sidebar`, `.os-topbar`, `.os-subtabs`, `.os-dock`, `.club-badge-btn`, `.color-popover`, `.tactics-stage`, `.tactics-dock`, `.route-stage` (`is-exiting` / `is-entering`), `.is-closing`, `.fifa-card-wrap`, `.fifa-card-3d`, `.exec-hero-grid`, `.exec-body-grid`, `.hero-card`, `.alert-item`, `.depth-list`, `.depth-row`, `.depth-grid`, `.slot-card`, `.slot-ghost`, `.hole-strip`, `.hole-card`, `.cmd-modal`, `.cmd-results`, `.cmd-item`, `.kpi-grid`, `.kpi-tile`, `.cfg-sec`, `.rank-tbl`, `.chart-tooltip`, `.chart-tt-*`, `.chart-card*`, `.chart-export-btn`, `.chart-svg-frame`, `.hl-scope`, `.pareto-dot`, `.hbm-wrap`, `.hbm-tbl`, `.hbm-bar-box`, `.hbm-bar-fill`, `.hbm-tick73`, `.cwall-drill`, `.mkt-upg-bar`, `.mkt-upg-cell`, `.hero-gauge-row`, `.hero-gauge-box`, `.modal-charts-grid`, `.modal-chart-tabs`, `.modal-chart-pane`, `.bipolar-*`, `.dna-flagship-grid`, `.dna-sector-rail`, `.dna-sec-chip`, `.led-*`, `.advice-*`.
 - **Proibições absolutas:** zero `backdrop-filter` / `filter: url(#lg-refract)` em `<svg>`, `tr`, `td`, `tbody`, `.slot-card`, `.hbm-tbl`, listas de 337 atletas ou palco interativo do `Campo Tático` (`.chart-tooltip` em portal usa `backdrop-filter` apenas no flutuante único); zero `feTurbulence` em refração de vidro; zero `setState` em `mousemove`/`pointermove`; zero emojis na UI.
 

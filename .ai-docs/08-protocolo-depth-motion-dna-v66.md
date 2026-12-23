@@ -22,13 +22,15 @@
 ---
 
 ## 3. Coreografia 2 Fases (`useDeferredRoute` & `usePresence`)
-- **`useDeferredRoute(route)`:**
-  - Fase `exiting` (`220ms`) antes de trocar `shown` para a nova rota, seguida de double-`rAF` + guarda de fallback `48ms` (`startEnter`) para ativar `entering` (`700ms` até `idle`).
+> *Sincronizado na Rodada 1 / E0.1: tokens CSS vigentes em `public/styles/obsidian-v2.css` são `--ease-silky: cubic-bezier(.16, 1, .3, 1)`, `--ease-exit: cubic-bezier(.4, 0, 1, 1)`, `--dur-route-out: 280ms`, `--dur-route-in: 680ms`, `--dur-modal-in: 440ms`, `--dur-modal-out: 300ms`, `--dur-hover: 340ms`, `--dur-sidebar: 440ms` e `--dur-theme: 680ms`. Metas futuras (R2+) vivem em `.ai-docs/11-protocolo-motion-flagship.md`.*
+- **`useDeferredRoute(route)` (`public/js/02-theme-nav-icons.js`):**
+  - Fase `exiting` (timer JS `220ms`; token CSS `--dur-route-out: 280ms`) antes de trocar `shown` para a nova rota, seguida de double-`rAF` + guarda de fallback `48ms` (`startEnter`) para ativar `entering` (timer JS `700ms` até `idle`; token CSS `--dur-route-in: 680ms`).
   - Cliques rápidos/mesma rota limpam timers e evitam travamento em `.is-exiting`.
-- **`usePresence(open, durationMs)`:**
-  - Mantém modais (`PlayerModal`, `CompareModal`, `CommandPalette`, `SlotPickerModal`), drawers (`ClubSettingsDrawer`, `MethodologyDrawer`) e `ClubThemePopover` montados com classe `.is-closing` (`240ms`–`300ms`) antes de desmontar.
+- **`usePresence(open, durationMs = 300)`:**
+  - Mantém modais (`PlayerModal`, `CompareModal`, `CommandPalette`, `SlotPickerModal`), drawers (`ClubSettingsDrawer`, `MethodologyDrawer`) e `ClubThemePopover` montados com classe `.is-closing` (`durationMs` default `300ms`, alinhado a `--dur-modal-out: 300ms`; entrada CSS `--dur-modal-in: 440ms`) antes de desmontar.
   - `PlayerModal` preserva o último atleta em `lastRef` durante o fade-out e executa todos os hooks incondicionalmente antes de `if (!mounted || !curP) return null`.
 - **Carta FIFA 3D Tilt (`±3°`):** `.fifa-card-wrap` + `.fifa-card.fifa-card-3d` atualizam `--rx`, `--ry`, `--gx`, `--gy`, `--go` via `requestAnimationFrame` (**zero `setState` em `pointermove`**), respeitando `prefers-reduced-motion: reduce` e `(hover: hover)`.
+
 
 ---
 

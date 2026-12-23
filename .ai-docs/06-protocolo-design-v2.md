@@ -102,10 +102,10 @@
 ---
 
 ## 8. Coreografia de Animações ("Silky & Unhurried")
-- **Curva padrão:** `--ease-silky: cubic-bezier(0.22, 1, 0.36, 1)`.
-- **Troca de aba:** `220ms` fade-out + `580ms` fade-in com `translateY(14px → 0)`.
-- **Stagger de entrada:** `65ms` entre blocos irmãos (teto `390ms`).
-- **Sidebar retrátil:** `420ms`.
-- **Modais e drawers:** `380ms` / `440ms`.
-- **Barras de progresso / indicadores:** `800ms`.
-- **Acessibilidade obrigatória:** respeitar `@media (prefers-reduced-motion: reduce)` zerando deslocamentos e durações não essenciais.
+> *Sincronizado na Rodada 1 / E0.1 com os valores reais vigentes em `public/styles/obsidian-v2.css` (metas futuras de Motion Flagship isoladas em `.ai-docs/11-protocolo-motion-flagship.md`).*
+- **Curvas padrão:** `--ease-silky: cubic-bezier(.16, 1, .3, 1)` · `--ease-exit: cubic-bezier(.4, 0, 1, 1)`.
+- **Troca de aba (CSS):** `--dur-route-out: 280ms` + `--dur-route-in: 680ms` com `translateY(14px → 0)`.
+- **Hover / Sidebar / Tema:** `--dur-hover: 340ms` · `--dur-sidebar: 440ms` · `--dur-theme: 680ms`.
+- **Modais e drawers:** `--dur-modal-in: 440ms` / `--dur-modal-out: 300ms`.
+- **Acessibilidade obrigatória:** respeitar `@media (prefers-reduced-motion: reduce)` (`route-out: 0ms`, `route-in: 120ms`, `modal-in: 120ms`, `modal-out: 0ms`, `hover/sidebar/theme: 1ms`).
+

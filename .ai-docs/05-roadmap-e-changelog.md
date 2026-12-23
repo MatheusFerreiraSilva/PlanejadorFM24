@@ -1,9 +1,9 @@
 # 05 — Roadmap e Changelog (`v5 → v6+`)
 
 ## Status Atual
-- **Versão em execução:** **`v7.0` Telemetry Studio COMPLETO (Fases A + B)** sobre o motor **`v6.0` Funcional congelado** e design system **`v6.5/v6.6`** em `/index.html`.
-- **Rodada concluída:** **Rodada 9 (`v7.0` Telemetry Studio Fase B — fechamento da era `v7.0`)** — `hlController` global (`rAF`), `exportSvgCardToPng` (`2×` HiDPI offline), `ParetoChart` v2 Morphing (`Idade × Retorno`, Log, `+ Mercado`, *pin* H2H), `BeeswarmPositionSVG`, `AgingCurveSVG`, `PerformanceChartsHub`, `HyperBarMatrix` (paginado sem `backdrop-filter`), `ContractWallSVG` (reconciliado com data-base dinâmica), `SimDivergingBarsSVG`, `SalaryOrbStripSVG` + alerta `≤ 12m` e `MarketUpgradeStrip`.
-- **PRÓXIMA ETAPA:** **Rodada 10+ (`v8+` Backlog Estratégico)** *(histórico multi-temporada via múltiplos JSONs, `buildXI` inteligente por `Idx`/`OVR`, `d.tac[k].i` por UUID, remoção de `structuredClone` global).*
+- **Versão em execução:** **`v7.0` Telemetry Studio COMPLETO (modularizado — Etapa E0.1)** em `/index.html` + `public/styles/obsidian-v2.css` + `public/js/01..13` (React `18.3.1` + `htm 3.1.1`, zero bundler).
+- **Rodada concluída:** **Rodada 1 / E0.1 (`2026-12-23`) — Split Modular Estático + Governança `.ai-docs/09–11` + Correção de Derivas Documentais** (zero alteração funcional, visual ou matemática).
+- **PRÓXIMA ETAPA:** **R2 — Fundação IndexedDB + Loader Lazy SheetJS + Integração FLU SCOUT `7.5.1` (`[MB TOPSIS]`, `[DEV IOA]` e Ponte de 3 Motores)**.
 
 ---
 
@@ -122,8 +122,12 @@
 - **Preservação:** zero alterações em `v6.0` (`calcScores`, `SERIE_A_REF`, `OVR`, `computeBudgetSummary`), `v6.6` (`computeDepthAnalysis`, `autoFillFormDepth`, `computeTacticalDNA`), `06-protocolo-design-v2.md`, `08-protocolo-depth-motion-dna-v66.md` e itens Fase B (`R9`).
 
 ### Rodada 9 (`2026-12-23`) — `v7.0` Telemetry Studio (Fase B — Fechamento da Era `v7.0`)
-- **Infraestrutura transversal:** `hlController` (imperativo via `rAF` + `.hl-scope[data-hl-active="1"]`/`.is-hl`, limpo por `Esc` e troca de rota/modal), `resolveCssVarsString`, `exportSvgCardToPng` (`Canvas 2× HiDPI` sobre `#0e1017` com faixa do clube em `<ChartCard />`, `TacticalDNAPanel`, `PlayerModal` e `CompareModal`) e compactação cirúrgica de CSS/espaços preservando `/index.html` dentro do teto `<= 465 KB` (`463.967 B`).
+- **Infraestrutura transversal:** `hlController` (imperativo via `rAF` + `.hl-scope[data-hl-active="1"]`/`.is-hl`, limpo por `Esc` e troca de rota/modal), `resolveCssVarsString`, `exportSvgCardToPng` (`Canvas 2× HiDPI` sobre `#0e1017` com faixa do clube em `<ChartCard />`, `TacticalDNAPanel`, `PlayerModal` e `CompareModal`) e compactação cirúrgica de CSS/espaços preservando `/index.html` dentro do teto `<= 465 KB` (`464.595 B` no baseline final pré-split).
 - **Gráficos & fluxos entregues:** `ParetoChart` v2 Morphing (`Idx × Salário`, `Idx × Valor` excluindo `valMid <= 0` + `"Sem valor: X"`, `Idade × Retorno`, `Linear/Log`, `+ Mercado`, 4 quadrantes, Shift+Clique *pin*), `BeeswarmPositionSVG` (7 raias, IQR `N >= 4`), `AgingCurveSVG` (6 faixas etárias reais, mediana/banda apenas em bins adjacentes `N >= 4`), `PerformanceChartsHub`, `HyperBarMatrix` (paginado `25/50/100`, sticky sem `backdrop-filter`, gap `%Folha − %Min` em `p.p.`, `'N/D'` em `gkFallback`), `ContractWallSVG` (data-base dinâmica via `resolveContractRefDate`, reconciliado com `payrollAct`/`folhaProjetada`, drill-down `"Planejar Saída"`), `SimDivergingBarsSVG` (abaixo da `.sim-bar` e compacto em `Salários → Orçamento`), `SalaryOrbStripSVG` + alerta clicável `≤ 12m` + atalho para `Curva Idade × Retorno` em `OverviewBento`, e `MarketUpgradeStrip` em `Imp`.
 - **Preservação:** `0 B` de alteração no motor congelado `v6.0` (`calcScores`, `SERIE_A_REF`, `OVR`, `computeBudgetSummary`), `v6.6` (`computeDepthAnalysis`, `computeTacticalDNA`, `autoFillFormDepth`), `Campo Tático`, `.ai-docs/06-protocolo-design-v2.md` e `.ai-docs/08-protocolo-depth-motion-dna-v66.md`.
 
-
+### Rodada 1 / Etapa E0.1 (`2026-12-23`) — Split Modular Estático + Governança `.ai-docs/09–11`
+- **Split literal byte-exato por token âncora:** `/index.html` (`464.595 B`, `3.478` linhas) → shell leve (`2.347 B`) + `public/styles/obsidian-v2.css` (`47.341 B`) + `public/js/01..13` (`415.723 B`). Total extraído: **`463.064 B`**, SHA-256 concatenado do JS **100% idêntico** (`e4bdb68a4a71aedff9e50db8a663897440fea560514f20f1cfdd21f6a6aa4a8c`). Zero alterações em `vite.config.ts`, `package.json`, `src/`, `04-motor-matematico-v6.md` ou `07-protocolo-graficos-v7.md`.
+- **Novos protocolos de governança:** `.ai-docs/09-protocolo-hub-unificado.md`, `.ai-docs/10-protocolo-moneyball-dev.md` (fórmula travada de `AB`, Sutton-Bangura `J=61,24`/`AB=101,88`, 9 sub-abas Moneyball, grafia oficial `FLU SCOUT 7.5.1`) e `.ai-docs/11-protocolo-motion-flagship.md`.
+- **Derivas documentais corrigidas:** `.ai-docs/01` (notas antigas de `mi` e `rem %`), `.ai-docs/02` (árvore modular `public/` e índice `01..11`), `.ai-docs/03` (tokens reais + link `11`), `.ai-docs/06` e `.ai-docs/08` (durações/bezier sincronizados com `obsidian-v2.css`).
+- **Pendências para R2:** camada `IndexedDB` versionada (bases brutas Excel fora do `localStorage`), loader *lazy* `SheetJS` (`xlsx@0.18.5`), motores `[MB TOPSIS]` / `[DEV IOA]`, Ponte de 3 Motores, 3 novos primitivos SVG (`WaterfallBridgeSVG`, `TrajectoryLineSVG`, `RingDonutSVG`) e evolução de Motion Flagship.

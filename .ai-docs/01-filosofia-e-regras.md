@@ -1,7 +1,7 @@
 # 01 — Filosofia e Regras Invioláveis
 
 ## Origem do Aplicativo
-O **Planejador de Elenco FM 2024** nasceu como uma adaptação de um planejador de Football Manager (base FM27) para o **FM 2024**, consolidado em um **arquivo HTML único e offline** (`index.html`) que reúne quatro frentes integradas:
+O **Planejador de Elenco FM 2024** nasceu como uma adaptação de um planejador de Football Manager (base FM27) para o **FM 2024**, mantido em **HTML/JS/CSS estáticos sem bundler** (`/index.html` + `public/styles/obsidian-v2.css` + `public/js/01..13`, split modular literal executado na Rodada 1 / E0.1) que reúne quatro frentes integradas:
 1. **Gestão financeira e orçamentária** (folha salarial, retenção de transferências, vendas, empréstimos, compras planejadas e câmbio).
 2. **Profundidade de elenco e conformidade** (formação titular/reservas/jovens, alvos futuros, limite de estrangeiros, pirâmide etária e vencimento contratual).
 3. **Prancheta tática interativa** (`Campo Tático` com múltiplas táticas, presets, desenho vetorial SVG, histórico `Ctrl+Z`, exportação PNG e gerador automático de `XI`).
@@ -32,7 +32,7 @@ Para eliminar essa distorção de amostra curta e separar funções analíticas 
   - Tipografia editorial **Plus Jakarta Sans** + **Space Grotesk** (`tabular-nums lining-nums`) e **zero emojis na UI** (todos os ícones via componente SVG inline único `<Icon />`).
   - Cores semânticas (`--sem-ok: #34d399`, `--sem-warn: #fbbf24`, `--sem-bad: #fb7185`, `--sem-info: #60a5fa`, `--strat: #a78bfa`) permanecem **estritamente isoladas** das cores do clube; em gráficos (`deriveChartPalette`), cores do clube são elevadas para contraste `>= 4.5:1` sobre Obsidian.
   - **Liquid Glass óptico** (`feImage` + `feDisplacementMap` com fallback `@supports`) é exclusivo de superfícies flutuantes únicas no desktop (`>= 1024px`) — **estritamente proibido** dentro de `<svg>`, linhas/células de tabelas (`tr`/`td`/`tbody`), mini-cards de profundidade (`.slot-card`), listas de 337 atletas ou no canvas/SVG do `Campo Tático`.
-  - Mantém single-file HTML offline (`/index.html`), **zero** Tailwind/Bootstrap/CDN de UI externos ou bibliotecas externas de gráficos (SVG puro offline) e preserva 100% do motor matemático `v6.0` e mecânica do `Campo Tático`.
+  - Mantém arquitetura estática offline sem bundler (`/index.html` + `public/styles/` + `public/js/01..13`, React `18.3.1` + `htm 3.1.1`), **zero** Tailwind/Bootstrap/CDN de UI externos ou bibliotecas externas de gráficos (SVG puro offline) e preserva 100% do motor matemático `v6.0` e mecânica do `Campo Tático`.
 
 ### Lei 2 — Médias da Série A Fixas no Código (`SERIE_A_REF`)
 - Decisão arquitetural fechada para a `v6`: as médias empíricas da Série A (`N = 337`, corte `≥ 390'`) serão embutidas como constantes fixas no código.
@@ -59,13 +59,19 @@ Para eliminar essa distorção de amostra curta e separar funções analíticas 
 - Em toda rodada futura, entregar código completo e executável (zero `// ...`, truncamentos, placeholders ou stubs).
 - Manter `.ai-docs/` sempre sincronizado com o estado real do código.
 
-## Convenções do FM 2024 Já Adotadas na `v5`
-- **Escala monetária (`parseMoney` / `parseRange`):** sufixos `m` e `k`/`K` significam **mil** (`1e3`); sufixo `M` maiúsculo significa **milhão** (`1e6`). *(Nota: bug conhecido com `mi` registrado em `05-roadmap-e-changelog.md`.)*
-- **Clube proprietário vs. clube atual (emprestados):** `getMainClub(imp)` detecta o clube mais frequente na lista importada; `activeImp(imp)` filtra o elenco ativo mantendo jogadores sem clube ou do clube principal, enquanto `Imp` oferece filtro `Elenco Ativo` / `Emprestados` / `Todos`.
-- **Remates no alvo e proporções:** aliases em `HAL` e regexes em `DRES` tratam colunas em PT-PT/PT-BR/EN, com fallbacks automáticos de porcentagem a partir das contagens brutas quando a coluna `%` não está presente. *(Nota: bug conhecido com `'rem %'` mapeado para `'rem alvo'` registrado em `05-roadmap-e-changelog.md`.)*
+## Convenções do FM 2024 Ativas (`v6.0` / `v7.0`)
+- **Escala monetária (`num` / `parseMoney` / `parseRange`):** `num` (`public/js/01-core-utils-parsers.js`) e `parseMoney` já tratam explicitamente `[mM][iI](?![a-zA-Z])`, `milhão`/`milhões`, `million`, `M` (`1e6`), `mil`, `m` e `k`/`K` (`1e3`).
+- **Clube proprietário vs. clube atual (emprestados):** `getClubCounts`, `isMultiClubLeague`, `resolveMyClub`, `getSquadPool` e `getMarketPool` isolam o clube ativo dos demais clubes da liga/emprestados.
+- **Remates no alvo e proporções:** `HAL` (`public/js/03-storage-norm-helpers.js`) já mapeia `'rem %': 'rem pct'` (isolado de `remon`), com fallbacks automáticos a partir das contagens brutas quando a coluna `%` não está presente.
 - **Rostos e escudos Sortitoutsi:**
-  - Rostos: `https://sortitoutsi.b-cdn.net/uploads/face/face_${id}.png` (bloqueado para newgens `ng` com prefixo `r-`).
+  - Rostos: `https://sortitoutsi.b-cdn.net/uploads/face/face_${id}.png` (bloqueado para newgens `ng` com prefixo `r-` e IDs sintéticos `syn-`).
   - Escudos: `https://sortitoutsi.b-cdn.net/uploads/team/club_${id}.png` ou URL personalizada em `d.ccust` (útil para times de patch).
 
+## Leis Expandidas para o Hub Unificado (FLU SCOUT `7.5.1`)
+A partir da **Rodada 1 / Etapa E0.1**, as regras de segregação `localStorage` vs. `IndexedDB`, isolamento dos 3 motores (`[FM v6]`, `[MB TOPSIS]`, `[DEV IOA]`), Ponte de 3 Motores, fórmula travada de `AB` (Sutton-Bangura) e Motion Flagship estão consolidadas nos protocolos:
+- `.ai-docs/09-protocolo-hub-unificado.md` — Leis #1 v2 a #7, arquitetura modular e Ponte de 3 Motores.
+- `.ai-docs/10-protocolo-moneyball-dev.md` — Moneyball V4.9 (9 sub-abas) e Desenvolvimento IOA/AB (`FLU SCOUT 7.5.1`).
+- `.ai-docs/11-protocolo-motion-flagship.md` — Tokens CSS vigentes vs. metas futuras de Motion Flagship e *zero-blur guard*.
+
 ## Regra de Governança
-> **Antes de editar qualquer código em rodadas futuras, ler todos os arquivos relevantes de `.ai-docs/`. Ao terminar qualquer rodada, atualizar `.ai-docs/05-roadmap-e-changelog.md`.**
+> **Antes de editar qualquer código em rodadas futuras, ler todos os arquivos relevantes de `.ai-docs/` (`01` a `11`). Ao terminar qualquer rodada, atualizar `.ai-docs/05-roadmap-e-changelog.md`.**
