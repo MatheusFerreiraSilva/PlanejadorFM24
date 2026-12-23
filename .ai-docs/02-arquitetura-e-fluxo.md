@@ -222,3 +222,15 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
 - **Módulos de UI:** `OverviewBento` executivo (3 `.hero-card.elev-2` + `Raio-X` + `Trilho de Alertas & Ações`), `DepthBoard` (3 colunas Obsidian sem `backdrop-filter` + `SlotPickerModal` + alternância `Tabela Clássica`), `TacticalDNAPanel` (barras horizontais centradas em `73`, zero gráficos R8) e `CommandPalette` (`Ctrl+K`).
 - **Correção no parser `Imp`:** regex de cabeçalho ampliadas para aceitar `"Posição"` (`posicao|posicoes`) e `"Nacionalidade"` (`nacional|nacionalidade`).
 - **Documentação:** criado `/.ai-docs/08-protocolo-depth-motion-dna-v66.md`; mantido `.ai-docs/07-protocolo-graficos-v7.md` intocado (`5.077 B`).
+
+## Atualizações da Rodada 8 (`v7.0` — Telemetry Studio Fase A)
+- **Motor de paleta & helpers geométricos:** `CHART_SEM`, `CHART_AXES_META`, `liftHexForObsidian` (contraste `>= 4.5:1` sobre `#111319`), `deriveChartPalette(d.clubTheme)` (sem mutar `d.clubTheme` nem `_impRev`), `safeSvgId` (`React.useId()`), `scaleLinear`, `polarToCart`, `describeArc`, `describeDonutWedge`, `fmtChartDelta`.
+- **Tooltip singleton & wrapper:** `chartTooltip` (controlador imperativo via `requestAnimationFrame` + `translate3d`, zero `setState` em `pointermove`), `<ChartTooltipPortal />` (singleton via `ReactDOM.createPortal` no `App`, ocultado automaticamente em mudança de rota/modal/scroll/Esc) e `<ChartCard />`.
+- **Motor de percentis posicionais:** `normCdfApprox`, `midRankPct`, `getDetUniqueKey`, `buildPosPercentileMaps`, `buildAllPercentileMaps` (cacheado em `App` via `useMemo` sobre `[scoresObj]`).
+- **Componentes SVG compartilhados (Fase A):**
+  1. `RadarHexSVG` v2 (unificou e removeu `DualRadarHexSVG`; suporta modos `'solo'`, `'dual'` e `'teamOverlay'` usando `axesDamped` float e anéis `[45, 58, 73, 85, 99]`).
+  2. `PercentilePizzaSVG` (Coxcomb/Nightingale `320×320` de 6 pétalas com toggle `vs. Liga` / `vs. Elenco`, selo `N < 8` e faixa `0' — amostra nula`).
+  3. `BipolarSpectrumSVG` (modos `'balance'` `[-24,+24]`, `'serieA'` `[-28,+28]` vs `73`, e `'duel'` H2H).
+  4. `DottedArcGaugeSVG` (arco `220°`, `32` segmentos, tick opcional de referência e halo externo tracejado para `>100%`).
+- **DNA Tático Flagship & integrações:** `DNA_SECTORS`, `computeSectorDNA`, `sectorToMarketPos`, `buildTacticalAdvice`, `TacticalDNAPanel` (2 colunas: 14+14 LEDs divergentes em torno de `73` + Mini-Teia `teamOverlay` + chips de setor + `Comparar Ambos` + conselhos com `exploreMarketSector` para `Mercado → Liga`), `OverviewBento` (3 Hero Cards com `DottedArcGaugeSVG` + tratamento explícito de `d.limit === 0` como `"Livre"`), `PlayerModal` (Teia v2 + Pizza + Bipolar + abas `<720px`) e `CompareModal` (Teia Dual + Percentis A/B + Duelo Bipolar + toggles de série + guarda `GOL × Linha`).
+

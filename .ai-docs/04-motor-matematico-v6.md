@@ -218,3 +218,25 @@ Amostra de referência: **`N = 337`**, corte **`≥ 392'`**, mediana **`1.126'`*
   - Consome diretamente `det.axesDamped` em ponto flutuante (não os inteiros `hexPillars`), ponderado por minutos (ou média simples se `0'`), centrado sobre a referência da Série A (`73`).
   - **Exclusão honesta `GOL` (`gkFallback`):** goleiros sinalizados com `det.gkFallback` não contribuem para o eixo **`DEF`** (`air/tk/def` ausentes no HTML sem métricas avançadas de goleiro), evitando zeros ou notas `73` artificiais.
 
+---
+
+## F) Telemetry Studio `v7.0` — Percentis Mid-Rank, Domínios Bipolares & DNA por Setor *(Rodada 8 Fase A)*
+*Nota: nenhuma fórmula ou peso do motor congelado `v6.0` ou `computeDepthAnalysis`/`computeTacticalDNA` (`v6.6`) foi alterado.*
+
+- **Percentis posicionais mid-rank (`buildPosPercentileMaps` / `buildAllPercentileMaps`):**
+  - Agrupa atletas deduplicados por `getDetUniqueKey(r, det)` (priorizando `r.id` normalizado) dentro de cada um dos 7 setores (`g`, `zag`, `lat`, `vol`, `mei`, `pon`, `ata`), com dois escopos: `'league'` (`squadScores + marketScores`) e `'squad'` (`squadScores`).
+  - Considera pares com `mins >= thr` quando o grupo elegível tem `>= 8` atletas; caso contrário usa todos do setor com `mins > 0`.
+  - Fórmula **mid-rank**: `pct = Math.round(clamp(((less + 0.5 * eq) / N) * 100, 1, 99))` (empates idênticos recebem exatamente o mesmo percentil; ordem monotônica garantida).
+  - **Honestidade estatística (`N < 8`, `null` e `0'`):**
+    - `N < 8` marca `smallSample: true` e exibe badge `"Amostra pequena (N=X)"`.
+    - Com apenas `1` par no escopo `'league'`, usa aproximação `normCdfApprox((rawVal - 73) / 11.5)` marcada como `'serie-a-ref-fallback'`.
+    - Eixos `null`/`NaN` (ex.: `REF`/`XGP`/`SEG` sem métricas avançadas de GOL) permanecem `pct: null` (`source: 'missing'`), nunca `50`, `0` ou `73`.
+    - Atletas com `0'` minutos recebem `zeroMinsWarn: true` e banner explícito na `PercentilePizzaSVG`.
+- **Domínios bipolares (`BipolarSpectrumSVG`):**
+  - Modo `balance` (equilíbrio interno entre pares opostos `CRI↔FIN`, `CON↔DRI`, `DEF↔INT` ou pares `GOL`): domínio fixo `[-24, +24]` centrado em `0`.
+  - Modo `serieA`: domínio `[-28, +28]` em torno da âncora `73` (`clamp(v, 45, 99) - 73`).
+  - Modo `duel`: plota `A` e `B` simultaneamente na escala `[45..99]` centrada em `73` com conector e delta `A − B`.
+- **DNA Tático por Setor & Conselhos Acionáveis (`computeSectorDNA` / `buildTacticalAdvice`):**
+  - Segmenta `computeTacticalDNA` por setor (`ALL`, `ata`, `pon`, `mei`, `vol`, `lat`, `zag`, `g`); apenas no setor `'g'` utiliza eixos `HEX_AXES_GK`.
+  - `buildTacticalAdvice` identifica automaticamente gargalos críticos (`avg < 68`) e pontos fortes (`avg >= 78`), mapeando cada déficit ao filtro correspondente em `Mercado → Liga` (`sectorToMarketPos`).
+

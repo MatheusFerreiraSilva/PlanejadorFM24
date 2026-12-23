@@ -1,9 +1,9 @@
 # 05 — Roadmap e Changelog (`v5 → v6+`)
 
 ## Status Atual
-- **Versão em execução:** **`v6.6` ("Depth, Motion & Tactical DNA" — Design v2 Fase A + B completas)** sobre o motor **`v6.0` Funcional congelado** em `/index.html`.
-- **Rodada concluída:** **Rodada 7 (`v6.5` Fase B + `v6.6`)** — ícones SVG unificados (zero UI emojis), transições 2 fases (`useDeferredRoute` / `usePresence`), `Início` executivo, `DepthBoard` 3 colunas + `SlotPickerModal`, `TacticalDNAPanel`, `CommandPalette (Ctrl+K)`, Carta FIFA 3D tilt e fix de cabeçalhos `Posição`/`Nacionalidade` em `Imp`.
-- **PRÓXIMA ETAPA:** **Rodada 8 (`v7.0` Gráficos Fase A — Telemetry Studio)** *(conforme `.ai-docs/07-protocolo-graficos-v7.md`: `deriveChartPalette()`, `<ChartTooltip>`, Teia v2, Pizza Radial, Espectro Bipolar e Diverging Z-Score vs. Série A)*.
+- **Versão em execução:** **`v7.0` Telemetry Studio (Fase A completa)** sobre o motor **`v6.0` Funcional congelado** e design system **`v6.5/v6.6`** em `/index.html`.
+- **Rodada concluída:** **Rodada 8 (`v7.0` Telemetry Studio Fase A)** — motor compartilhado de gráficos SVG (`deriveChartPalette`, `safeSvgId`, `<ChartTooltipPortal />`, `<ChartCard />`), percentis mid-rank `buildPosPercentileMaps`, `RadarHexSVG` v2 (unificando `DualRadarHexSVG`), `PercentilePizzaSVG`, `BipolarSpectrumSVG`, `DottedArcGaugeSVG` nos 3 Hero Cards e **DNA Tático Flagship** (LEDs divergentes 14+14, Mini-Teia `teamOverlay`, chips por setor e conselhos com salto para `Mercado → Liga`).
+- **PRÓXIMA ETAPA:** **Rodada 9 (`v7.0` Telemetry Studio Fase B)** *(Pareto 2.0 morphing, Beeswarm/Strip Formação, Curva Idade × Retorno vs. Salário, Hyper Bar Matrix, Muro de Vencimentos, Diverging Simulator Bars, Comparador Upgrade Mercado, cross-highlighting global e export PNG).*
 
 ---
 
@@ -24,8 +24,8 @@
   - Lei #1 v2, motor cromático 3 camadas (`d.clubTheme` fora de `_impRev`, preset Fluminense `#870A28`/`#00613C`/`#FFFFFF`, K-Means `48×48`, controles manuais + upload local `≤ 512 KB`), 60-30-10 sobre `#08090c` com semânticas isoladas, Liquid Glass óptico desktop (`buildLiquidLensMap` → `feImage` + `feDisplacementMap` + fallback `@supports`, zero `backdrop-filter` em linhas de tabela), sidebar flutuante (`236px ↔ 72px`, atalho `[`, `autoCollapseTactics`), topbar Command Pill, dock mobile, 6 super-abas, drawers `Clube & Regras`/`Guia` e animações Silky & Unhurried.
 - **R7 (`v6.5` Fase B + `v6.6` — Depth, Motion & Tactical DNA)** *(concluída)*
   - `<Icon />` unificado (zero emojis na UI), `.elev-1`/`.elev-2`, overflow `0px` em `390×844`, `useDeferredRoute` + `usePresence`, `Início` executivo (3 Hero Cards + Raio-X + Alertas acionáveis), `DepthBoard` 3 colunas + `autoFillFormDepth` + `SlotPickerModal`, `TacticalDNAPanel` (barras horizontais centradas em `73`), `CommandPalette (Ctrl+K)`, Carta FIFA tilt 3D (`rAF` CSS vars) e fix `Posição`/`Nacionalidade` em `Imp`.
-- **R8 (`v7.0` Gráficos Fase A — Telemetry Studio)** *(especificação congelada em `.ai-docs/07-protocolo-graficos-v7.md`)*
-  - `deriveChartPalette()`, `<ChartTooltip>` Liquid Glass, Teia v2 (Nítida/Suave), Pizza Radial de Percentis, Espectro Bipolar de DNA, Diverging Z-Score vs. Série A, Dotted Arc Gauge & LED Bars.
+- **R8 (`v7.0` Gráficos Fase A — Telemetry Studio)** *(concluída — `FASE A IMPLEMENTADA`)*
+  - `deriveChartPalette()`, `<ChartTooltipPortal />` singleton (zero `setState` em `pointermove`), `safeSvgId` (`useId`), `buildPosPercentileMaps` (mid-rank `1..99`, `N < 8` honesto), `RadarHexSVG` v2 (substituindo `DualRadarHexSVG`), `PercentilePizzaSVG`, `BipolarSpectrumSVG`, `DottedArcGaugeSVG` nos 3 Hero Cards e `TacticalDNAPanel` Flagship (LEDs 14+14 + Mini-Teia + setores + conselhos acionáveis).
 - **R9 (`v7.0` Gráficos Fase B — Telemetry Studio)** *(especificação congelada em `.ai-docs/07-protocolo-graficos-v7.md`)*
   - Pareto 2.0 (morphing + overlay mercado), Beeswarm/Strip Formação, Curva Idade × Retorno vs. Salário, Hyper Bar Matrix (Folha vs. Entrega), Muro de Vencimentos, Diverging Simulator Bars, Delta Preview no Mercado, cross-highlighting e auditoria GPU.
 - **R10+ (`v8+`) — Backlog Estratégico** *(futuro)*
@@ -112,3 +112,12 @@
 - **Motores puros R7 (`v6.6`):** `rowTargetSector`, `ADJ_SECTORS`, `getPlayerSectors`, `getSectorFit`, `autoFillFormDepth` (5 passos com exclusão estrita de `fit === 0` e goleiros), `computeDepthAnalysis` (com fallback `'unweighted-no-mins'` quando minutos são `0`) e `computeTacticalDNA` (6 eixos de linha vs `73`, excluindo goleiros).
 - **Sub-abas & `Ctrl+K`:** `OverviewBento` executivo (3 Hero Cards + Raio-X + Trilho de Alertas clicável), `DepthBoard` (3 colunas Obsidian sem `backdrop-filter`, foco por pulso em lacunas e alternância para `Tabela Clássica`), `TacticalDNAPanel` (barras horizontais sem gráficos R8) e `CommandPalette (Ctrl+K)`.
 - **Parser `Imp` & documentação:** corrigidas regex de cabeçalho para `"Posição"` (`posicao|posicoes`) e `"Nacionalidade"` (`nacional|nacionalidade`); criado `.ai-docs/08-protocolo-depth-motion-dna-v66.md` e mantido `.ai-docs/07-protocolo-graficos-v7.md` intacto (`5.077 B`).
+
+### Rodada 8 (`2026-12-23`) — `v7.0` Telemetry Studio (Fase A)
+- **Passo 0 & saneamento:** removido artefato temporário `r7-league-fixture.html` e adicionado `.playwright-cli/` ao `/.gitignore`; confirmada integridade dos contratos `v6.0`, `06` e `08`.
+- **Motor compartilhado & Tooltip:** adicionados `CHART_SEM`, `CHART_AXES_META`, `liftHexForObsidian`, `deriveChartPalette` (contraste `>= 4.5:1` sem mutar `d.clubTheme` nem `_impRev`), `safeSvgId` via `React.useId()`, `<ChartCard />`, `chartTooltip` + `<ChartTooltipPortal />` singleton via `ReactDOM.createPortal` (com `rAF` + `translate3d`, zero `setState` em `pointermove`, oculto em troca de rota/modal/scroll/Esc).
+- **Motor de percentis mid-rank:** `buildPosPercentileMaps` e `buildAllPercentileMaps` (`league` / `squad`) com deduplicação por `id`, fallback transparente para `N < 8` (`"Amostra pequena"`), honestidade de `null` e flag `zeroMinsWarn` para `0'`.
+- **Componentes SVG Fase A:** `RadarHexSVG` v2 (`solo` / `dual` / `teamOverlay` usando `axesDamped` float; `DualRadarHexSVG` removido), `PercentilePizzaSVG` (`320×320`, 6 pétalas), `BipolarSpectrumSVG` (`balance` `[-24,+24]`, `serieA` `[-28,+28]`, `duel`), `DottedArcGaugeSVG` (`220°`, `32` segmentos, halo `>100%`; corrigido callback `refAngle` para IIFE pura sem prefixo `html` e hooks incondicionais em `RadarHexSVG`/`PercentilePizzaSVG`).
+- **Integrações:** `OverviewBento` (3 Hero Cards com `DottedArcGaugeSVG`, `d.limit === 0 → "Livre"`, `OVR Médio` reativo a `ageFilter`), `TacticalDNAPanel` Flagship (`computeSectorDNA` + 14+14 LEDs + Mini-Teia `teamOverlay` + chips de setor + `Comparar Ambos` + `buildTacticalAdvice` com salto `Mercado → Liga`), `PlayerModal` (Teia v2 + Pizza + Bipolar + abas `<720px`) e `CompareModal` (Teia Dual + Percentis A/B + Duelo Bipolar + guarda `GOL × Linha`).
+- **Preservação:** zero alterações em `v6.0` (`calcScores`, `SERIE_A_REF`, `OVR`, `computeBudgetSummary`), `v6.6` (`computeDepthAnalysis`, `autoFillFormDepth`, `computeTacticalDNA`), `06-protocolo-design-v2.md`, `08-protocolo-depth-motion-dna-v66.md` e itens Fase B (`R9`).
+

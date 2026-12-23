@@ -1,6 +1,6 @@
 # 03 — Design System `v2 — Obsidian Club OS` *(histórico `v5` preservado abaixo)*
 
-> **STATUS ATUAL (Rodada 7 — `v6.5 / v6.6` Completo):** O design system ativo é o **`v2 — Obsidian Club OS`** com **Depth, Motion & Tactical DNA (`v6.6`)** (ver `.ai-docs/06-protocolo-design-v2.md`, `.ai-docs/08-protocolo-depth-motion-dna-v66.md` e `Lei #1 v2`). O arquivo mantém este nome por estabilidade de referência histórica.
+> **STATUS ATUAL (Rodada 8 — `v7.0` Telemetry Studio Fase A):** O design system ativo é o **`v2 — Obsidian Club OS`** com **Depth, Motion, Tactical DNA (`v6.6`)** e **Telemetry Studio (`v7.0` Fase A)** (ver `.ai-docs/06-protocolo-design-v2.md`, `.ai-docs/07-protocolo-graficos-v7.md`, `.ai-docs/08-protocolo-depth-motion-dna-v66.md` e `Lei #1 v2`). O arquivo mantém este nome por estabilidade de referência histórica.
 
 ## Tokens Ativos `v2 — Obsidian Club OS` (`<style id="obsidian-v2-css">`)
 ```css
@@ -14,12 +14,12 @@
   --club-1:#3b4254;--club-2:#64748b;--club-3:#ffffff;
   /* Semânticos ISOLADOS (nunca derivados do clube) */
   --sem-ok:#34d399;--sem-warn:#fbbf24;--sem-bad:#fb7185;--sem-info:#60a5fa;--strat:#a78bfa;
-  --ease-silky:cubic-bezier(0.22,1,0.36,1);
+  --ease-silky:cubic-bezier(0.16,1,0.3,1);
   --dur-route-out:280ms;--dur-route-in:680ms;--dur-modal-out:300ms;
 }
 ```
-- **Novas classes `v2` / `v6.6`:** `.obsidian-backdrop`, `.obsidian-grain` (`opacity: 0.025`), `.elev-0`, `.elev-1`, `.elev-2`, `.liquid-glass`, `.liquid-glass-pill`, `.lg-refractive`, `.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.btn-danger`, `.os-shell`, `.os-sidebar`, `.os-topbar`, `.os-subtabs`, `.os-dock`, `.club-badge-btn`, `.color-popover`, `.tactics-stage`, `.tactics-dock`, `.route-stage` (`is-exiting` / `is-entering`), `.stagger-1..6`, `.is-closing`, `.fifa-card-wrap`, `.fifa-card-3d`, `.exec-hero-grid`, `.exec-body-grid`, `.hero-card`, `.alert-item`, `.depth-list`, `.depth-row`, `.depth-grid`, `.slot-card`, `.slot-ghost`, `.hole-strip`, `.hole-card`, `.dna-list`, `.dna-row`, `.dna-track`, `.dna-ref`, `.cmd-modal`, `.cmd-results`, `.cmd-item`, `.kpi-grid`, `.kpi-tile`, `.cfg-sec`, `.rank-tbl`.
-- **Proibições absolutas:** zero `backdrop-filter` / `filter: url(#lg-refract)` em `tr`, `td`, `tbody`, `.slot-card`, listas de 337 atletas ou palco interativo do `Campo Tático`; zero `feTurbulence` em refração de vidro; zero `setState` em `mousemove`/`pointermove`; zero emojis na UI.
+- **Classes `v2` / `v6.6` / `v7.0`:** `.obsidian-backdrop`, `.obsidian-grain` (`opacity: 0.025`), `.elev-0`, `.elev-1`, `.elev-2`, `.liquid-glass`, `.liquid-glass-pill`, `.lg-refractive`, `.btn-primary`, `.btn-secondary`, `.btn-ghost`, `.btn-danger`, `.os-shell`, `.os-sidebar`, `.os-topbar`, `.os-subtabs`, `.os-dock`, `.club-badge-btn`, `.color-popover`, `.tactics-stage`, `.tactics-dock`, `.route-stage` (`is-exiting` / `is-entering`), `.stagger-1..6`, `.is-closing`, `.fifa-card-wrap`, `.fifa-card-3d`, `.exec-hero-grid`, `.exec-body-grid`, `.hero-card`, `.alert-item`, `.depth-list`, `.depth-row`, `.depth-grid`, `.slot-card`, `.slot-ghost`, `.hole-strip`, `.hole-card`, `.cmd-modal`, `.cmd-results`, `.cmd-item`, `.kpi-grid`, `.kpi-tile`, `.cfg-sec`, `.rank-tbl`, `.chart-tooltip`, `.chart-tt-*`, `.chart-card*`, `.hero-gauge-row`, `.hero-gauge-box`, `.modal-charts-grid`, `.modal-chart-tabs`, `.modal-chart-pane`, `.bipolar-*`, `.dna-flagship-grid`, `.dna-sector-rail`, `.dna-sec-chip`, `.led-*`, `.advice-*`.
+- **Proibições absolutas:** zero `backdrop-filter` / `filter: url(#lg-refract)` em `<svg>`, `tr`, `td`, `tbody`, `.slot-card`, listas de 337 atletas ou palco interativo do `Campo Tático` (`.chart-tooltip` em portal usa `backdrop-filter` apenas no flutuante único); zero `feTurbulence` em refração de vidro; zero `setState` em `mousemove`/`pointermove`; zero emojis na UI.
 
 ---
 
