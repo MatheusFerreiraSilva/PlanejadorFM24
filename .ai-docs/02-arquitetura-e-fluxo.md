@@ -1,16 +1,16 @@
 # 02 — Arquitetura e Fluxo de Dados
 
-## Formato do Projeto Neste Workspace (Atualizado na Rodada 2 / E0.2)
-- **Modo adotado:** **HTML/CSS/JS estáticos modulares sem bundler** (`/index.html` + `public/styles/{obsidian-v2,hub-shell}.css` + `public/js/01..16`), evoluído sobre o split literal byte-exato (`463.064 B` extraídos na R1) do monolito `v7.0` (`464.595 B`, `3.478` linhas).
-- **Runtime no navegador:** React `18.3.1`, ReactDOM `18.3.1` e `htm` `3.1.1` carregados via jsDelivr (`https://cdn.jsdelivr.net/...`, `crossorigin="anonymous"`), executando `html = htm.bind(React.createElement)` sem transpilação, seguido por **16 scripts clássicos síncronos** (sem `type="module"`, sem `async`/`defer`), na ordem `01..12, 14, 15, 16, 13` (`14..16` carregam **antes** de `13-app-bootstrap.js` para garantir zero TDZ no `App`).
-- **Execução local / AI Studio:** o servidor Vite (`npm run dev` / `npm run build` / `npm run preview`) usa `publicDir: 'public'` e `base: '/'` padrão, copiando `public/styles/` e `public/js/` para `dist/styles/` e `dist/js/` automaticamente sem tocar em `vite.config.ts`. Mesmo que o Vite 8 emita aviso informativo sobre scripts clássicos sem `type="module"`, o `dist/index.html` preserva literalmente todas as 16 tags `<script src="./js/...">` e as 2 `<link href="./styles/...">`.
+## Formato do Projeto Neste Workspace (Atualizado na Rodada 3 / E1)
+- **Modo adotado:** **HTML/CSS/JS estáticos modulares sem bundler** (`/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball}.css` + `public/js/01..20`), evoluído sobre o split literal byte-exato (`463.064 B` extraídos na R1) do monolito `v7.0` (`464.595 B`, `3.478` linhas).
+- **Runtime no navegador:** React `18.3.1`, ReactDOM `18.3.1` e `htm` `3.1.1` carregados via jsDelivr (`https://cdn.jsdelivr.net/...`, `crossorigin="anonymous"`), executando `html = htm.bind(React.createElement)` sem transpilação, seguido por **20 scripts clássicos síncronos** (sem `type="module"`, sem `async`/`defer`), na ordem `01..12, 14, 15, 16, 17, 18, 19, 20, 13` (`14..20` carregam **antes** de `13-app-bootstrap.js` para garantir zero TDZ no `App`).
+- **Execução local / AI Studio:** o servidor Vite (`npm run dev` / `npm run build` / `npm run preview`) usa `publicDir: 'public'` e `base: '/'` padrão, copiando `public/styles/` e `public/js/` para `dist/styles/` e `dist/js/` automaticamente sem tocar em `vite.config.ts`. Mesmo que o Vite 8 emita aviso informativo sobre scripts clássicos sem `type="module"`, o `dist/index.html` preserva literalmente todas as 20 tags `<script src="./js/...">` e as 3 `<link href="./styles/...">`.
 - **Observação sobre `file://`:** abrir `/index.html` direto da raiz do repositório por `file://` **não resolve `./js/`** porque os arquivos ficam em `public/js/`; para abrir offline sem servidor, usa-se **`dist/index.html`** (pós-build) ou um servidor estático local (`vite preview` / `npx serve dist`).
 
 
 ### Árvore Real de Arquivos Gerada
 ```text
 /
-├── index.html                                                  # 3.422 B — Shell HTML leve + SVG defs + 3 CDNs (CORS) + 2 CSS + 16 scripts + pe_boot_retry
+├── index.html                                                  # 3.799 B — Shell HTML leve + SVG defs + 3 CDNs (CORS) + 3 CSS + 20 scripts + pe_boot_retry
 ├── metadata.json                                               # Metadados do applet no AI Studio
 ├── package.json                                                # Template Vite/React (scripts dev/build/lint)
 ├── tsconfig.json                                               # Config TypeScript (lint via tsc --noEmit)
@@ -21,8 +21,9 @@
 │   └── main.tsx
 ├── public/
 │   ├── styles/
-│   │   ├── obsidian-v2.css                                     # 47.341 B — CSS Obsidian Club OS v2 (intocado na R2)
-│   │   └── hub-shell.css                                       #  7.367 B — CSS do Shell do Hub Unificado (.hub-*)
+│   │   ├── obsidian-v2.css                                     # 47.341 B — CSS Obsidian Club OS v2 (intocado)
+│   │   ├── hub-shell.css                                       #  7.367 B — CSS do Shell do Hub Unificado (.hub-*)
+│   │   └── moneyball.css                                       # 12.637 B — CSS Moneyball V4.9 (.mb-*, Zero-Blur Guard)
 │   ├── js/
 │   │   ├── 01-core-utils-parsers.js                            #  8.785 B — htm, formatadores, parsers, pools, identidade
 │   │   ├── 02-theme-nav-icons.js                               # 18.140 B — tema 60-30-10, Liquid Glass, rotas (+2 sub-abas Hub), ícones
@@ -36,10 +37,14 @@
 │   │   ├── 10-views-market-dados.js                            # 46.190 B — MarketUpgradeStrip, Imp, CompareModal, Dados
 │   │   ├── 11-views-tactics-campo.js                           # 28.655 B — FORMS, PRE, Campo Tático, Dicas
 │   │   ├── 12-views-club-salarios-rank.js                      # 33.177 B — ClubTheme*, ClubSettingsDrawer (+HubSettingsSection), Salarios, Rank
-│   │   ├── 14-hub-storage-idb.js                               # 12.570 B — HubDB (IndexedDB pe_hub_db_v1 + fallback memória + backup JSON)
-│   │   ├── 15-shared-finance-codec.js                          #  8.428 B — SharedFinanceCodec (reúso de 01/06, período vs sufixo m)
-│   │   ├── 16-hub-shell-views.js                               # 17.065 B — useHubStatus, HubHomeStatusCard, HubPlaceholderStage, HubSettingsSection
-│   │   └── 13-app-bootstrap.js                                 # 21.904 B — App + ReactDOM.createRoot (carregado após 14..16)
+│   │   ├── 14-hub-storage-idb.js                               # 12.779 B — HubDB (IndexedDB pe_hub_db_v1 + fix cache órfão em replace)
+│   │   ├── 15-shared-finance-codec.js                          #  8.879 B — SharedFinanceCodec (+fix negativos em parseRangeDetailed)
+│   │   ├── 16-hub-shell-views.js                               # 17.459 B — HubHomeStatusCard, HubPlaceholderStage ([DEV IOA] corrigido), HubSettingsSection
+│   │   ├── 17-sheetjs-lazy-loader.js                           #  6.376 B — SheetJSLoader lazy + parser CSV/TSV offline
+│   │   ├── 18-mb-engine-topsis.js                              # 42.313 B — MBEngine puro ([MB TOPSIS], winsor ±3σ, Armadores separados, Pareto)
+│   │   ├── 19-mb-charts-svg.js                                 # 16.897 B — Primitivos SVG offline Moneyball (reúso de 05)
+│   │   ├── 20-mb-views.js                                      # 55.004 B — MoneyballWorkspace (9 sub-abas canônicas + dossiê)
+│   │   └── 13-app-bootstrap.js                                 # 21.912 B — App + ReactDOM.createRoot (carregado após 14..20)
 │   └── assets/aistudio/
 │       └── Planejador_de_Elenco_FM24_v5__1__ff0fe906.html      # Backup congelado SOMENTE-LEITURA do anexo v5 (nunca editar)
 └── .ai-docs/                                                   # Fonte Única da Verdade (governança v5 → v7.0 → FLU SCOUT)
@@ -291,3 +296,11 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
 - **Shell UI (`public/styles/hub-shell.css` + `16-hub-shell-views.js`):** `HubHomeStatusCard` em `Início`, `HubPlaceholderStage` em `Desenvolvimento` e `Moneyball V4.9` (sem dados fictícios, sem `SheetJS` no boot) e `HubSettingsSection` dentro de `ClubSettingsDrawer` com confirmação em 2 cliques inline (zero `window.confirm`/`window.alert`).
 - **Guarda de boot (`index.html`):** `pe_boot_retry` atualizada para validar `navigator.onLine !== false`, `HubDB`, `SharedFinanceCodec` e `HubHomeStatusCard`.
 
+## Atualizações da Rodada 3 / Etapa E1 (`2026-12-27`) — Moneyball V4.9 (`[MB TOPSIS]`)
+- **Passo 0 (saneamento da auditoria R2):**
+  - `15-shared-finance-codec.js`: `parseRangeDetailed` agora detecta separador real de faixa antes de delegar a `parseRange`, preservando o sinal negativo de valores únicos (ex.: `'-€ 120k'`).
+  - `14-hub-storage-idb.js`: `importBackup` em modo `replace` limpa `hub_caches` órfão quando `mb_raw_datasets` ou `dev_raw_datasets` é restaurado sem caches.
+  - `16-hub-shell-views.js`: `MB_PLANNED_SUBTABS` alinhado literalmente às 9 sub-abas de `.ai-docs/10`, badge `R3 · E1 Ativo` e card `[DEV IOA]` corrigido (`J`, `IOA`, `AB = (J / C.P.) × fatorCons + 0.15 × AA`, `AE` e Golden Test `Sutton-Bangura · 61,24 / 101,88`).
+- **Ordem estrita de carregamento:** `01..12, 14, 15, 16, 17, 18, 19, 20, 13` (scripts clássicos síncronos, zero `type="module"`).
+- **Novos módulos R3 (`moneyball.css`, `17..20`):** `SheetJSLoader` (download *lazy* sob demanda + parser CSV/TSV nativo offline), `MBEngine` (100% JS puro: descoberta dinâmica de 9 abas, `parseMoneyMB` corrigindo vírgula-milhares EN, winsorização `±3σ`, TOPSIS `0–100`, Euclidiana, renormalização de colunas `null`, `Armadores` separado, Pareto `Trifecta`/`Elite`, pré-contrato `≤ 6m`, auditoria `DE`/`DF`/`DG` e persistência em `HubDB`), primitivos SVG offline (`19`) e `MoneyballWorkspace` com as 9 sub-abas canônicas (`20`).
+- **Isolamento garantido:** zero gravação em `localStorage`, zero download de `xlsx.full.min.js` no boot, zero mutação em `d.vT`/`d.vS`/`d._impRev` e `+ Compras Planejadas` explícito sem inventar taxa de compra.

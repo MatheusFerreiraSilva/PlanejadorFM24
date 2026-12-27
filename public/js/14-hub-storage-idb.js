@@ -369,6 +369,10 @@ const normMode=mode==='merge'?'merge':'replace';
 const importedCounts={};
 let totalImported=0;
 const storeKeys=Object.keys(obj.stores);
+const replacingRaw=normMode==='replace'&&(storeKeys.includes('mb_raw_datasets')||storeKeys.includes('dev_raw_datasets'));
+if(replacingRaw&&!storeKeys.includes('hub_caches')){
+await clearStore('hub_caches');
+}
 for(const s of storeKeys){
 if(normMode==='replace')await clearStore(s);
 const recs=obj.stores[s];

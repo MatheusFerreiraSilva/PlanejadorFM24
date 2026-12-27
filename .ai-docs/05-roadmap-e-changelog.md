@@ -1,9 +1,9 @@
 # 05 — Roadmap e Changelog (`v5 → v6+`)
 
 ## Status Atual
-- **Versão em execução:** **`v7.0` Telemetry Studio + Fundação Hub Unificado (Etapa E0.2)** em `/index.html` + `public/styles/{obsidian-v2,hub-shell}.css` + `public/js/01..16` (React `18.3.1` + `htm 3.1.1`, zero bundler).
-- **Rodada concluída:** **Rodada 2 / E0.2 (`2026-12-27`) — Camada `IndexedDB` (`pe_hub_db_v1`) + `SharedFinanceCodec` + Shell de Integração do Hub (`FLU SCOUT 7.5.1`)** (zero `.xlsx`, zero `SheetJS` no boot, zero dados fictícios, `0 B` nos motores `v6.0`/`v6.6`).
-- **PRÓXIMA ETAPA:** **R3 (`E1`) — Loader *lazy* `SheetJS` + Importação & Motor `[MB TOPSIS]` (Moneyball V4.9 — 9 sub-abas + SVG)**.
+- **Versão em execução:** **`v7.0` Telemetry Studio + Hub Unificado Moneyball V4.9 (Etapa E1)** em `/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball}.css` + `public/js/01..20` (React `18.3.1` + `htm 3.1.1`, zero bundler).
+- **Rodada concluída:** **Rodada 3 / E1 (`2026-12-27`) — Loader *lazy* `SheetJS` + Motor **`[MB TOPSIS]`** + Moneyball V4.9 (9 sub-abas canônicas + SVG puro offline)** (zero `xlsx` no boot, zero dados fictícios, `0 B` nos motores `v6.0`/`v6.6`).
+- **PRÓXIMA ETAPA:** **R4 (`E2`) — `[DEV IOA]` Desenvolvimento (Golden Test `Sutton-Bangura · J = 61,24 · AB = 101,88`)**. *(Não iniciada.)*
 
 ---
 
@@ -147,5 +147,17 @@
   - `public/js/12-views-club-salarios-rank.js` (`33.104 B` → **`33.177 B`**) — prop opcional `onHubChange` e `<HubSettingsSection />` no `ClubSettingsDrawer`.
   - `public/js/13-app-bootstrap.js` (`21.299 B` → **`21.904 B`**) — `hubRev`/`bumpHub`, montagem de `HubHomeStatusCard` em `Início`, `HubPlaceholderStage` em `desenvolvimento`/`moneyball` (sem montar `Imp` em `moneyball`) e prop `onHubChange`.
 - **Verificações:** `node --check` **`16/16 OK`** · suíte unitária Node `vm` (`HubDB` fallback/CRUD/validação + `SharedFinanceCodec` edge cases) **`18/18 PASS`** · `0 B` diff em `obsidian-v2.css`, `01`, `03..11`, `.ai-docs/01, 03, 04, 06, 07, 08, 10, 11`.
-- **Definição da Rodada 3 (`E1`):** loader *lazy* `SheetJS`, importação `.xlsx`/`.xlsm` e motor **`[MB TOPSIS]`** (Moneyball V4.9 — 9 sub-abas + gráficos SVG). *(Não iniciada nesta entrega.)*
+- **Definição da Rodada 3 (`E1`):** loader *lazy* `SheetJS`, importação `.xlsx`/`.xlsm` e motor **`[MB TOPSIS]`** (Moneyball V4.9 — 9 sub-abas + gráficos SVG).
 
+### Rodada 3 / Etapa E1 (`2026-12-27`) — Moneyball V4.9 (`[MB TOPSIS]` Completo)
+- **Passo 0 — Saneamento R2:** `15-shared-finance-codec.js` (`8.428 B → 8.879 B`, fix `parseRangeDetailed('-€ 120k')`), `14-hub-storage-idb.js` (`12.570 B → 12.779 B`, limpeza de `hub_caches` órfão em `replace`), `16-hub-shell-views.js` (`17.065 B → 17.459 B`, 9 rótulos canônicos `.ai-docs/10`, badge `R3 · E1 Ativo`, card `[DEV IOA]` corrigido com `J`, `IOA`, `AB`, `AE`).
+- **Arquivos criados:**
+  - `public/styles/moneyball.css` (`12.637 B`) — CSS `.mb-*` Obsidian com **Zero-Blur Guard** e mobile `390×844`.
+  - `public/js/17-sheetjs-lazy-loader.js` (`6.376 B`) — `SheetJSLoader` (`xlsx@0.18.5` carregado sob demanda apenas no import Excel + parser `.csv`/`.tsv` offline nativo).
+  - `public/js/18-mb-engine-topsis.js` (`42.313 B`) — `MBEngine` puro em JS (descoberta dinâmica, `parseMoneyMB` corrigindo vírgula-milhares EN, winsorização `±3σ`, TOPSIS `0–100`, Euclidiana, `Armadores` separado, Pareto `Trifecta`/`Elite`, pré-contrato `≤ 6m`, auditoria `DE`/`DF`/`DG` e helpers `HubDB`).
+  - `public/js/19-mb-charts-svg.js` (`16.897 B`) — `MBParetoScatterSVG`, `MBPillarBarSVG`, `MBMultiRadarSVG` (até 5 atletas), `MBContractTimelineSVG` e `MBFinanceBarSVG`.
+  - `public/js/20-mb-views.js` (`55.004 B`) — `MoneyballWorkspace` com todas as 9 sub-abas canônicas, dossiê modal, estado vazio honesto e confirmação em 2 cliques inline.
+- **Wiring:** `/index.html` (`3.422 B → 3.799 B`, ordem `01..12, 14..20, 13` + `pe_boot_retry`), `public/js/13-app-bootstrap.js` (`21.904 B → 21.912 B`, monta `MoneyballWorkspace` em `mercado/moneyball`).
+- **Verificações:** `node --check 20/20 OK` · suíte unitária Node `vm` **`9/9 PASS`** · `0 B` diff em `obsidian-v2.css`, `01..12`, `.ai-docs/01, 03, 04, 06, 07, 08, 11`.
+- **Nota de fixture:** nenhuma planilha `.xlsx`/`.xlsm` real estava presente no repositório; testes usaram fixtures sintéticas multi-aba/CSV.
+- **PRÓXIMA ETAPA:** **R4 (`E2`) — `[DEV IOA]` Desenvolvimento (Golden Test `Sutton-Bangura`)**. *(Não iniciada.)*

@@ -7,15 +7,15 @@ const HUB_STORE_META=Object.freeze([
 ]);
 
 const MB_PLANNED_SUBTABS=Object.freeze([
-['1','Visão Geral','Resumo da base importada e métricas de cobertura'],
-['2','Shortlist TOPSIS','Ranking multicritério por posição com pesos editáveis'],
-['3','Euclidiana','Distância ao perfil ideal com normalização por setor'],
-['4','Radar & Percentis','Comparativo posicional por amostra real da base'],
-['5','Custo-Benefício','Valor, salário e eficiência em moeda dinâmica'],
-['6','Radar Jovem','Filtro de potencial e minutagem sem dados fictícios'],
-['7','Contratos','Vencimentos e oportunidades livres via codec único'],
-['8','Comparador MB','Duelo lado a lado dentro da base Moneyball'],
-['9','Auditoria','Cobertura de colunas, linhas ignoradas e metadados']
+['1','Visão Geral / Ranking','Ranking TOPSIS / Euclidiana com filtros, busca e paginação'],
+['2','Pilares & Pesos por Perfil / Posição','Perfis por posição com Armadores separados e pesos editáveis'],
+['3','Fronteira de Pareto Trifecta / Elite','Dispersão eficiência × custo com quadrantes e Trifecta / Elite'],
+['4','Comparador 1v1 Dossiê','Duelo lado a lado com radar de percentis e deltas por pilar'],
+['5','Shortlist de Posição (máx. 5)','Lista curta persistida no HubDB com radar até 5 atletas'],
+['6','Pré-Contrato (< 6m vs. data do save)','Janelas de expiração calculadas contra a data do save'],
+['7','Projeção Financeira / Salário','Salários anualizados e conversão segura via SharedFinanceCodec'],
+['8','Auditoria de Dados / Outliers','Cobertura, linhas descartadas, winsorização +3 e auditoria DE/DF/DG'],
+['9','Configurações / Pesos','Gestão de bases, método TOPSIS/Euclidiana, câmbio manual e minutagem']
 ]);
 
 function useHubStatus(hubRev=0){
@@ -66,7 +66,7 @@ return html`<section class="hub-card elev-1" aria-label="Status do Hub Unificado
    </div>
   </div>
   <div class="hub-badges">
-   <span class="hub-badge strat">R2 · E0.2 Pronto</span>
+   <span class="hub-badge strat">R3 · E1 Ativo</span>
    <span class="hub-badge info">${total} registro${total===1?'':'s'}</span>
   </div>
  </div>
@@ -165,19 +165,19 @@ return html`<section class="hub-stage elev-1" aria-label=${isMb?'Moneyball V4.9'
  `:html`
   <div class="hub-info-grid">
    <div class="hub-info-box">
-    <h4><${Icon} name="dna" sz=${14}/> Índice de Evolução (DE / DF / DG)</h4>
-    <p>Cálculo travado com colunas <b>MIN()</b> dedicadas para <b>DE</b>, <b>DF</b> e <b>DG</b>, evitando distorções quando atributos de base ou minutos oscilam entre snapshots.</p>
-    <div class="hub-code">DE / DF / DG → MIN() auditado em R4 (E2)</div>
+    <h4><${Icon} name="dna" sz=${14}/> Índice Base (J) & Evolução (IOA)</h4>
+    <p>As colunas <b>J</b> (índice base de desenvolvimento) e <b>IOA</b> (índice de evolução/aproveitamento) permanecem fiéis ao modelo original do <b>FLU SCOUT 7.5.1</b>, sem pesos inventados.</p>
+    <div class="hub-code">J (base) + IOA (aproveitamento) · preservados em R4 (E2)</div>
    </div>
    <div class="hub-info-box">
     <h4><${Icon} name="chart" sz=${14}/> Fórmula AB Travada</h4>
-    <p>Pontuação composta de desenvolvimento preservando exatamente a especificação do FLU SCOUT 7.5.1, sem arredondamentos prematuros nem pesos inventados.</p>
-    <div class="hub-code">J (Índice IOA) + AB (Potencial Efetivo) · Golden Test obrigatório</div>
+    <p>Cálculo composto sobre <b>C.P.</b> (coluna <b>R</b>) ponderado pelo fator de consistência (<b>Cons</b>) somado à contribuição de <b>AA</b>, sem arredondamentos prematuros.</p>
+    <div class="hub-code">AB = (J / C.P.) × fatorCons + 0.15 × AA · fatorCons = 0.97 + 0.03 × (min(20, Cons) / 20)</div>
    </div>
    <div class="hub-info-box">
-    <h4><${Icon} name="check" sz=${14}/> Referência de Validação</h4>
-    <p>A entrega da Rodada 4 só fecha com validação automática contra o caso-ouro real da planilha original:</p>
-    <div class="hub-code">Sutton-Bangura · J = 61,24 · AB = 101,88</div>
+    <h4><${Icon} name="check" sz=${14}/> Indicador AE & Golden Test</h4>
+    <p>O indicador complementar <b>AE</b> acompanha projeção/monitoramento. A Rodada 4 só fecha com validação automática contra o caso-ouro real da planilha:</p>
+    <div class="hub-code">Sutton-Bangura · J = 61,24 · AB = 101,88 (±0,01)</div>
    </div>
   </div>
   <div class="hub-meta-row">
@@ -187,7 +187,7 @@ return html`<section class="hub-stage elev-1" aria-label=${isMb?'Moneyball V4.9'
  `}
 
  <div class="hub-meta-row">
-  <span><b>Garantias ativas nesta rodada (R2 / E0.2):</b> zero dados fake · zero SheetJS no boot · zero Chart.js · backup Hub separado do save de planejamento.</span>
+  <span><b>Garantias ativas (R3 / E1):</b> zero dados fake · SheetJS lazy sob demanda · zero Chart.js · backup Hub separado do save de planejamento.</span>
   <button class="btn-secondary btn-sm" onClick=${onOpenSettings}>
    <${Icon} name="sliders" sz=${13}/> Abrir Backup & Bases do Hub
   </button>

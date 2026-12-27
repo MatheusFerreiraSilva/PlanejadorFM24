@@ -77,7 +77,7 @@ ${viewRoute.sub==='comparar'&&html`<div class="stagger-1 card elev-1"><div class
 if(viewRoute.tab==='mercado'){
 return html`<div key=${'stage-mer-'+viewRoute.sub} class="view-stage">
 ${viewRoute.sub==='moneyball'
-?html`<div class="stagger-1"><${HubPlaceholderStage} kind="moneyball" hubRev=${hubRev} d=${d} onOpenSettings=${()=>setSettingsOpen(true)}/></div>`
+?html`<div class="stagger-1"><${MoneyballWorkspace} d=${d} u=${u} hubRev=${hubRev} bumpHub=${bumpHub} onOpenSettings=${()=>setSettingsOpen(true)}/></div>`
 :html`<div class="stagger-1"><${Imp} d=${d} u=${u} scoresObj=${scoresObj} posFilter=${posFilter} setPosFilter=${setPosFilter} ageFilter=${ageFilter} setAgeFilter=${setAgeFilter} onImportDiag=${setDiagMsg} onInspect=${setInspPlayer} tableHeight=${520}/></div>`}</div>`;}
 return html`<div key="stage-campo" class="view-stage"><${Campo} d=${d} u=${u}/></div>`;
 };return html`<${SwCtx.Provider} value=${{sel,setSel}}><datalist id="imp-names">${(d.imp||[]).map((r,i)=>html`<option key=${r.id||i} value=${buildImpOptionLabel(r,impNameCounts)}/>`)}</datalist><div class="os-shell">

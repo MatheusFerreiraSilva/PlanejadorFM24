@@ -114,6 +114,23 @@ const cleaned=stripPeriodTokens(s);
 if(!cleaned||RE_NA.test(cleaned)){
 return{min:null,max:null,mid:null,valid:false,reason:'na',currency,period,raw};
 }
+const hasRangeSep=str=>{
+const body=String(str||'').trim().replace(/^[-–—]\s*/,'');
+return/\d[\d.,]*\s*(?:milh(?:[ãa]o|[õo]es)|millions?|mi|mil|m|k)?\s*[-–—]\s*(?:[^\d-–—]{0,8})?[-–—]?\s*\d/i.test(body);
+};
+if(!hasRangeSep(cleaned)){
+const single=parseMoneyDetailed(raw);
+return{
+min:single.value,
+max:single.value,
+mid:single.value,
+valid:single.valid,
+reason:single.reason,
+currency:single.currency,
+period:single.period,
+raw
+};
+}
 const parts=cleaned.split(/\s*[-–—]\s*/).filter(p=>/\d/.test(p));
 if(!parts.length){
 return{min:null,max:null,mid:null,valid:false,reason:'no-digits',currency,period,raw};

@@ -3,6 +3,7 @@
 
   <link rel="stylesheet" href="./styles/obsidian-v2.css">
   <link rel="stylesheet" href="./styles/hub-shell.css">
+  <link rel="stylesheet" href="./styles/moneyball.css">
 </head><body>
 <div class="obsidian-backdrop" aria-hidden="true"></div><div class="obsidian-grain" aria-hidden="true"></div><svg id="lg-svg-defs" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
   <defs>
@@ -32,9 +33,13 @@
   <script src="./js/14-hub-storage-idb.js"></script>
   <script src="./js/15-shared-finance-codec.js"></script>
   <script src="./js/16-hub-shell-views.js"></script>
+  <script src="./js/17-sheetjs-lazy-loader.js"></script>
+  <script src="./js/18-mb-engine-topsis.js"></script>
+  <script src="./js/19-mb-charts-svg.js"></script>
+  <script src="./js/20-mb-views.js"></script>
   <script>
     (function(){
-      var ok = typeof React !== 'undefined' && typeof ReactDOM !== 'undefined' && typeof html === 'function' && typeof calcScores === 'function' && typeof computeBudgetSummary === 'function' && typeof OverviewBento === 'function' && typeof Campo === 'function' && typeof HubDB === 'object' && typeof SharedFinanceCodec === 'object' && typeof HubHomeStatusCard === 'function';
+      var ok = typeof React !== 'undefined' && typeof ReactDOM !== 'undefined' && typeof html === 'function' && typeof calcScores === 'function' && typeof computeBudgetSummary === 'function' && typeof OverviewBento === 'function' && typeof Campo === 'function' && typeof HubDB === 'object' && typeof SharedFinanceCodec === 'object' && typeof HubHomeStatusCard === 'function' && typeof SheetJSLoader === 'object' && typeof MBEngine === 'object' && typeof MoneyballWorkspace === 'function';
       if (ok) { try { sessionStorage.removeItem('pe_boot_retry'); } catch (e) {} return; }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       try {
