@@ -1,16 +1,16 @@
 # 02 — Arquitetura e Fluxo de Dados
 
-## Formato do Projeto Neste Workspace (Atualizado na Rodada 1 / E0.1)
-- **Modo adotado:** **HTML/CSS/JS estáticos modulares sem bundler** (`/index.html` + `public/styles/obsidian-v2.css` + `public/js/01..13`), split literal byte-exato (`463.064 B` extraídos, zero alteração semântica) do monolito `v7.0` (`464.595 B`, `3.478` linhas).
-- **Runtime no navegador:** React `18.3.1`, ReactDOM `18.3.1` e `htm` `3.1.1` carregados via jsDelivr (`https://cdn.jsdelivr.net/...`), executando `html = htm.bind(React.createElement)` sem transpilação, seguido por **13 scripts clássicos síncronos** (sem `type="module"`, sem `async`/`defer`).
-- **Execução local / AI Studio:** o servidor Vite (`npm run dev` / `npm run build` / `npm run preview`) usa `publicDir: 'public'` e `base: '/'` padrão, copiando `public/styles/` e `public/js/` para `dist/styles/` e `dist/js/` automaticamente sem tocar em `vite.config.ts`. Mesmo que o Vite 8 emita aviso informativo sobre scripts clássicos sem `type="module"`, o `dist/index.html` preserva literalmente todas as 13 tags `<script src="./js/...">` e `<link href="./styles/obsidian-v2.css">`.
+## Formato do Projeto Neste Workspace (Atualizado na Rodada 2 / E0.2)
+- **Modo adotado:** **HTML/CSS/JS estáticos modulares sem bundler** (`/index.html` + `public/styles/{obsidian-v2,hub-shell}.css` + `public/js/01..16`), evoluído sobre o split literal byte-exato (`463.064 B` extraídos na R1) do monolito `v7.0` (`464.595 B`, `3.478` linhas).
+- **Runtime no navegador:** React `18.3.1`, ReactDOM `18.3.1` e `htm` `3.1.1` carregados via jsDelivr (`https://cdn.jsdelivr.net/...`, `crossorigin="anonymous"`), executando `html = htm.bind(React.createElement)` sem transpilação, seguido por **16 scripts clássicos síncronos** (sem `type="module"`, sem `async`/`defer`), na ordem `01..12, 14, 15, 16, 13` (`14..16` carregam **antes** de `13-app-bootstrap.js` para garantir zero TDZ no `App`).
+- **Execução local / AI Studio:** o servidor Vite (`npm run dev` / `npm run build` / `npm run preview`) usa `publicDir: 'public'` e `base: '/'` padrão, copiando `public/styles/` e `public/js/` para `dist/styles/` e `dist/js/` automaticamente sem tocar em `vite.config.ts`. Mesmo que o Vite 8 emita aviso informativo sobre scripts clássicos sem `type="module"`, o `dist/index.html` preserva literalmente todas as 16 tags `<script src="./js/...">` e as 2 `<link href="./styles/...">`.
 - **Observação sobre `file://`:** abrir `/index.html` direto da raiz do repositório por `file://` **não resolve `./js/`** porque os arquivos ficam em `public/js/`; para abrir offline sem servidor, usa-se **`dist/index.html`** (pós-build) ou um servidor estático local (`vite preview` / `npx serve dist`).
 
 
 ### Árvore Real de Arquivos Gerada
 ```text
 /
-├── index.html                                                  # Shell HTML leve (~2,3 KB) + SVG defs + 3 CDNs + 13 scripts síncronos
+├── index.html                                                  # 3.422 B — Shell HTML leve + SVG defs + 3 CDNs (CORS) + 2 CSS + 16 scripts + pe_boot_retry
 ├── metadata.json                                               # Metadados do applet no AI Studio
 ├── package.json                                                # Template Vite/React (scripts dev/build/lint)
 ├── tsconfig.json                                               # Config TypeScript (lint via tsc --noEmit)
@@ -21,10 +21,11 @@
 │   └── main.tsx
 ├── public/
 │   ├── styles/
-│   │   └── obsidian-v2.css                                     # 47.341 B — CSS Obsidian Club OS v2 (literal)
+│   │   ├── obsidian-v2.css                                     # 47.341 B — CSS Obsidian Club OS v2 (intocado na R2)
+│   │   └── hub-shell.css                                       #  7.367 B — CSS do Shell do Hub Unificado (.hub-*)
 │   ├── js/
 │   │   ├── 01-core-utils-parsers.js                            #  8.785 B — htm, formatadores, parsers, pools, identidade
-│   │   ├── 02-theme-nav-icons.js                               # 17.877 B — tema 60-30-10, Liquid Glass, rotas, ícones, presence
+│   │   ├── 02-theme-nav-icons.js                               # 18.140 B — tema 60-30-10, Liquid Glass, rotas (+2 sub-abas Hub), ícones
 │   │   ├── 03-storage-norm-helpers.js                          # 17.045 B — norm, findIdx/Player, Face, localStorage, HAL/DRES, posCat
 │   │   ├── 04-engine-v6.js                                     # 39.284 B — SERIE_A_REF, distribuição, setores, OVR, calcScores v6
 │   │   ├── 05-telemetry-charts-core.js                         # 47.506 B — CHART_SEM, tooltip, hlController, PNG, percentis, SVGs A
@@ -34,8 +35,11 @@
 │   │   ├── 09-views-perf-modals.js                             # 54.066 B — Pareto, Beeswarm, Aging, Hub, Methodology, PlayerModal
 │   │   ├── 10-views-market-dados.js                            # 46.190 B — MarketUpgradeStrip, Imp, CompareModal, Dados
 │   │   ├── 11-views-tactics-campo.js                           # 28.655 B — FORMS, PRE, Campo Tático, Dicas
-│   │   ├── 12-views-club-salarios-rank.js                      # 33.104 B — ClubTheme*, ContractWall, SalariosVisao, HBM, Ranking
-│   │   └── 13-app-bootstrap.js                                 # 21.299 B — App + ReactDOM.createRoot
+│   │   ├── 12-views-club-salarios-rank.js                      # 33.177 B — ClubTheme*, ClubSettingsDrawer (+HubSettingsSection), Salarios, Rank
+│   │   ├── 14-hub-storage-idb.js                               # 12.570 B — HubDB (IndexedDB pe_hub_db_v1 + fallback memória + backup JSON)
+│   │   ├── 15-shared-finance-codec.js                          #  8.428 B — SharedFinanceCodec (reúso de 01/06, período vs sufixo m)
+│   │   ├── 16-hub-shell-views.js                               # 17.065 B — useHubStatus, HubHomeStatusCard, HubPlaceholderStage, HubSettingsSection
+│   │   └── 13-app-bootstrap.js                                 # 21.904 B — App + ReactDOM.createRoot (carregado após 14..16)
 │   └── assets/aistudio/
 │       └── Planejador_de_Elenco_FM24_v5__1__ff0fe906.html      # Backup congelado SOMENTE-LEITURA do anexo v5 (nunca editar)
 └── .ai-docs/                                                   # Fonte Única da Verdade (governança v5 → v7.0 → FLU SCOUT)
@@ -272,6 +276,18 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
   9. `MarketUpgradeStrip` (em `Imp`, comparativo instantâneo `Alvo Mercado × Titular` em 4 barras divergentes `Δ Idx Liga`, `Δ OVR`, `Δ Salário`, `Δ Idade` + `+ Compras Planejadas`).
 
 ## Atualizações da Rodada 1 / Etapa E0.1 (`2026-12-23`) — Split Modular Estático
-- **Monolito desmontado por token âncora exato:** `/index.html` (`464.595 B` → `~2,3 KB`) + `public/styles/obsidian-v2.css` (`47.341 B`) + `public/js/01..13` (`415.723 B`). Total extraído idêntico: **`463.064 B`** (SHA-256 concatenado do JS 100% idêntico ao bloco inline original).
+- **Monolito desmontado por token âncora exato:** `/index.html` (`464.595 B` → `3.006 B` pós-fix `crossorigin`/`pe_boot_retry`, originalmente `2.347 B` antes do fix).
+- Total extraído em `public/`: **`463.064 B`** (SHA-256 concatenado do JS 100% idêntico ao bloco inline original).
 - **Chaves `localStorage` reais verificadas (5 chaves `pe_*`):** `pe_plans_fm24`, `pe_cur_fm24`, `pe_ui_sidebar_collapsed`, `pe_ui_last_tab`, `pe_ui_last_subtab`.
 - **Governança expandida:** adicionados `.ai-docs/09-protocolo-hub-unificado.md`, `10-protocolo-moneyball-dev.md` e `11-protocolo-motion-flagship.md` para orientar a absorção do **FLU SCOUT `7.5.1`** a partir da R2.
+
+## Atualizações da Rodada 2 / Etapa E0.2 (`2026-12-27`) — Fundação Estrutural do Hub Unificado
+- **Ordem estrita de carregamento (`01..12, 14, 15, 16, 13`):** `14-hub-storage-idb.js`, `15-shared-finance-codec.js` e `16-hub-shell-views.js` são carregados **antes** de `13-app-bootstrap.js` (scripts clássicos síncronos, sem `type="module"`), garantindo disponibilidade imediata de `HubDB`, `SharedFinanceCodec` e dos componentes de shell sem TDZ.
+- **Armazenamento `IndexedDB` (`pe_hub_db_v1`, `schemaVersion: 1`):** 4 object stores segregadas (`mb_raw_datasets` `[by_updatedAt, by_saveKey]`, `dev_raw_datasets` `[by_updatedAt, by_saveKey]`, `hub_snapshots` `[by_motor, by_createdAt]`, `hub_caches` `[by_datasetId, by_updatedAt]`), fallback automático em memória (`mode: 'memory'`, timeout 4s / `onblocked`), zero gravação em `localStorage` e backup JSON isolado (`format: 'pe-hub-backup-v1'`, rejeitando explicitamente arquivos `pe_plans_fm24`).
+- **Codec financeiro único (`SharedFinanceCodec`):** reutiliza `parseMoney`/`parseRange` (`01`) e `fmtMoney`/`fmtMoneyCompact` (`06`), distingue sufixo de escala (`40m` / `150m` = mil) de token de período (`p/m`, `/mês`, `p/w`, `/ano`), trata `NA`/vazios como `{ value: null, valid: false }` e preserva zero explícito.
+- **Novas sub-abas em `SUPER_TABS` & `mapLegacyRoute`:**
+  - `formacao` → **`desenvolvimento`** (aliases: `'desenvolvimento'`, `'dev'`, `'ioa'`).
+  - `mercado` → **`moneyball`** (aliases: `'moneyball'`, `'mb'`, `'flu-scout'`), impedindo montagem do `<Imp />` nessa sub-aba.
+- **Shell UI (`public/styles/hub-shell.css` + `16-hub-shell-views.js`):** `HubHomeStatusCard` em `Início`, `HubPlaceholderStage` em `Desenvolvimento` e `Moneyball V4.9` (sem dados fictícios, sem `SheetJS` no boot) e `HubSettingsSection` dentro de `ClubSettingsDrawer` com confirmação em 2 cliques inline (zero `window.confirm`/`window.alert`).
+- **Guarda de boot (`index.html`):** `pe_boot_retry` atualizada para validar `navigator.onLine !== false`, `HubDB`, `SharedFinanceCodec` e `HubHomeStatusCard`.
+

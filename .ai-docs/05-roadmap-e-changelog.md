@@ -1,9 +1,9 @@
 # 05 — Roadmap e Changelog (`v5 → v6+`)
 
 ## Status Atual
-- **Versão em execução:** **`v7.0` Telemetry Studio COMPLETO (modularizado — Etapa E0.1)** em `/index.html` + `public/styles/obsidian-v2.css` + `public/js/01..13` (React `18.3.1` + `htm 3.1.1`, zero bundler).
-- **Rodada concluída:** **Rodada 1 / E0.1 (`2026-12-23`) — Split Modular Estático + Governança `.ai-docs/09–11` + Correção de Derivas Documentais** (zero alteração funcional, visual ou matemática).
-- **PRÓXIMA ETAPA:** **R2 — Fundação IndexedDB + Loader Lazy SheetJS + Integração FLU SCOUT `7.5.1` (`[MB TOPSIS]`, `[DEV IOA]` e Ponte de 3 Motores)**.
+- **Versão em execução:** **`v7.0` Telemetry Studio + Fundação Hub Unificado (Etapa E0.2)** em `/index.html` + `public/styles/{obsidian-v2,hub-shell}.css` + `public/js/01..16` (React `18.3.1` + `htm 3.1.1`, zero bundler).
+- **Rodada concluída:** **Rodada 2 / E0.2 (`2026-12-27`) — Camada `IndexedDB` (`pe_hub_db_v1`) + `SharedFinanceCodec` + Shell de Integração do Hub (`FLU SCOUT 7.5.1`)** (zero `.xlsx`, zero `SheetJS` no boot, zero dados fictícios, `0 B` nos motores `v6.0`/`v6.6`).
+- **PRÓXIMA ETAPA:** **R3 (`E1`) — Loader *lazy* `SheetJS` + Importação & Motor `[MB TOPSIS]` (Moneyball V4.9 — 9 sub-abas + SVG)**.
 
 ---
 
@@ -128,11 +128,24 @@
 
 ### Rodada 1 / Etapa E0.1 (`2026-12-23`) — Split Modular Estático + Governança `.ai-docs/09–11`
 - **Split literal byte-exato por token âncora** (zero alteração funcional, visual, matemática ou de `localStorage`):
-  - `/index.html`: `464.595 B` (`3.478` linhas) → shell leve **`2.347 B`**.
+  - `/index.html`: `464.595 B` (`3.478` linhas) → shell leve `2.347 B` (ajustado para **`3.006 B`** pré-R2 após `crossorigin="anonymous"` e guarda `pe_boot_retry`).
   - Total extraído em `public/`: **`463.064 B`** (SHA-256 concatenado do JS **100% idêntico**: `e4bdb68a4a71aedff9e50db8a663897440fea560514f20f1cfdd21f6a6aa4a8c`).
   - Tabela de bytes: `obsidian-v2.css` (`47.341 B`) · `01-core-utils-parsers.js` (`8.785 B`) · `02-theme-nav-icons.js` (`17.877 B`) · `03-storage-norm-helpers.js` (`17.045 B`) · `04-engine-v6.js` (`39.284 B`) · `05-telemetry-charts-core.js` (`47.506 B`) · `06-finance-shared-ui.js` (`17.277 B`) · `07-engine-v66-dna.js` (`19.245 B`) · `08-views-overview-depth.js` (`65.390 B`) · `09-views-perf-modals.js` (`54.066 B`) · `10-views-market-dados.js` (`46.190 B`) · `11-views-tactics-campo.js` (`28.655 B`) · `12-views-club-salarios-rank.js` (`33.104 B`) · `13-app-bootstrap.js` (`21.299 B`).
 - **Novos protocolos de governança:** `.ai-docs/09-protocolo-hub-unificado.md`, `.ai-docs/10-protocolo-moneyball-dev.md` e `.ai-docs/11-protocolo-motion-flagship.md`.
 - **Derivas documentais corrigidas:** `.ai-docs/01` (notas antigas `mi` / `rem %`), `.ai-docs/02` (árvore `public/`, carga síncrona, comportamento Vite `public/→dist/`, nota `file://` e índice `01..11`), `.ai-docs/03` (fonte única `obsidian-v2.css` + link `11`), `.ai-docs/06` e `.ai-docs/08` (durações/bezier sincronizados ao CSS real).
 - **Intocáveis confirmados:** `vite.config.ts`, `package.json`, `package-lock.json`, `tsconfig.json`, `src/**`, `metadata.json`, `.env.example`, `.gitignore`, backup `v5`, `.ai-docs/04-motor-matematico-v6.md` e `.ai-docs/07-protocolo-graficos-v7.md`.
-- **Definição da Rodada 2 (`E0.2`):** camada **`IndexedDB` (`pe_hub_db_v1`)**, **`SharedFinanceCodec`** (`parseMoney`, `parseRange`, `format`, `cur` dinâmico, `p/s · p/m · p/a`) e **Shell do Hub** *(não iniciada nesta rodada — aguardando auditoria pós-R1)*.
+
+### Rodada 2 / Etapa E0.2 (`2026-12-27`) — Fundação Estrutural do Hub Unificado
+- **Arquivos criados:**
+  - `public/styles/hub-shell.css` (`7.367 B`) — CSS `.hub-*` sobre tokens Obsidian + rolagem horizontal limpa de `.os-subtabs` no mobile.
+  - `public/js/14-hub-storage-idb.js` (`12.570 B`) — `HubDB` (`pe_hub_db_v1`, `schemaVersion: 1`, 4 stores, fallback memória, cota, backup/restore `pe-hub-backup-v1` com rejeição explícita de saves `pe_plans_fm24`).
+  - `public/js/15-shared-finance-codec.js` (`8.428 B`) — `SharedFinanceCodec` reutilizando `parseMoney`/`parseRange` (`01`) e `fmtMoney`/`fmtMoneyCompact` (`06`), separando período (`p/m`, `/mês`, `p/w`, `/ano`) de sufixo numérico (`40m`/`150m` = mil).
+  - `public/js/16-hub-shell-views.js` (`17.065 B`) — `useHubStatus`, `HubHomeStatusCard`, `HubPlaceholderStage` (`moneyball` e `desenvolvimento` honestos, sem dados fake) e `HubSettingsSection` (confirmação em 2 cliques inline, zero `window.alert`/`window.confirm`).
+- **Arquivos alterados cirurgicamente:**
+  - `/index.html` (`3.006 B` → **`3.422 B`**) — link `hub-shell.css`, scripts `14..16` carregados antes de `13`, guarda `pe_boot_retry` atualizada (`navigator.onLine !== false` + checks Hub).
+  - `public/js/02-theme-nav-icons.js` (`17.877 B` → **`18.140 B`**) — 2 novas sub-abas (`formacao/desenvolvimento` e `mercado/moneyball`) e aliases em `mapLegacyRoute`.
+  - `public/js/12-views-club-salarios-rank.js` (`33.104 B` → **`33.177 B`**) — prop opcional `onHubChange` e `<HubSettingsSection />` no `ClubSettingsDrawer`.
+  - `public/js/13-app-bootstrap.js` (`21.299 B` → **`21.904 B`**) — `hubRev`/`bumpHub`, montagem de `HubHomeStatusCard` em `Início`, `HubPlaceholderStage` em `desenvolvimento`/`moneyball` (sem montar `Imp` em `moneyball`) e prop `onHubChange`.
+- **Verificações:** `node --check` **`16/16 OK`** · suíte unitária Node `vm` (`HubDB` fallback/CRUD/validação + `SharedFinanceCodec` edge cases) **`18/18 PASS`** · `0 B` diff em `obsidian-v2.css`, `01`, `03..11`, `.ai-docs/01, 03, 04, 06, 07, 08, 10, 11`.
+- **Definição da Rodada 3 (`E1`):** loader *lazy* `SheetJS`, importação `.xlsx`/`.xlsm` e motor **`[MB TOPSIS]`** (Moneyball V4.9 — 9 sub-abas + gráficos SVG). *(Não iniciada nesta entrega.)*
 

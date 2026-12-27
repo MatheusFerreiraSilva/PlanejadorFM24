@@ -9,7 +9,7 @@
 ## 1. Objetivo & Pergunta Central
 > **Como integrar a inteligência de scouting (`Moneyball V4.9`) e evolução de plantel (`Desenvolvimento IOA/AB`) dentro do Obsidian Club OS sem quebrar o Planejador FM 2024, sua matemática `v6.0`, seu design ou seu `localStorage`?**
 
-- **Runtime imutável:** `React 18.3.1` + `ReactDOM 18.3.1` + `htm 3.1.1` com 13 scripts clássicos síncronos (`public/js/01..13`) + `public/styles/obsidian-v2.css`. Zero bundler na app real, zero transpilação, zero `type="module"`, zero TSX/Tailwind/Bootstrap/Chart.js/D3/Lucide React.
+- **Runtime imutável:** `React 18.3.1` + `ReactDOM 18.3.1` + `htm 3.1.1` com **16 scripts clássicos síncronos** (`public/js/01..12, 14, 15, 16, 13`) + `public/styles/{obsidian-v2,hub-shell}.css`. Zero bundler na app real, zero transpilação, zero `type="module"`, zero TSX/Tailwind/Bootstrap/Chart.js/D3/Lucide React.
 - **Localização & Segurança:** `pt-BR` (vírgula decimal, ponto de milhar, `cur` dinâmico — nunca hardcoded `€` ou `R$`), zero `innerHTML` com dados do usuário (tudo via `htm`) e `safeSvgId` via `React.useId()` em `<defs>` de SVG.
 
 ---
@@ -38,21 +38,22 @@ Exclusivo para planos, elenco, tática, finanças e preferências de UI leves:
 4. `pe_ui_last_tab` — última super-aba
 5. `pe_ui_last_subtab` — última sub-aba
 
-### Camada B — `IndexedDB` (`pe_hub_db_v1`, a implementar na R2)
-Bases brutas de Excel (`Moneyball` / `Desenvolvimento`) **jamais** entram no `localStorage`. Schema versionado (`schemaVersion: 1`) com object stores segregadas:
-- `mb_raw_datasets` — planilhas brutas importadas de Moneyball (`Moneyball FM24 V4.9`) e metadados (data do save, moeda, hash).
-- `dev_raw_datasets` — planilhas brutas importadas de Desenvolvimento (`Desenvolvimento de Jogadores.xlsx`).
-- `hub_snapshots` — snapshots históricos/temporadas para comparação temporal real (zero série temporal inventada).
-- `hub_caches` — caches deriváveis descartáveis (percentis/TOPSIS/euclidiana), reconstruíveis a partir das bases brutas.
-- **Governança operacional:** monitoramento de cota (`navigator.storage.estimate()`), ação explícita de limpeza por store, exportação/importação JSON **separada** de `pe_plans_fm24` e migração versionada via `onupgradeneeded`.
+### Camada B — `IndexedDB` (`pe_hub_db_v1`, **implementado na R2 / E0.2** em `14-hub-storage-idb.js`)
+Bases brutas de Excel (`Moneyball` / `Desenvolvimento`) **jamais** entram no `localStorage`. Schema versionado (`schemaVersion: 1`, `BACKUP_FORMAT: 'pe-hub-backup-v1'`) com object stores segregadas e índices dedicados:
+- `mb_raw_datasets` (`by_updatedAt`, `by_saveKey`) — planilhas brutas importadas de Moneyball (`Moneyball FM24 V4.9`).
+- `dev_raw_datasets` (`by_updatedAt`, `by_saveKey`) — planilhas brutas importadas de Desenvolvimento (`Desenvolvimento de Jogadores.xlsx`).
+- `hub_snapshots` (`by_motor`, `by_createdAt`) — snapshots históricos/temporadas para comparação temporal real.
+- `hub_caches` (`by_datasetId`, `by_updatedAt`) — caches deriváveis descartáveis.
+- **API pública congelada (`HubDB`):** `DB_NAME`, `SCHEMA_VERSION`, `BACKUP_FORMAT`, `STORES`, `isSupported`, `open`, `put`, `get`, `list`, `listMeta`, `remove`, `clearStore`, `clearAll`, `estimateQuota`, `getSummary`, `exportBackup({ includeCaches })`, `validateBackup(obj)`, `importBackup(obj, { mode: 'replace' | 'merge' })`.
+- **Fallback & segurança:** fallback automático em memória (`mode: 'memory'`, timeout 4s / `onblocked`), zero gravação em `localStorage`, e `validateBackup` rejeita explicitamente saves `pe_plans_fm24`, `schemaVersion > 1`, stores desconhecidas e registros sem `id`.
 
 ---
 
-## 4. `SharedFinanceCodec` (R2)
-Contrato único de parse, normalização e formatação financeira compartilhado entre Planejador, Moneyball e Desenvolvimento:
-- Funções unificadas: `parseMoney`, `parseRange`, `format`, `formatCompact`, `toAnnual`, `fromAnnual`.
+## 4. `SharedFinanceCodec` (**implementado na R2 / E0.2** em `15-shared-finance-codec.js`)
+Contrato único de parse, normalização e formatação financeira compartilhado entre Planejador, Moneyball e Desenvolvimento (reutilizando `parseMoney`/`parseRange` de `01` e `fmtMoney`/`fmtMoneyCompact` de `06`):
+- **API pública congelada (`SharedFinanceCodec`):** `periodFromSalMult`, `salMultFromPeriod`, `periodLabel(period, style)`, `detectCurrency`, `detectPeriod`, `stripPeriodTokens`, `parseMoneyDetailed`, `parseRangeDetailed`, `parseWage`, `toAnnual`, `fromAnnual`, `convertPeriod`, `convertCurrency(value, fromCur, toCur, rate)`, `format`, `formatCompact`, `formatBytes`.
 - Moeda dinâmica `cur` (nunca hardcoded `€` ou `R$`) e formatação `pt-BR`.
-- Períodos explícitos e conversíveis entre `p/s` (semanal, `×52`), `p/m` (mensal, `×12`) e `p/a` (anual, `×1`), respeitando `d.salMult` sem sobrescrever preferências do save.
+- Períodos explícitos e conversíveis entre `p/s` (semanal, `×52`), `p/m` (mensal, `×12`) e `p/a` (anual, `×1`), distinguindo sufixo numérico (`40m` / `150m` = mil) de token de período (`p/m`, `/mês`), classificando `N/D`/`-`/`—`/vazios como `{ value: null, valid: false }` e preservando zero explícito.
 
 ---
 
@@ -83,7 +84,7 @@ A única ligação entre `[FM v6]`, `[MB TOPSIS]` e `[DEV IOA]` é a **Ponte de 
 | Rodada | Etapa | Escopo Principal |
 |---:|---|---|
 | **R1** | `E0.1` | Split modular estático (`public/styles/` + `public/js/01..13`), governança `.ai-docs/09–11` e correção de derivas documentais *(concluída)* |
-| **R2** | `E0.2` | Camada `IndexedDB` (`pe_hub_db_v1`), `SharedFinanceCodec` e shell de integração do Hub |
+| **R2** | `E0.2` | Camada `IndexedDB` (`pe_hub_db_v1`), `SharedFinanceCodec` e shell de integração do Hub *(concluída)* |
 | **R3** | `E1` | Loader *lazy* `SheetJS` + importação e motor `[MB TOPSIS]` (Moneyball V4.9 — 9 sub-abas + SVG) |
 | **R4** | `E2` | Motor `[DEV IOA]` (`J`, `IOA`, `AB`, `AE`, Golden Test Sutton-Bangura `61,24 / 101,88`) + `TrajectoryLineSVG` |
 | **R5** | `E3` | Ponte de 3 Motores (leitura cruzada + `CommandPortal` `Ctrl+K` unificado + `WaterfallBridgeSVG`/`RingDonutSVG`) |

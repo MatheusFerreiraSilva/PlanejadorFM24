@@ -2,6 +2,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 
   <link rel="stylesheet" href="./styles/obsidian-v2.css">
+  <link rel="stylesheet" href="./styles/hub-shell.css">
 </head><body>
 <div class="obsidian-backdrop" aria-hidden="true"></div><div class="obsidian-grain" aria-hidden="true"></div><svg id="lg-svg-defs" width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
   <defs>
@@ -28,10 +29,14 @@
   <script src="./js/10-views-market-dados.js"></script>
   <script src="./js/11-views-tactics-campo.js"></script>
   <script src="./js/12-views-club-salarios-rank.js"></script>
+  <script src="./js/14-hub-storage-idb.js"></script>
+  <script src="./js/15-shared-finance-codec.js"></script>
+  <script src="./js/16-hub-shell-views.js"></script>
   <script>
     (function(){
-      var ok = typeof React !== 'undefined' && typeof ReactDOM !== 'undefined' && typeof html === 'function' && typeof calcScores === 'function' && typeof computeBudgetSummary === 'function' && typeof OverviewBento === 'function' && typeof Campo === 'function';
+      var ok = typeof React !== 'undefined' && typeof ReactDOM !== 'undefined' && typeof html === 'function' && typeof calcScores === 'function' && typeof computeBudgetSummary === 'function' && typeof OverviewBento === 'function' && typeof Campo === 'function' && typeof HubDB === 'object' && typeof SharedFinanceCodec === 'object' && typeof HubHomeStatusCard === 'function';
       if (ok) { try { sessionStorage.removeItem('pe_boot_retry'); } catch (e) {} return; }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       try {
         if (!sessionStorage.getItem('pe_boot_retry')) {
           sessionStorage.setItem('pe_boot_retry', '1');

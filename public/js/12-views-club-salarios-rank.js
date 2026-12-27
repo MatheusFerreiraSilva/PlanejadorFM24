@@ -143,7 +143,7 @@ function ClubThemePopover({open=true,d,u,onClose}){
  </div>`;
 }
 
-function ClubSettingsDrawer({open=true,d,u,plans,setPlans,setCid,newPlan,expJson,impJson,onClose}){
+function ClubSettingsDrawer({open=true,d,u,plans,setPlans,setCid,newPlan,expJson,impJson,onHubChange,onClose}){
  const{mounted,closing}=usePresence(open,300);
  const mult=d.salMult||12;
  useEffect(()=>{
@@ -237,6 +237,7 @@ function ClubSettingsDrawer({open=true,d,u,plans,setPlans,setCid,newPlan,expJson
     <button class="btn-ghost btn-sm" onClick=${()=>u(z=>{z.cats=CATS();Object.assign(z.colors,{p:'#d0d0d0',bg:'#08090c',hd:'#1b2230'})})}>Restaurar categorias</button>
    </div>
   </div>
+  <${HubSettingsSection} d=${d} onHubChange=${onHubChange}/>
  </div></div>`;
 }
 
