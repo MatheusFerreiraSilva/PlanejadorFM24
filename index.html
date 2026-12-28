@@ -44,9 +44,10 @@
   <script src="./js/23-dev-views.js"></script>
   <script src="./js/24-hub-bridge.js"></script>
   <script src="./js/25-hub-charts-svg.js"></script>
+  <script src="./js/26-offline-xlsx-export.js"></script>
   <script>
     (function(){
-      var ok = typeof React !== 'undefined' && typeof ReactDOM !== 'undefined' && typeof html === 'function' && typeof calcScores === 'function' && typeof computeBudgetSummary === 'function' && typeof OverviewBento === 'function' && typeof Campo === 'function' && typeof HubDB === 'object' && typeof SharedFinanceCodec === 'object' && typeof HubHomeStatusCard === 'function' && typeof SheetJSLoader === 'object' && typeof MBEngine === 'object' && typeof MoneyballWorkspace === 'function' && typeof DevEngine === 'object' && typeof TrajectoryLineSVG === 'function' && typeof DevWorkspace === 'function' && typeof HubBridge === 'object' && typeof WaterfallBridgeSVG === 'function' && typeof RingDonutSVG === 'function';
+      var ok = typeof React !== 'undefined' && typeof ReactDOM !== 'undefined' && typeof html === 'function' && typeof calcScores === 'function' && typeof computeBudgetSummary === 'function' && typeof OverviewBento === 'function' && typeof Campo === 'function' && typeof HubDB === 'object' && typeof SharedFinanceCodec === 'object' && typeof HubHomeStatusCard === 'function' && typeof SheetJSLoader === 'object' && typeof MBEngine === 'object' && typeof MoneyballWorkspace === 'function' && typeof DevEngine === 'object' && typeof TrajectoryLineSVG === 'function' && typeof DevWorkspace === 'function' && typeof HubBridge === 'object' && typeof WaterfallBridgeSVG === 'function' && typeof RingDonutSVG === 'function' && typeof FluScoutOfflineXlsx === 'object';
       if (ok) { try { sessionStorage.removeItem('pe_boot_retry'); } catch (e) {} return; }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       try {

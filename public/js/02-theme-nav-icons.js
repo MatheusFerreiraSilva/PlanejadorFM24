@@ -139,7 +139,7 @@ broom:html`<path d="M19 4 12 11"/><path d="m8 11 5 5-4 5-6-6z"/>`
 const body=ICON_PATHS[name]||ICON_PATHS.info;return html`<svg class=${'ico'+(cls?' '+cls:'')} width=${sz} height=${sz} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">${body}</svg>`;
 }
 function NavIcon({name,sz=18}){return html`<${Icon} name=${name} sz=${sz}/>`}
-function usePresence(open,durationMs=300){
+function usePresence(open,durationMs=280){
 const[state,setState]=useState({mounted:!!open,closing:false});useEffect(()=>{
 let t=0;if(open){
 setState({mounted:true,closing:false});}else{
@@ -154,8 +154,8 @@ setPhase(p=>p==='exiting'?'idle':p);return;}
 const red=typeof window!=='undefined'&&window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;if(red){
 setShown(route);setPhase('entering');const tRed=setTimeout(()=>setPhase('idle'),130);return()=>clearTimeout(tRed);}
 setPhase('exiting');let raf1=0,raf2=0,t1=0,t2=0,tGuard=0,entered=false;const startEnter=()=>{
-if(entered)return;entered=true;setPhase('entering');t2=setTimeout(()=>setPhase('idle'),700);};t1=setTimeout(()=>{
-setShown(route);raf1=requestAnimationFrame(()=>{raf2=requestAnimationFrame(startEnter)});tGuard=setTimeout(startEnter,48);},220);return()=>{
+if(entered)return;entered=true;setPhase('entering');t2=setTimeout(()=>setPhase('idle'),880);};t1=setTimeout(()=>{
+setShown(route);raf1=requestAnimationFrame(()=>{raf2=requestAnimationFrame(startEnter)});tGuard=setTimeout(startEnter,48);},280);return()=>{
 if(t1)clearTimeout(t1);if(t2)clearTimeout(t2);if(tGuard)clearTimeout(tGuard);if(raf1)cancelAnimationFrame(raf1);if(raf2)cancelAnimationFrame(raf2);};},[route.tab,route.sub]);return{shown,phase};}
 const uiLoad=(k,fb)=>{try{const v=localStorage.getItem(k);return v===null?fb:v}catch(e){return fb}};const uiSave=(k,v)=>{try{localStorage.setItem(k,String(v))}catch(e){}};const resolveInitialClubTheme=d=>{
 const preset=findClubPreset(d.cid,d.club,d.myClub);if(preset)return{...DEFAULT_CLUB_THEME,c1:preset.c1,c2:preset.c2,c3:preset.c3,origin:'preset'};return{...DEFAULT_CLUB_THEME};};

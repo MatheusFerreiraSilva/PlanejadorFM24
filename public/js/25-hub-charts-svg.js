@@ -129,7 +129,7 @@ return html`<${ChartCard}
      const bot=sy(b.low);
      const bh=Math.max(3,Math.abs(bot-top));
      const col=colorOf(b);
-     const lblShort=b.label.length>15?b.label.slice(0,14)+'…':b.label;
+     const lblShort=b.label.length>18?b.label.slice(0,17)+'…':b.label;
      const valTxt=(b.kind==='inc'||b.kind==='dec')
       ?`${b.delta>=0?'+':''}${brFmtCur(b.delta,cur)}`
       :brFmtCur(b.end,cur);
@@ -239,7 +239,7 @@ return html`<${ChartCard}
       onMouseLeave=${()=>{hlController.clear();chartTooltip.hide();}}
      />`;
     })}
-    <text x=${c} y=${c-4} text-anchor="middle" fill="#f8fafc" font-size="18" font-weight="800">${centerValue||fmtV(clean.total)}</text>
+    ${(()=>{const cv=String(centerValue||fmtV(clean.total));const fs=cv.length<=8?18:cv.length<=11?15:13;return html`<text x=${c} y=${c-4} text-anchor="middle" fill="#f8fafc" font-size=${fs} font-weight="800">${cv}</text>`;})()}
     <text x=${c} y=${c+15} text-anchor="middle" fill="#94a3b8" font-size="10.5" font-weight="600">${centerSub||'Total'}</text>
    </svg>
   </div>
@@ -270,21 +270,33 @@ return html`<${ChartCard}
 
 /* 3. Painel de leitura cruzada somente-leitura entre [FM v6], [MB TOPSIS] e [DEV IOA] */
 function PlayerCrossEnginePanel({player,det,d,u,scoresObj,hubData,onGoTab,compact=true}){
-if(!player||typeof HubBridge!=='object'||!HubBridge)return null;
+const hasBridge=(typeof HubBridge==='object'&&!!HubBridge);
 const match=useMemo(()=>{
+if(!player||!hasBridge)return null;
 return HubBridge.findCrossMatches(player,{
 fmPlayers:d?.imp||[],
 mbDataset:hubData?.mbDataset||null,
 devDataset:hubData?.devDataset||null,
+mbFlat:hubData?.mbFlat||null,
+devFlat:hubData?.devFlat||null,
 scoresObj
 });
-},[player,d?.imp,hubData?.mbDataset,hubData?.devDataset,scoresObj]);
+},[player,hasBridge,d?.imp,hubData?.mbDataset,hubData?.devDataset,hubData?.mbFlat,hubData?.devFlat,scoresObj]);
+
+if(!player||!hasBridge||!match)return null;
 
 const alreadyBuy=typeof isInBuy==='function'?isInBuy(d?.buy,player):false;
 const addBuy=()=>{if(typeof u==='function'&&typeof addPlayerToBuy==='function')u(x=>{addPlayerToBuy(player,det,x);});};
 
 const mbHit=match.mb;
 const devHit=match.dev;
+const mbMetaLabel=hubData?.mbMetaLabel||'';
+const devMetaLabel=hubData?.devMetaLabel||'';
+const rawName=String(player?.name??player?.n??'').trim();
+const normName=rawName.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const tokens=normName?normName.split(' ').filter(Boolean):[];
+const hasFmId=(typeof isRealFmId==='function')?isRealFmId(player?.id):/^\d+$/.test(String(player?.id??'').trim());
+const isMononymNoId=(!hasFmId&&tokens.length>0&&tokens.length<2);
 
 return html`<div class=${'br-panel'+(compact?' compact':'')} role="region" aria-label="Ponte de leitura cruzada entre motores">
  <div class="br-hd">
@@ -309,28 +321,30 @@ return html`<div class=${'br-panel'+(compact?' compact':'')} role="region" aria-
    </div>
   </div>
 
-  <div class=${'br-card'+(!mbHit?(match.mbAmbiguous?' is-amb':' is-empty'):'')}>
+  <div class=${'br-card'+(!mbHit?(match.mbAmbiguous||isMononymNoId?' is-amb':' is-empty'):'')}>
    <div class="br-card-hd">
     <span class="br-badge mb">[MB TOPSIS]</span>
-    ${mbHit&&html`<span class="br-note">${mbHit.sheetName||''}</span>`}
+    ${mbHit&&html`<span class="br-note">${mbHit.sheetName||mbMetaLabel||''}</span>`}
+    ${!mbHit&&mbMetaLabel&&html`<span class="br-note" title=${mbMetaLabel}>${mbMetaLabel.length>18?mbMetaLabel.slice(0,17)+'…':mbMetaLabel}</span>`}
    </div>
    ${mbHit?html`<div class="br-metrics">
     <div class="br-metric"><span class="br-metric-lbl">TOPSIS</span><span class="br-metric-val" style=${{color:'#d8b4fe'}}>${brFmtNum(mbHit.score,1)}</span></div>
     <div class="br-metric"><span class="br-metric-lbl">Trif.</span><span class="br-metric-val">${mbHit.trifecta?'Sim':'—'}</span></div>
     <div class="br-metric"><span class="br-metric-lbl">Elite</span><span class="br-metric-val">${mbHit.elite?'Sim':'—'}</span></div>
-   </div>`:html`<div class="br-note">${match.mbAmbiguous?'Match ambíguo — vínculo automático bloqueado por segurança.':hubData?.mbDataset?'Sem vínculo em [MB TOPSIS].':'Nenhuma base Moneyball carregada.'}</div>`}
+   </div>`:html`<div class="br-note">${match.mbAmbiguous?'Match ambíguo — vínculo automático bloqueado por segurança.':isMononymNoId?'Nome único sem ID FM — vínculo automático bloqueado por segurança.':hubData?.mbDataset?'Sem vínculo em [MB TOPSIS].':'Nenhuma base Moneyball carregada.'}</div>`}
   </div>
 
-  <div class=${'br-card'+(!devHit?(match.devAmbiguous?' is-amb':' is-empty'):'')}>
+  <div class=${'br-card'+(!devHit?(match.devAmbiguous||isMononymNoId?' is-amb':' is-empty'):'')}>
    <div class="br-card-hd">
     <span class="br-badge dev">[DEV IOA]</span>
     ${devHit&&html`<span class="br-note">${devHit.abSource==='formula-js'?'JS':devHit.abSource==='excel-cached'?'Excel':'—'}</span>`}
+    ${!devHit&&devMetaLabel&&html`<span class="br-note" title=${devMetaLabel}>${devMetaLabel.length>18?devMetaLabel.slice(0,17)+'…':devMetaLabel}</span>`}
    </div>
    ${devHit?html`<div class="br-metrics">
     <div class="br-metric"><span class="br-metric-lbl">J</span><span class="br-metric-val" style=${{color:'#7dd3fc'}}>${brFmtNum(devHit.j,1)}</span></div>
     <div class="br-metric"><span class="br-metric-lbl">IOA</span><span class="br-metric-val" style=${{color:'#fde68a'}}>${brFmtNum(devHit.ioa,1)}</span></div>
     <div class="br-metric"><span class="br-metric-lbl">AB</span><span class="br-metric-val" style=${{color:'#6ee7b7'}}>${brFmtNum(devHit.ab,1)}</span></div>
-   </div>`:html`<div class="br-note">${match.devAmbiguous?'Match ambíguo — vínculo automático bloqueado por segurança.':hubData?.devDataset?'Sem vínculo em [DEV IOA].':'Nenhuma base Desenvolvimento carregada.'}</div>`}
+   </div>`:html`<div class="br-note">${match.devAmbiguous?'Match ambíguo — vínculo automático bloqueado por segurança.':isMononymNoId?'Nome único sem ID FM — vínculo automático bloqueado por segurança.':hubData?.devDataset?'Sem vínculo em [DEV IOA].':'Nenhuma base Desenvolvimento carregada.'}</div>`}
   </div>
  </div>
 

@@ -57,7 +57,7 @@
 |---|---:|---:|---:|---:|
 | **William Sutton-Bangura** | **`61,24`** | **`100,39`** | **`101,88`** | `±0,01` |
 
-> **Nota R5 (`2026-12-27`):** `Desenvolvimento de Jogadores.xlsx` não está presente neste repositório/workspace. O Golden Test permanece com status honesto **`PENDENTE DE FIXTURE REAL`** em `DevEngine.checkGoldenTest` e na aba **Auditoria & Golden Test** (recusando fallback `abExcel` como aprovação) até importação da planilha real. As equações sigmóide acima foram verificadas via fixture sintética em Node `vm` (`CA=83, CP=164, Idade=18, Amb=11, Cons=7, Prof=12, Det=13, ProbLes=9, I=0.22` → `J=61,24`, `IOA=100,39`, `AB=101,88`, vs. bug Excel `0,03`).
+> **Nota R6 (`2026-12-27`):** As fórmulas `[DEV IOA]` de `21-dev-engine-ioa.js` foram **auditadas externamente** sobre as **100 linhas válidas** da planilha real `Desenvolvimento de Jogadores.xlsx`, com **0 divergências** em `E / F / G / H / AA / J / K / IOA`, e `William Sutton-Bangura` reproduzindo **`J = 61,24`**, **`IOA = 100,39`** e **`AB = 101,88`** (vs. bug Excel `0,03`). Dentro do aplicativo, o selo permanece honestamente como **`PENDENTE DE FIXTURE REAL`** enquanto a planilha não estiver carregada em `IndexedDB` (`dev_raw_datasets`), e `checkGoldenTest` continua recusando fallback `abExcel`.
 
 - **Tratamento de `null` / campos vazios (Lei #4):** colunas vazias, `"-"` ou não-numéricas retornam `null` / `'—'` explícito. **Zero fallback numérico inventado.**
 
@@ -101,4 +101,4 @@ Nenhum gráfico usa Chart.js, D3 ou canvas externo. Todos os 9 gráficos origina
 ## 4. Isolamento com `[FM v6]`
 - Zero alteração em `public/js/04-engine-v6.js` e `07-engine-v66-dna.js`.
 - Escalas distintas (`Idx Liga`/`Idx Pos`/`OVR`, `TOPSIS` e `J`/`IOA`/`AB`) sempre carregam **badge de motor** explícita quando exibidas lado a lado.
-- Exportação `.xlsx` usa `FluScoutOfflineXlsx` (`5.279 B`, OOXML nativo offline).
+- Exportação `.xlsx` usa `FluScoutOfflineXlsx` (`public/js/26-offline-xlsx-export.js`, `18.689 B`, OOXML nativo offline — ZIP STORE + CRC-32 IEEE 802.3, zero CDN, zero SheetJS).

@@ -2,7 +2,7 @@ function App(){
 const[plans,setPlans]=useState(load),[cid,setCid]=useState(()=>loadCur(plans));const[settingsOpen,setSettingsOpen]=useState(false),[themeOpen,setThemeOpen]=useState(false),[drawerOpen,setDrawerOpen]=useState(false);const[route,setRoute]=useState(()=>{
 const rawTab=uiLoad('pe_ui_last_tab','inicio');const rawSub=uiLoad('pe_ui_last_subtab','');const mapped=mapLegacyRoute(rawTab);const tabMeta=SUPER_TABS.find(t=>t.id===mapped.tab)||SUPER_TABS[0];const validSub=tabMeta.subs.some(s=>s.id===rawSub)?rawSub:(mapped.sub||(tabMeta.subs[0]?.id||''));
 return{tab:tabMeta.id,sub:validSub};});const[sidebarCollapsed,setSidebarCollapsed]=useState(()=>uiLoad('pe_ui_sidebar_collapsed','0')==='1');const prevCollapsedRef=React.useRef(null);const[sel,setSel]=useState(null),[cmpOpen,setCmpOpen]=useState(false),[cmdOpen,setCmdOpen]=useState(false);
-const[posFilter,setPosFilter]=useState('all'),[ageFilter,setAgeFilter]=useState(null);const[perfViz,setPerfViz]=useState('pareto');const[hubRev,setHubRev]=useState(0);const bumpHub=()=>setHubRev(v=>v+1);const[hubData,setHubData]=useState({mbDataset:null,devDataset:null});const[inspPlayer,setInspPlayer]=useState(null),[diagMsg,setDiagMsg]=useState(''),[storageWarn,setStorageWarn]=useState('');const{shown:viewRoute,phase:routePhase}=useDeferredRoute(route);
+const[posFilter,setPosFilter]=useState('all'),[ageFilter,setAgeFilter]=useState(null);const[perfViz,setPerfViz]=useState('pareto');const[hubRev,setHubRev]=useState(0);const bumpHub=()=>setHubRev(v=>v+1);const[hubData,setHubData]=useState({mbDataset:null,devDataset:null,mbMetaLabel:'',devMetaLabel:''});const[focusTarget,setFocusTarget]=useState(null);const consumeFocus=React.useCallback(()=>setFocusTarget(null),[]);const[inspPlayer,setInspPlayer]=useState(null),[diagMsg,setDiagMsg]=useState(''),[storageWarn,setStorageWarn]=useState('');const{shown:viewRoute,phase:routePhase}=useDeferredRoute(route);
 useEffect(()=>{try{localStorage.setItem('pe_plans_fm24',JSON.stringify(plans));localStorage.setItem('pe_cur_fm24',cid);setStorageWarn('')}catch(e){console.warn('Storage cheio',e);setStorageWarn('Armazenamento local (localStorage) cheio! Exporte seu plano em JSON ou remova planos antigos para não perder alterações.')}},[plans,cid]);
 useEffect(()=>{uiSave('pe_ui_sidebar_collapsed',sidebarCollapsed?'1':'0')},[sidebarCollapsed]);useEffect(()=>{uiSave('pe_ui_last_tab',route.tab);uiSave('pe_ui_last_subtab',route.sub||'')},[route]);const d=norm(plans.find(p=>p.id===cid)||plans[0]);const u=fn=>setPlans(ps=>ps.map(p=>{if(p.id!==d.id)return p;const n=structuredClone(p);fn(n);return n}));const clubTokens=useMemo(()=>deriveClubTokens(d.clubTheme),[d.clubTheme?.c1,d.clubTheme?.c2,d.clubTheme?.c3,d.clubTheme?.intensity]);useEffect(()=>{applyClubTokens(clubTokens)},[clubTokens]);useEffect(()=>{
 const imgEl=document.getElementById('lg-refract-img');if(!imgEl||imgEl.getAttribute('href'))return;if(window.innerWidth>=1024){
@@ -47,15 +47,29 @@ const[mbRec,devRec]=await Promise.all([
 mbMetas?.[0]?.id?HubDB.get('mb_raw_datasets',mbMetas[0].id):Promise.resolve(null),
 devMetas?.[0]?.id?HubDB.get('dev_raw_datasets',devMetas[0].id):Promise.resolve(null)
 ]);
-if(!cancelled)setHubData({mbDataset:mbRec?.payload||null,devDataset:devRec?.payload||null});
+if(!cancelled)setHubData({
+mbDataset:mbRec?.payload||null,
+devDataset:devRec?.payload||null,
+mbMetaLabel:mbRec?.label||mbRec?.sourceFile||mbMetas?.[0]?.label||mbMetas?.[0]?.sourceFile||'',
+devMetaLabel:devRec?.label||devRec?.sourceFile||devMetas?.[0]?.label||devMetas?.[0]?.sourceFile||''
+});
 }catch(e){}
 })();
 return()=>{cancelled=true;};
 },[hubRev]);
+const mbFlat=useMemo(()=>{
+if(typeof HubBridge!=='object'||!HubBridge||!hubData.mbDataset)return[];
+return HubBridge.flattenMbDataset(hubData.mbDataset);
+},[hubData.mbDataset]);
+const devFlat=useMemo(()=>{
+if(typeof HubBridge!=='object'||!HubBridge||!hubData.devDataset)return[];
+return HubBridge.flattenDevDataset(hubData.devDataset);
+},[hubData.devDataset]);
+const hubDataFull=useMemo(()=>({...hubData,mbFlat,devFlat}),[hubData,mbFlat,devFlat]);
 const unifiedIndex=useMemo(()=>{
 if(typeof HubBridge!=='object'||!HubBridge)return[];
-return HubBridge.buildUnifiedIndex({fmPlayers:d.imp||[],mbDataset:hubData.mbDataset,devDataset:hubData.devDataset,scoresObj});
-},[d.imp,hubData.mbDataset,hubData.devDataset,scoresObj]);
+return HubBridge.buildUnifiedIndex({fmPlayers:d.imp||[],mbDataset:hubData.mbDataset,devDataset:hubData.devDataset,mbFlat,devFlat,scoresObj});
+},[d.imp,hubData.mbDataset,hubData.devDataset,mbFlat,devFlat,scoresObj]);
 const budgetBridgeSteps=useMemo(()=>{
 if(typeof HubBridge!=='object'||!HubBridge)return[];
 return HubBridge.buildBudgetBridgeSteps(budget,{cur});
@@ -82,7 +96,7 @@ if(viewRoute.tab==='formacao'){
 return html`<div key=${'stage-form-'+viewRoute.sub} class="view-stage">${viewRoute.sub==='profundidade'&&html`<div class="stagger-1"><${DepthBoard} d=${d} u=${u} scoresObj=${scoresObj} chartPalette=${chartPalette} onInspect=${setInspPlayer} onExploreMarket=${exploreMarketSector}/></div>`}
 ${viewRoute.sub==='saidas'&&html`<div class="stagger-1"><${MovementSection} d=${d} u=${u} scoresObj=${scoresObj} budget=${budget} onInspect=${setInspPlayer}/></div>`}
 ${viewRoute.sub==='observados'&&html`<div class="stagger-1" style=${{display:'flex',flexDirection:'column',gap:16}}><${Squad} d=${d} u=${u} k="fut" heads=${d.fheads} rate=${false}/><${Dicas} d=${d} u=${u} alerts=${alerts}/></div>`}
-${viewRoute.sub==='desenvolvimento'&&html`<div class="stagger-1"><${DevWorkspace} d=${d} u=${u} hubRev=${hubRev} bumpHub=${bumpHub} onOpenSettings=${()=>setSettingsOpen(true)}/></div>`}
+${viewRoute.sub==='desenvolvimento'&&html`<div class="stagger-1"><${DevWorkspace} d=${d} u=${u} hubRev=${hubRev} bumpHub=${bumpHub} focusTarget=${focusTarget?.motor==='dev'?focusTarget:null} onConsumeFocus=${consumeFocus} onOpenSettings=${()=>setSettingsOpen(true)}/></div>`}
 </div>`;}
 if(viewRoute.tab==='salarios'){
 return html`<div key=${'stage-sal-'+viewRoute.sub} class="view-stage">${viewRoute.sub==='visao'&&html`<div class="stagger-1"><${SalariosVisao} d=${d} u=${u} budget=${budget} onInspect=${setInspPlayer} goSub=${s=>goTab('salarios',s)}/></div>`}
@@ -104,7 +118,7 @@ ${viewRoute.sub==='comparar'&&html`<div class="stagger-1" style=${{display:'flex
 if(viewRoute.tab==='mercado'){
 return html`<div key=${'stage-mer-'+viewRoute.sub} class="view-stage">
 ${viewRoute.sub==='moneyball'
-?html`<div class="stagger-1"><${MoneyballWorkspace} d=${d} u=${u} hubRev=${hubRev} bumpHub=${bumpHub} onOpenSettings=${()=>setSettingsOpen(true)}/></div>`
+?html`<div class="stagger-1"><${MoneyballWorkspace} d=${d} u=${u} hubRev=${hubRev} bumpHub=${bumpHub} focusTarget=${focusTarget?.motor==='mb'?focusTarget:null} onConsumeFocus=${consumeFocus} onOpenSettings=${()=>setSettingsOpen(true)}/></div>`
 :html`<div class="stagger-1"><${Imp} d=${d} u=${u} scoresObj=${scoresObj} posFilter=${posFilter} setPosFilter=${setPosFilter} ageFilter=${ageFilter} setAgeFilter=${setAgeFilter} onImportDiag=${setDiagMsg} onInspect=${setInspPlayer} tableHeight=${520}/></div>`}</div>`;}
 return html`<div key="stage-campo" class="view-stage"><${Campo} d=${d} u=${u}/></div>`;
 };return html`<${SwCtx.Provider} value=${{sel,setSel}}><datalist id="imp-names">${(d.imp||[]).map((r,i)=>html`<option key=${r.id||i} value=${buildImpOptionLabel(r,impNameCounts)}/>`)}</datalist><div class="os-shell">
@@ -129,6 +143,6 @@ ${diagMsg&&html`<div class="toast-banner"><span><b>Diagnóstico Pós-Importaçã
 </nav>
 ${sel&&route.tab!=='campo'&&html`<div class="hint">${sel.imp!=null?'Colocar '+(d.imp?.[sel.imp]?.n||'')+': clique no botão de troca do espaço desejado em Formação.':'Trocar '+(d[sel.k]?.[sel.ri]?.s[sel.si]?.n||'(vazio)')+': clique no botão de troca de outro jogador.'}</div>`}
 <${ClubThemePopover} open=${themeOpen} d=${d} u=${u} onClose=${()=>setThemeOpen(false)}/>
-<${ClubSettingsDrawer} open=${settingsOpen} d=${d} u=${u} plans=${plans} setPlans=${setPlans} setCid=${setCid} newPlan=${newPlan} expJson=${expJson} impJson=${impJson} onHubChange=${bumpHub} onClose=${()=>setSettingsOpen(false)}/><${MethodologyDrawer} open=${drawerOpen} d=${d} u=${u} scoresObj=${scoresObj} onClose=${()=>setDrawerOpen(false)}/><${CompareModal} open=${cmpOpen} d=${d} u=${u} act=${act} marketPool=${marketPool} scoresObj=${scoresObj} pctMaps=${pctMaps} onClose=${()=>setCmpOpen(false)}/><${PlayerModal} p=${inspPlayer} det=${inspPlayer?getDet(scoresObj,inspPlayer):null} d=${d} u=${u} pctMaps=${pctMaps} chartPalette=${chartPalette} scoresObj=${scoresObj} hubData=${hubData} goTab=${goTab} onClose=${()=>setInspPlayer(null)}/>
-<${CommandPalette} open=${cmdOpen} onClose=${()=>setCmdOpen(false)} d=${d} scoresObj=${scoresObj} goTab=${goTab} onInspect=${setInspPlayer} onOpenSettings=${()=>setSettingsOpen(true)} onOpenGuide=${()=>setDrawerOpen(true)} onAutoFill=${()=>u(x=>{x.form=autoFillFormDepth(x,scoresObj).form})} toggleSidebar=${()=>setSidebarCollapsed(v=>!v)} onExport=${expJson} unifiedIndex=${unifiedIndex} onSelectExternal=${it=>{if(it.motor==='mb')goTab('mercado','moneyball');else if(it.motor==='dev')goTab('formacao','desenvolvimento');else if(it.rawRef)setInspPlayer(it.rawRef);}}/><${ChartTooltipPortal}/></${SwCtx.Provider}>`;}
+<${ClubSettingsDrawer} open=${settingsOpen} d=${d} u=${u} plans=${plans} setPlans=${setPlans} setCid=${setCid} newPlan=${newPlan} expJson=${expJson} impJson=${impJson} onHubChange=${bumpHub} onClose=${()=>setSettingsOpen(false)}/><${MethodologyDrawer} open=${drawerOpen} d=${d} u=${u} scoresObj=${scoresObj} onClose=${()=>setDrawerOpen(false)}/><${CompareModal} open=${cmpOpen} d=${d} u=${u} act=${act} marketPool=${marketPool} scoresObj=${scoresObj} pctMaps=${pctMaps} onClose=${()=>setCmpOpen(false)}/><${PlayerModal} p=${inspPlayer} det=${inspPlayer?getDet(scoresObj,inspPlayer):null} d=${d} u=${u} pctMaps=${pctMaps} chartPalette=${chartPalette} scoresObj=${scoresObj} hubData=${hubDataFull} goTab=${goTab} onClose=${()=>setInspPlayer(null)}/>
+<${CommandPalette} open=${cmdOpen} onClose=${()=>setCmdOpen(false)} d=${d} scoresObj=${scoresObj} goTab=${goTab} onInspect=${setInspPlayer} onOpenSettings=${()=>setSettingsOpen(true)} onOpenGuide=${()=>setDrawerOpen(true)} onAutoFill=${()=>u(x=>{x.form=autoFillFormDepth(x,scoresObj).form})} toggleSidebar=${()=>setSidebarCollapsed(v=>!v)} onExport=${expJson} unifiedIndex=${unifiedIndex} onSelectExternal=${it=>{if(it.motor==='mb'){setFocusTarget({motor:'mb',id:String(it.id||''),sheetName:it.sheetName||'',name:it.name||'',ts:Date.now()});goTab('mercado','moneyball');}else if(it.motor==='dev'){setFocusTarget({motor:'dev',id:String(it.id||''),sheetName:it.sheetName||'',name:it.name||'',ts:Date.now()});goTab('formacao','desenvolvimento');}else if(it.rawRef)setInspPlayer(it.rawRef);}}/><${ChartTooltipPortal}/></${SwCtx.Provider}>`;}
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);

@@ -162,7 +162,7 @@ return{hit:null,method:null,ambiguous:true,candidates:exactNameHits};
 };
 
 /* Índice unificado somente-leitura para CommandPortal e telas de cruzamento */
-const buildUnifiedIndex=({fmPlayers=[],mbDataset=null,devDataset=null,scoresObj=null}={})=>{
+const buildUnifiedIndex=({fmPlayers=[],mbDataset=null,devDataset=null,mbFlat=null,devFlat=null,scoresObj=null}={})=>{
 const out=[];
 const fmArr=Array.isArray(fmPlayers)?fmPlayers:[];
 for(const p of fmArr){
@@ -185,7 +185,7 @@ subMetric:geral!==null?`Ger ${geral}`:'',
 rawRef:p
 });
 }
-const mbArr=flattenMbDataset(mbDataset);
+const mbArr=Array.isArray(mbFlat)?mbFlat:flattenMbDataset(mbDataset);
 for(const m of mbArr){
 out.push({
 motor:'mb',
@@ -195,13 +195,14 @@ name:m.name,
 club:m.club,
 pos:m.pos,
 age:m.age,
+sheetName:m.sheetName||'',
 metricLabel:'TOPSIS',
 metricVal:m.score,
 subMetric:m.trifecta?'Trifecta':(m.elite?'Elite':m.sheetName||''),
 rawRef:m.rawRef
 });
 }
-const devArr=flattenDevDataset(devDataset);
+const devArr=Array.isArray(devFlat)?devFlat:flattenDevDataset(devDataset);
 for(const dv of devArr){
 out.push({
 motor:'dev',
@@ -211,6 +212,7 @@ name:dv.name,
 club:dv.club,
 pos:dv.pos,
 age:dv.age,
+sheetName:dv.sheetName||'',
 metricLabel:'AB',
 metricVal:dv.ab,
 subMetric:dv.ioa!==null?`IOA ${dv.ioa.toFixed(1)}`:(dv.j!==null?`J ${dv.j.toFixed(1)}`:''),
@@ -221,7 +223,7 @@ return out;
 };
 
 /* Encontra correspondências cruzadas seguras entre [FM v6], [MB TOPSIS] e [DEV IOA] */
-const findCrossMatches=(target,{fmPlayers=[],mbDataset=null,devDataset=null,scoresObj=null}={})=>{
+const findCrossMatches=(target,{fmPlayers=[],mbDataset=null,devDataset=null,mbFlat=null,devFlat=null,scoresObj=null}={})=>{
 const fmArr=(Array.isArray(fmPlayers)?fmPlayers:[]).map(p=>({
 id:getRowId(p),
 name:getRowName(p),
@@ -231,8 +233,8 @@ age:getRowAge(p),
 det:typeof getDet==='function'?getDet(scoresObj,p):null,
 rawRef:p
 }));
-const mbArr=flattenMbDataset(mbDataset);
-const devArr=flattenDevDataset(devDataset);
+const mbArr=Array.isArray(mbFlat)?mbFlat:flattenMbDataset(mbDataset);
+const devArr=Array.isArray(devFlat)?devFlat:flattenDevDataset(devDataset);
 
 const fmRes=matchOnePool(target,fmArr);
 const mbRes=matchOnePool(target,mbArr);
@@ -271,7 +273,7 @@ const total=isFin(budgetSummary.caixaTransferenciasProjetado)
 const steps=[
 {key:'base',label:'Caixa Atual',delta:base,kind:'base',cur}
 ];
-if(vendas>0)steps.push({key:'vendas',label:`Vendas (${Math.round(budgetSummary.pctRet??0)}% ret.)`,delta:vendas,kind:'inc',cur});
+if(vendas>0)steps.push({key:'vendas',label:`Vendas (${Math.round(budgetSummary.pctRet??0)}%)`,delta:vendas,kind:'inc',cur});
 if(taxasEmp>0)steps.push({key:'emp',label:'Taxas Emp.',delta:taxasEmp,kind:'inc',cur});
 if(compras>0)steps.push({key:'compras',label:'Compras',delta:-compras,kind:'dec',cur});
 steps.push({key:'total',label:'Caixa Projetado',delta:total,kind:'total',cur});

@@ -98,7 +98,7 @@ return html`<div class="mb-modal-bg" onClick=${onClose} role="dialog" aria-modal
 </div>`;
 }
 
-function MoneyballWorkspace({d,u,hubRev=0,bumpHub,onOpenSettings}){
+function MoneyballWorkspace({d,u,hubRev=0,bumpHub,focusTarget=null,onConsumeFocus=null,onOpenSettings}){
 const[subTab,setSubTab]=useState('ranking');
 const[datasetsMeta,setDatasetsMeta]=useState([]);
 const[activeDsId,setActiveDsId]=useState('');
@@ -390,6 +390,101 @@ const cmpB=rowById.get(String(cmpBId))||sheetResult?.rows?.[1]||null;
 const shortlistPlayers=currentShortlist.map(id=>rowById.get(String(id))).filter(Boolean);
 const dossierPlayer=dossierPlayerId?rowById.get(String(dossierPlayerId)):null;
 
+/* Consome foco vindo do CommandPortal (Ctrl+K) sem loop */
+useEffect(()=>{
+if(!focusTarget||focusTarget.motor!=='mb'||!dataset)return;
+const targetSheet=focusTarget.sheetName&&dataset.sheetNames?.includes(focusTarget.sheetName)?focusTarget.sheetName:'';
+if(targetSheet&&activeSheet!==targetSheet){
+setActiveSheet(targetSheet);
+setSubTab('ranking');
+return;
+}
+if(!sheetResult?.rows?.length)return;
+const tid=String(focusTarget.id||'');
+const tName=MBEngine.normKey(focusTarget.name||'');
+const hit=sheetResult.rows.find(r=>tid&&String(r.id)===tid)||sheetResult.rows.find(r=>tName&&MBEngine.normKey(r.name)===tName);
+setSubTab('ranking');
+if(hit){
+setDossierPlayerId(String(hit.id));
+setMsg({kind:'info',text:`Foco via CommandPortal: ${hit.name} (${activeSheet}).`});
+}
+if(typeof onConsumeFocus==='function')onConsumeFocus();
+},[focusTarget,dataset,activeSheet,sheetResult]);
+
+/* Exportação OOXML .xlsx 100% offline (zero SheetJS / zero CDN) */
+const handleExportXlsx=()=>{
+if(typeof FluScoutOfflineXlsx!=='object'||!FluScoutOfflineXlsx){
+setMsg({kind:'bad',text:'Exportador offline .xlsx indisponível neste carregamento.'});
+return;
+}
+if(!sheetResult){
+setMsg({kind:'warn',text:'Nenhuma aba Moneyball carregada para exportar.'});
+return;
+}
+const sheets=[{
+name:`Ranking ${activeSheet||'MB'}`,
+headers:['#','ID','Atleta','Clube','Posição','Nac','Idade','Min','Score','TOPSIS','Euclidiana',`Salário Anual (${sourceCurActive||'origem'})`,'Valor Médio','G+A','Trifecta','Elite','Fronteira','Bucket Contrato','Cobertura %'],
+numStyles:[3,0,0,0,0,0,3,3,2,2,2,3,3,2,0,0,0,0,2],
+rows:filteredRows.map(r=>{
+const pm=paretoById.get(String(r.id));
+const cm=contractById.get(String(r.id));
+return[
+r.rank,r.id,r.name,r.club||'',r.pos||'',r.nat||'',r.age,r.mins,
+r.score,r.topsisScore,r.euclideanScore,r.salAnnual,r.valMid,r.ga,
+pm?.isTrifecta?'Sim':'Não',pm?.isElite?'Sim':'Não',pm?.isFrontier?'Sim':'Não',
+cm?.contractBucket||'',r.coveragePct
+];
+})
+}];
+if(shortlistPlayers.length>0){
+sheets.push({
+name:'Shortlist',
+headers:['ID','Atleta','Clube','Posição','Idade','Min','Score','Salário Anual','Valor Médio'],
+numStyles:[0,0,0,0,3,3,2,3,3],
+rows:shortlistPlayers.map(r=>[r.id,r.name,r.club||'',r.pos||'',r.age,r.mins,r.score,r.salAnnual,r.valMid])
+});
+}
+const preRows=(contracts?.rows||[]).filter(r=>r.contractBucket==='le6m'||r.contractBucket==='expired');
+if(preRows.length>0){
+sheets.push({
+name:'Pré-Contrato',
+headers:['ID','Atleta','Clube','Posição','Idade','Expira','Bucket','Score','Salário Anual'],
+numStyles:[0,0,0,0,3,0,0,2,3],
+rows:preRows.map(r=>[r.id,r.name,r.club||'',r.pos||'',r.age,r.expStr||r.contractEnd||'',r.contractBucket,r.score,r.salAnnual])
+});
+}
+sheets.push({
+name:'Resumo & Auditoria',
+headers:['Campo','Valor'],
+rows:[
+['Motor','[MB TOPSIS] · FLU SCOUT 7.5.1'],
+['Base Ativa',activeMeta?.label||dataset?.sourceFile||''],
+['Aba Ativa',activeSheet],
+['Método',cfg.method==='euclidean'?'Euclidiana':'TOPSIS'],
+['Winsorização',cfg.winsorEnabled?`Ativa (±${cfg.winsorZ}σ)`:'Desativada'],
+['Moeda Origem',sourceCurActive||'—'],
+['Moeda Painel',cur],
+['Registros Totais (aba)',sheetResult.stats.count],
+['Registros Filtrados',filteredRows.length],
+['Score Médio',sheetResult.stats.meanScore],
+['Score Mediana',sheetResult.stats.medianScore],
+['Top Score',sheetResult.stats.topScore],
+['Trifecta',pareto?.counts.trifecta??0],
+['Elite',pareto?.counts.elite??0],
+['Exportado em',new Date().toLocaleString('pt-BR')]
+]
+});
+const res=FluScoutOfflineXlsx.exportWorkbook({
+filename:`flu-scout-moneyball-${activeSheet||'ranking'}-${new Date().toISOString().slice(0,10)}.xlsx`,
+sheets
+});
+if(res.ok){
+setMsg({kind:'ok',text:`Exportado "${res.filename}" (${res.sheetCount} aba(s), ${res.rowCount} linha(s), ${(res.byteLength/1024).toFixed(1)} KB · offline sem SheetJS).`});
+}else{
+setMsg({kind:'bad',text:'Falha ao exportar .xlsx: '+(res.error||'erro desconhecido')});
+}
+};
+
 const setCompareSlot=(slot,id)=>{
 if(slot==='A')setCmpAId(String(id));
 else setCmpBId(String(id));
@@ -434,6 +529,7 @@ const renderTopbar=()=>html`<div class="mb-topbar">
    ${datasetsMeta.length>0&&html`<select class="mb-select" value=${activeDsId} onChange=${e=>setActiveDsId(e.target.value)} aria-label="Selecionar base Moneyball">
     ${datasetsMeta.map(m=>html`<option key=${m.id} value=${m.id}>${m.label||m.sourceFile} (${m.meta?.totalRows??0})</option>`)}
    </select>`}
+   ${dataset&&sheetResult&&html`<button class="btn-secondary btn-sm" onClick=${handleExportXlsx} title="Exportar Ranking, Shortlist, Pré-Contrato e Resumo em .xlsx offline"><${Icon} name="download" sz=${13}/> Exportar .xlsx</button>`}
    <button class="btn-ghost btn-sm" onClick=${onOpenSettings} title="Backup e stores do Hub"><${Icon} name="sliders" sz=${13}/> HubDB</button>
   </div>
  </div>

@@ -1,26 +1,24 @@
 # 11 — Protocolo Motion Flagship (Vigente R1 vs. Meta Futura)
 
-> **STATUS: REFERÊNCIA CANÔNICA UNIFICADA DE MOTION (Rodada 1 / Etapa E0.1)**
+> **STATUS: ATIVO EM PRODUÇÃO (Rodada 6 / Etapa E4B concluída)**
 >
-> Este documento unifica `.ai-docs/03`, `.ai-docs/06` e `.ai-docs/08`, eliminando divergências e separando explicitamente:
-> 1. **Tokens vigentes na R1** (lidos literalmente de `public/styles/obsidian-v2.css`).
-> 2. **Meta Flagship** para as próximas rodadas (R2+ — **não** aplicada na E0.1).
+> Este documento unifica `.ai-docs/03`, `.ai-docs/06` e `.ai-docs/08`, registrando os **tokens Motion Flagship** aplicados literalmente em `public/styles/obsidian-v2.css`, `public/styles/moneyball.css`, `public/styles/dev-ioa.css` e `public/js/02-theme-nav-icons.js`.
 
 ---
 
-## 1. Tabela Comparativa: Vigente na R1 vs. Meta Flagship Futura
-| Token / Comportamento | Vigente na R1 (`obsidian-v2.css`) | Meta Flagship (rodadas futuras R2+) |
+## 1. Tabela de Tokens: Baseline R1 vs. Motion Flagship Ativo (R6 / E4B)
+| Token / Comportamento | Baseline R1 (`obsidian-v2.css`) | Ativo na R6 / E4B (`obsidian-v2.css`) |
 |---|---|---|
 | Curva de entrada (`--ease-silky`) | `cubic-bezier(.16, 1, .3, 1)` | `cubic-bezier(.16, 1, .3, 1)` (preservada) |
 | Curva de saída (`--ease-exit`) | `cubic-bezier(.4, 0, 1, 1)` | `cubic-bezier(.4, 0, 1, 1)` (preservada) |
-| Saída de rota (`--dur-route-out`) | `280ms` | **`280–320ms`** (saída rápida e nítida) |
-| Entrada de rota (`--dur-route-in`) | `680ms` | **`820–960ms`** (entrada cinematográfica assimétrica) |
-| Entrada de modal (`--dur-modal-in`) | `440ms` | `440–520ms` |
-| Saída de modal (`--dur-modal-out`) | `300ms` | `260–300ms` |
-| Hover (`--dur-hover`) | `340ms` | `280–340ms` |
-| Sidebar retrátil (`--dur-sidebar`) | `440ms` | `400–460ms` |
-| Troca de tema (`--dur-theme`) | `680ms` | `640–720ms` |
-| Stagger de blocos irmãos | classes `.stagger-*` | **`35–55ms`** por item, **limitado a 6 itens** por bloco |
+| Saída de rota (`--dur-route-out`) | `280ms` | **`280ms`** (saída rápida e nítida) |
+| Entrada de rota (`--dur-route-in`) | `680ms` | **`860ms`** (entrada cinematográfica assimétrica) |
+| Entrada de modal (`--dur-modal-in`) | `440ms` | **`480ms`** |
+| Saída de modal (`--dur-modal-out`) | `300ms` | **`280ms`** |
+| Hover (`--dur-hover`) | `340ms` | **`300ms`** |
+| Sidebar retrátil (`--dur-sidebar`) | `440ms` | **`420ms`** |
+| Troca de tema (`--dur-theme`) | `680ms` | **`680ms`** |
+| Stagger de blocos irmãos | `.stagger-1..2` (`0/80ms`) | **`.stagger-1..6`** (`45ms` passo: `0/45/90/135/180/225ms`, máx. 6 itens) |
 
 ---
 
@@ -57,6 +55,7 @@ Quando o usuário ativa movimento reduzido, as durações colapsam para **`0ms�
 
 ## 5. Orquestração `useDeferredRoute` + `usePresence`
 Localizados em `public/js/02-theme-nav-icons.js`:
-- **Unmount seguro:** `usePresence(open, durationMs = 300)` mantém overlays/modais/drawers montados com `.is-closing` durante a animação de saída antes da desmontagem; `PlayerModal` preserva o último atleta em `lastRef` e executa hooks incondicionalmente.
-- **Cancelamento de timers e `rAF`:** tanto `useDeferredRoute` quanto `usePresence` retornam funções de cleanup que executam `clearTimeout` e `cancelAnimationFrame` em mudanças rápidas de aba ou desmontagem, evitando estados presos em `.is-exiting` ou vazamento de memória.
+- **Unmount seguro:** `usePresence(open, durationMs = 280)` mantém overlays/modais/drawers montados com `.is-closing` durante a animação de saída antes da desmontagem; `CommandPalette` alinhado a `280ms`; `PlayerModal` preserva o último atleta em `lastRef` e executa hooks incondicionalmente.
+- **Cancelamento de timers e `rAF`:** tanto `useDeferredRoute` (`280ms` out / `880ms` in) quanto `usePresence` retornam funções de cleanup que executam `clearTimeout` e `cancelAnimationFrame` em mudanças rápidas de aba ou desmontagem, evitando estados presos em `.is-exiting` ou vazamento de memória.
 - **Bloqueio de flash branco:** o fundo Obsidian (`#08090c` + `.obsidian-backdrop`) permanece sempre montado abaixo de `.route-stage`; a troca de `shown` ocorre apenas após a conclusão de `exiting`, seguida de double-`rAF` (com guarda `48ms`) antes de aplicar `entering`.
+- **Modais dos módulos `FLU SCOUT`:** `.mb-modal-bg`/`.mb-modal` (`moneyball.css`) e `.dev-modal-bg`/`.dev-modal` (`dev-ioa.css`) usam animações exclusivamente em `opacity` e `transform` (zero `backdrop-filter`, zero `blur`).

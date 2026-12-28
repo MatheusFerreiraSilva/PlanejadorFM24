@@ -50,7 +50,7 @@ return html`<div class="dev-modal-bg" onClick=${onClose} role="dialog" aria-moda
 </div>`;
 }
 
-function DevWorkspace({d,u,hubRev=0,bumpHub,onOpenSettings}){
+function DevWorkspace({d,u,hubRev=0,bumpHub,focusTarget=null,onConsumeFocus=null,onOpenSettings}){
 const[subTab,setSubTab]=useState('ranking');
 const[datasetsMeta,setDatasetsMeta]=useState([]);
 const[activeDsId,setActiveDsId]=useState('');
@@ -289,6 +289,83 @@ return[...prev,sid];
 
 const dossierPlayer=useMemo(()=>evalRes?.rows?.find(r=>String(r.id)===String(dossierId))||null,[evalRes,dossierId]);
 
+/* Consome foco vindo do CommandPortal (Ctrl+K) sem loop */
+useEffect(()=>{
+if(!focusTarget||focusTarget.motor!=='dev'||!dataset)return;
+const targetSheet=focusTarget.sheetName&&dataset.sheetNames?.includes(focusTarget.sheetName)?focusTarget.sheetName:'';
+if(targetSheet&&activeSheet!==targetSheet){
+setActiveSheet(targetSheet);
+setSubTab('ranking');
+return;
+}
+if(!evalRes?.rows?.length)return;
+const tid=String(focusTarget.id||'');
+const tName=DevEngine.normKey(focusTarget.name||'');
+const hit=evalRes.rows.find(r=>tid&&String(r.id)===tid)||evalRes.rows.find(r=>tName&&DevEngine.normKey(r.name)===tName);
+setSubTab('ranking');
+if(hit){
+setDossierId(String(hit.id));
+setMsg({kind:'info',text:`Foco via CommandPortal: ${hit.name}.`});
+}
+if(typeof onConsumeFocus==='function')onConsumeFocus();
+},[focusTarget,dataset,activeSheet,evalRes]);
+
+/* Exportação OOXML .xlsx 100% offline (zero SheetJS / zero CDN) */
+const handleExportXlsx=()=>{
+if(typeof FluScoutOfflineXlsx!=='object'||!FluScoutOfflineXlsx){
+setMsg({kind:'bad',text:'Exportador offline .xlsx indisponível neste carregamento.'});
+return;
+}
+if(!evalRes?.rows?.length){
+setMsg({kind:'warn',text:'Nenhum atleta carregado em [DEV IOA] para exportar.'});
+return;
+}
+const sheets=[{
+name:'Ranking DEV IOA',
+headers:['ID','Atleta','Clube','Posição','Idade','Min','CA','CP','J','IOA','AB JS','abExcel','abDiff','Origem AB','E','F','G','H','K','AA','fatorCons','ageMult','AE','Rating Num','tierExcel','missingInputs'],
+numStyles:[0,0,0,0,3,3,3,3,2,2,2,2,2,0,2,2,2,2,2,2,2,2,2,2,0,0],
+rows:filteredRows.map(r=>[
+r.id,r.name,r.club||'',r.pos||'',r.age,r.mins,r.ca,r.cp,
+r.j,r.ioa,r.abCalc,r.abExcel,r.abDiff,r.abSource||'',
+r.E,r.F,r.G,r.H,r.K,r.aa,r.fatorCons,r.ageMult,r.ae,
+r.rating,r.tierExcel||'',
+Array.isArray(r.missingInputs)&&r.missingInputs.length?r.missingInputs.join(', '):''
+])
+}];
+const alertRows=[];
+evalRes.rows.forEach(r=>{
+if(r.abDiff!==null&&Math.abs(r.abDiff)>0.05)alertRows.push([r.id,r.name,'Divergência AB vs Excel',`JS ${r.abCalc} vs Excel ${r.abExcel} (Δ ${r.abDiff})`]);
+if(Array.isArray(r.missingInputs)&&r.missingInputs.length)alertRows.push([r.id,r.name,'Inputs Ausentes',r.missingInputs.join(', ')]);
+if(r.lowSample)alertRows.push([r.id,r.name,'Amostra Baixa',`${r.mins??0} min (< ${cfg.minMins})`]);
+});
+if(alertRows.length>0){
+sheets.push({
+name:'Alertas & Auditoria',
+headers:['ID','Atleta','Tipo','Detalhe'],
+rows:alertRows
+});
+}
+if(snapshots.length>0){
+sheets.push({
+name:'Snapshots',
+headers:['Data','Rótulo','ID Atleta','Atleta','AB','IOA','J','AE'],
+numStyles:[0,0,0,0,2,2,2,2],
+rows:snapshots.flatMap(sn=>(Array.isArray(sn.rows)?sn.rows:[]).map(r=>[
+sn.date||'',sn.label||'',r.id,r.name,r.ab,r.ioa,r.j,r.ae
+]))
+});
+}
+const res=FluScoutOfflineXlsx.exportWorkbook({
+filename:`flu-scout-dev-ioa-${new Date().toISOString().slice(0,10)}.xlsx`,
+sheets
+});
+if(res.ok){
+setMsg({kind:'ok',text:`Exportado "${res.filename}" (${res.sheetCount} aba(s), ${res.rowCount} linha(s), ${(res.byteLength/1024).toFixed(1)} KB · offline sem SheetJS).`});
+}else{
+setMsg({kind:'bad',text:'Falha ao exportar .xlsx: '+(res.error||'erro desconhecido')});
+}
+};
+
 const calcResult=useMemo(()=>{
 const ca=DevEngine.parseDevNum(calcCA);
 const cp=DevEngine.parseDevNum(calcCP);
@@ -356,6 +433,7 @@ return html`<div class="dev-shell">
     ${datasetsMeta.length>1&&html`<select class="dev-select" value=${activeDsId} onChange=${e=>setActiveDsId(e.target.value)} aria-label="Selecionar base de desenvolvimento">
      ${datasetsMeta.map(m=>html`<option key=${m.id} value=${m.id}>${m.label||m.sourceFile}</option>`)}
     </select>`}
+    ${evalRes?.rows?.length>0&&html`<button class="btn-secondary btn-sm" onClick=${handleExportXlsx} title="Exportar Ranking [DEV IOA], Alertas e Snapshots em .xlsx offline"><${Icon} name="download" sz=${13}/> Exportar .xlsx</button>`}
     <label class="btn-secondary btn-sm dev-file-lbl">
      <${Icon} name="upload" sz=${13}/> ${importing?'Lendo…':'Importar Base'}
      <input type="file" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.txt" disabled=${importing} onChange=${handleImportFile} aria-label="Importar nova planilha de desenvolvimento"/>

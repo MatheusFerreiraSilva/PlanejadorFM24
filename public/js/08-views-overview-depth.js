@@ -296,7 +296,7 @@ const r=rw.row,catCol=cc(d,ptype(r.pos));const resList=rw.reserves.map((m,idx)=>
 </div></div></div></div>`;})}
 </div><${TacticalDNAPanel} d=${d} scoresObj=${scoresObj} chartPalette=${chartPalette} onExploreMarket=${onExploreMarket}/><${SlotPickerModal} target=${picker} d=${d} u=${u} scoresObj=${scoresObj} onClose=${()=>setPicker(null)}/></div>`;}
 function CommandPalette({open,onClose,d,scoresObj,goTab,onInspect,onOpenSettings,onOpenGuide,onAutoFill,toggleSidebar,onExport,unifiedIndex=null,onSelectExternal=null}){
-const{mounted,closing}=usePresence(open,260);const[q,setQ]=useState('');const[activeIdx,setActiveIdx]=useState(0);const inputRef=React.useRef(null);useEffect(()=>{
+const{mounted,closing}=usePresence(open,280);const[q,setQ]=useState('');const[activeIdx,setActiveIdx]=useState(0);const inputRef=React.useRef(null);useEffect(()=>{
 if(open){setQ('');setActiveIdx(0);setTimeout(()=>inputRef.current?.focus(),30)}
 },[open]);const items=useMemo(()=>{
 if(!open)return[];const qn=nz(q);const out=[];const act=getSquadPool(d.imp,d.myClub,d.impMode,d.club);const mkt=getMarketPool(d.imp,d.myClub,d.impMode,d.club);const allP=[...act.map(p=>({p,isMkt:false})),...mkt.map(p=>({p,isMkt:true}))];const matchedP=allP.filter(({p})=>!qn||nz(p.n).includes(qn)||nz(p.pos).includes(qn)||nz(p.club).includes(qn))
@@ -314,11 +314,11 @@ run:()=>onInspect(p)
 });});
 if(Array.isArray(unifiedIndex)&&unifiedIndex.length){
 const extItems=unifiedIndex.filter(it=>it&&(it.motor==='mb'||it.motor==='dev')&&(!qn||nz(it.name).includes(qn)||nz(it.pos).includes(qn)||nz(it.club).includes(qn)||nz(it.badge).includes(qn)));
-extItems.filter(it=>it.motor==='mb').slice(0,qn?6:3).forEach(it=>{
+extItems.filter(it=>it.motor==='mb').slice(0,qn?6:3).forEach((it,idx)=>{
 const mv=typeof it.metricVal==='number'&&Number.isFinite(it.metricVal)?it.metricVal.toLocaleString('pt-BR',{maximumFractionDigits:1}):'—';
 out.push({
 group:'Hub Unificado · [MB TOPSIS]',
-id:`ext-mb-${it.id}-${it.name}`,
+id:`ext-mb-${it.sheetName||it.subMetric||'s'}-${it.id}-${it.name}-${idx}`,
 label:it.name,
 sub:`${it.pos||'—'} · ${it.club||'—'} · ${it.metricLabel||'TOPSIS'} ${mv}${it.subMetric?' · '+it.subMetric:''}`,
 motor:'mb',
@@ -326,11 +326,11 @@ motorBadge:'[MB TOPSIS]',
 badge:'Moneyball',
 run:()=>onSelectExternal?onSelectExternal(it):goTab('mercado','moneyball')
 });});
-extItems.filter(it=>it.motor==='dev').slice(0,qn?6:3).forEach(it=>{
+extItems.filter(it=>it.motor==='dev').slice(0,qn?6:3).forEach((it,idx)=>{
 const mv=typeof it.metricVal==='number'&&Number.isFinite(it.metricVal)?it.metricVal.toLocaleString('pt-BR',{maximumFractionDigits:1}):'—';
 out.push({
 group:'Hub Unificado · [DEV IOA]',
-id:`ext-dev-${it.id}-${it.name}`,
+id:`ext-dev-${it.sheetName||it.subMetric||'s'}-${it.id}-${it.name}-${idx}`,
 label:it.name,
 sub:`${it.pos||'—'} · ${it.club||'—'} · ${it.metricLabel||'AB'} ${mv}${it.subMetric?' · '+it.subMetric:''}`,
 motor:'dev',

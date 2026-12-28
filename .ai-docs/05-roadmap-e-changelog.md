@@ -1,9 +1,9 @@
 # 05 — Roadmap e Changelog (`v5 → v6+`)
 
 ## Status Atual
-- **Versão em execução:** **`v7.0` Telemetry Studio + Hub Unificado Moneyball V4.9 (`E1`) + Desenvolvimento `[DEV IOA]` (`E2`) + Ponte de 3 Motores (`E3`)** em `/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa,hub-bridge}.css` + `public/js/01..25` (React `18.3.1` + `htm 3.1.1`, zero bundler).
-- **Rodada concluída:** **Rodada 5 / E3 (`2026-12-27`) — Saneamento R4 (`[DEV IOA]` Sigmóide Real) + Ponte de 3 Motores (`HubBridge`) + `CommandPortal` (`Ctrl+K`) + `WaterfallBridgeSVG` / `RingDonutSVG` (9/9 SVG)** *(Golden Test `William Sutton-Bangura` reportado honestamente como **`PENDENTE DE FIXTURE REAL`** — `Desenvolvimento de Jogadores.xlsx` ausente no workspace; matemática validada via fixture sintética em Node `vm`)*.
-- **PRÓXIMA ETAPA:** **R6 (`E4`) — Exportação `.xlsx` offline (`FluScoutOfflineXlsx`) + Motion Flagship (`.ai-docs/11`)**. *(Não iniciada.)*
+- **Versão em execução:** **`v7.0` Telemetry Studio + Hub Unificado Moneyball V4.9 (`E1`) + Desenvolvimento `[DEV IOA]` (`E2`) + Ponte de 3 Motores (`E3`) + Exportação `.xlsx` Offline & Motion Flagship (`E4`)** em `/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa,hub-bridge}.css` + `public/js/01..26` (React `18.3.1` + `htm 3.1.1`, zero bundler).
+- **Rodada concluída:** **Rodada 6 / E4 (`2026-12-27`) — Saneamento R5 + `FluScoutOfflineXlsx` (`26-offline-xlsx-export.js`) + Motion Flagship (`.ai-docs/11`)** *(fórmulas `[DEV IOA]` auditadas externamente nas 100 linhas válidas da planilha real; dentro do app o selo permanece `'PENDENTE DE FIXTURE REAL'` enquanto o arquivo não estiver carregado no `IndexedDB`)*.
+- **PRÓXIMA ETAPA:** **R7 (`E5`) — Auditoria final ponta a ponta, regressão zero, performance 60 fps e trava de versão**. *(Não iniciada.)*
 
 ---
 
@@ -182,4 +182,22 @@
   - `public/js/25-hub-charts-svg.js` (`15.584 B`) — `computeWaterfallLayout`, `WaterfallBridgeSVG`, `RingDonutSVG` (**9/9 SVG** completos) e `PlayerCrossEnginePanel`.
 - **Integrações cirúrgicas:** `08-views-overview-depth.js` (`65.390 B → 67.002 B`, `CommandPortal` com `[FM v6]`/`[MB TOPSIS]`/`[DEV IOA]`), `09-views-perf-modals.js` (`54.066 B → 54.342 B`, `PlayerCrossEnginePanel` no `PlayerModal`), `12-views-club-salarios-rank.js` (`33.177 B → 34.180 B`, `RingDonutSVG` em `SalariosVisao`), `16-hub-shell-views.js` (`17.489 B → 17.655 B`, badge `R5 · E3 Ativo` + botão `CommandPortal (Ctrl+K)`), `13-app-bootstrap.js` (`21.908 B → 24.301 B`, leitura lazy `HubDB`, `unifiedIndex`, `WaterfallBridgeSVG` em `salarios/orcamento`, card somente-leitura em `desempenho/comparar` preservando `10-views-market-dados.js` em **`0 B`** diff) e `index.html` (`4.118 B → 4.390 B`, `hub-bridge.css`, scripts `24..25` antes de `13`, `pe_boot_retry`).
 - **Golden Test (`William Sutton-Bangura`):** **`PENDENTE DE FIXTURE REAL`** — `Desenvolvimento de Jogadores.xlsx` ausente no workspace; validação matemática executada apenas em fixture sintética via Node `vm` (`J = 61,24`, `IOA = 100,39`, `AB = 101,88` vs. bug Excel `0,03`).
-- **PRÓXIMA ETAPA:** **R6 (`E4`) — Exportação `.xlsx` offline (`FluScoutOfflineXlsx`) + Motion Flagship (`.ai-docs/11`)**. *(Não iniciada.)*
+- **PRÓXIMA ETAPA:** **R6 (`E4`) — Exportação `.xlsx` offline (`FluScoutOfflineXlsx`) + Motion Flagship (`.ai-docs/11`)**. *(Concluída abaixo.)*
+
+### Rodada 6 / Etapa E4 (`2026-12-27`) — Saneamento R5 + `FluScoutOfflineXlsx` + Motion Flagship
+- **Passo 0 (saneamento pós-R5):**
+  - `25-hub-charts-svg.js` (`15.584 B → 16.898 B`): `useMemo` movido acima do `return null` em `PlayerCrossEnginePanel` (elimina violação Rules of Hooks / React `#310`), aviso explícito para monônimos sem ID FM, consumo de `mbFlat`/`devFlat`/`mbMetaLabel`/`devMetaLabel`, `lblShort` `15 → 18` chars em `WaterfallBridgeSVG` e `font-size` escalável (`18/15/13`) em `RingDonutSVG`.
+  - `24-hub-bridge.js` (`10.075 B → 10.295 B`): suporte a `mbFlat`/`devFlat` pré-memoizados em `buildUnifiedIndex` e `findCrossMatches`, campo `sheetName` no índice unificado e rótulo curto `'Vendas (X%)'`.
+  - `21-dev-engine-ioa.js` (`31.085 B → 31.838 B`): fallback standalone de `parseEstimatedPriceMid` corrigido para sufixos `m`/`k`/`M`/`mi` (`'40m € - 400m €' → 0.22` sem `SharedFinanceCodec`) e campo `tierExcel` preservando classificação textual não-numérica da col M.
+  - `08-views-overview-depth.js` (`67.002 B → 67.098 B`): keys únicas para itens externos do `CommandPortal` (`sheetName`/`subMetric`/índice) + `usePresence(open, 280)`.
+  - `13-app-bootstrap.js` (`24.301 B → 25.529 B`): `mbMetaLabel`/`devMetaLabel` lidos do `HubDB`, memoização única de `mbFlat`/`devFlat` e estado `focusTarget` + `consumeFocus` ligado ao `CommandPortal`.
+- **E4A — Exportador `.xlsx` Offline:**
+  - Criado `public/js/26-offline-xlsx-export.js` (`18.689 B`): ZIP STORE (método 0), CRC-32 IEEE 802.3 (`Uint32Array`), UTF-8, `inlineStr` XML-escaped + guard formula injection, omissão estrita de `null`/`undefined`/`NaN`/`Infinity`, `<cols>`, freeze header linha 1 e `<autoFilter>`.
+  - `index.html` (`4.390 B → 4.490 B`): carrega `26-offline-xlsx-export.js` antes de `13-app-bootstrap.js` + check no `pe_boot_retry`.
+  - Botões `Exportar .xlsx` com feedback inline (zero `window.alert`) em `MoneyballWorkspace` (`20-mb-views.js`: `56.261 B → 60.437 B`), `DevWorkspace` (`23-dev-views.js`: `31.686 B → 35.089 B`), `SalariosVisao` e `RankingView` (`12-views-club-salarios-rank.js`: `34.180 B → 38.504 B`).
+- **E4B — Motion Flagship (`.ai-docs/11`):**
+  - `public/styles/obsidian-v2.css` (`47.341 B → 47.743 B`): durações `280ms` out / `860ms` in / `480ms` modal-in / `280ms` modal-out / `300ms` hover / `420ms` sidebar / `680ms` theme, `.stagger-1..6` (`45ms` passo) e `prefers-reduced-motion` cobrindo `.stagger-1..6`.
+  - `public/js/02-theme-nav-icons.js` (`18.140 B`, mesmo byte count): `usePresence` padrão `280ms` e `useDeferredRoute` sincronizado (`280ms` out / `880ms` in).
+  - `public/styles/moneyball.css` (`12.635 B → 12.955 B`) e `public/styles/dev-ioa.css` (`11.359 B → 11.683 B`): animações GPU-only (`opacity`/`transform`, zero `backdrop-filter`, zero blur) em modais.
+- **Intocáveis `0 B` diff confirmados:** `04-engine-v6.js` (`39.284 B`), `07-engine-v66-dna.js` (`19.245 B`), `10-views-market-dados.js` (`46.190 B`), `11-views-tactics-campo.js` (`28.655 B`), `hub-shell.css` (`7.367 B`), `hub-bridge.css` (`4.113 B`), `.ai-docs/{04,07}`, `vite.config.ts`, `package.json`, `tsconfig.json`, `src/**`.
+- **PRÓXIMA ETAPA:** **R7 (`E5`) — Auditoria final ponta a ponta, regressão zero, performance 60 fps e trava de versão**. *(Não iniciada.)*

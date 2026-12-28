@@ -80,7 +80,22 @@ const v=parseFloat(s);
 return Number.isFinite(v)?v:null;
 };
 
-/* Valor estimado (ex.: "€1M - €2M" ou "0,5 - 1,5") → média simples; número único → próprio número */
+/* Valor estimado (ex.: "€1M - €2M", "40m € - 400m €" ou "0,5 - 1,5") → média simples em milhões; número único → próprio número */
+const parsePriceTokenM=tok=>{
+const t=stripNbsp(tok);
+if(!t||RE_NA.test(t))return null;
+const base=parseDevNum(t);
+if(base===null||base<=0)return null;
+/* Ordem estrita: 'mi'/'milhão'/'milhões'/'million' ou 'M' maiúsculo → ×1 (já em milhões);
+   'm' minúsculo (ex.: FM '40m €' = 40 mil) → ×0.001; 'k'/'mil' → ×0.001. */
+if(/\b(mi|milh[aã]o|milh[oõ]es|million|mln)\b/i.test(t)||/[\d.,]\s*M(?![a-zA-Z])/.test(t)){
+return base;
+}
+if(/[\d.,]\s*m(?![a-zA-Z])/.test(t)||/\b(k|mil)\b/i.test(t)||/[\d.,]\s*[kK](?![a-zA-Z])/.test(t)){
+return base*0.001;
+}
+return base>=10000?base/1e6:base;
+};
 const parseEstimatedPriceMid=raw=>{
 if(raw===null||raw===undefined)return null;
 if(typeof raw==='number')return Number.isFinite(raw)&&raw>0?raw:null;
@@ -89,13 +104,13 @@ if(!s||RE_NA.test(s))return null;
 if(typeof SharedFinanceCodec==='object'&&SharedFinanceCodec&&typeof SharedFinanceCodec.parseRangeDetailed==='function'){
 const pr=SharedFinanceCodec.parseRangeDetailed(s);
 if(pr.valid&&typeof pr.mid==='number'&&Number.isFinite(pr.mid)&&pr.mid>0){
-return pr.mid>=10000?r3(pr.mid/1e6):pr.mid;
+return pr.mid>=10000?r3(pr.mid/1e6):r3(pr.mid);
 }
 }
-const parts=s.split(/\s*[-–—]\s*/).map(p=>parseDevNum(p)).filter(v=>v!==null&&v>0);
+const parts=s.split(/\s*[-–—]\s*/).map(p=>parsePriceTokenM(p)).filter(v=>v!==null&&v>0);
 if(!parts.length)return null;
 const mid=parts.reduce((a,b)=>a+b,0)/parts.length;
-return mid>=10000?r3(mid/1e6):r3(mid);
+return r3(mid);
 };
 
 /* Minutos: retorna null quando ausente/vazio/NA (não inventa 0) */
@@ -375,7 +390,9 @@ const ageNum=parseDevNum(getCell(arr,'age'));
 const age=ageNum!==null?Math.round(ageNum):null;
 const mins=minsAvailable?parseMinutes(getCell(arr,'mins')):null;
 const games=parseDevNum(getCell(arr,'games'));
-const rating=parseDevNum(getCell(arr,'rating'));
+const rawRating=stripNbsp(getCell(arr,'rating'));
+const rating=parseDevNum(rawRating);
+const tierExcel=(rating===null&&rawRating&&!RE_NA.test(rawRating))?rawRating:'';
 const coverage=stripNbsp(getCell(arr,'coverage'));
 
 const idFm=isRealFmIdLocal(rawUid);
@@ -443,6 +460,7 @@ age,
 mins,
 games:games!==null?Math.round(games):null,
 rating,
+tierExcel,
 coverage,
 ca,
 cp,

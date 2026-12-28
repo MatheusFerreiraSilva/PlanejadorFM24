@@ -1,6 +1,6 @@
 # 09 — Protocolo Hub Unificado: Planejador FM 2024 + FLU SCOUT `7.5.1`
 
-> **STATUS: CONTRATO ARQUITETURAL ATIVO (Rodada 5 / Etapa E3 concluída — base para R6–R7)**
+> **STATUS: CONTRATO ARQUITETURAL ATIVO (Rodada 6 / Etapa E4 concluída — base para R7 / E5)**
 >
 > Este documento define o contrato arquitetural do **Hub Unificado** que integra o **Planejador de Elenco FM 2024 (`v7.0`)** e o **FLU SCOUT `7.5.1`** *(sempre usar a grafia oficial `FLU SCOUT`, nunca "Flow Scout")* dentro do design system **Obsidian Club OS**.
 
@@ -9,7 +9,7 @@
 ## 1. Objetivo & Pergunta Central
 > **Como integrar a inteligência de scouting (`Moneyball V4.9`) e evolução de plantel (`Desenvolvimento IOA/AB`) dentro do Obsidian Club OS sem quebrar o Planejador FM 2024, sua matemática `v6.0`, seu design ou seu `localStorage`?**
 
-- **Runtime imutável:** `React 18.3.1` + `ReactDOM 18.3.1` + `htm 3.1.1` com **25 scripts clássicos síncronos** (`public/js/01..12, 14..25, 13`) + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa,hub-bridge}.css`. Zero bundler na app real, zero transpilação, zero `type="module"`, zero TSX/Tailwind/Bootstrap/Chart.js/D3/Lucide React.
+- **Runtime imutável:** `React 18.3.1` + `ReactDOM 18.3.1` + `htm 3.1.1` com **26 scripts clássicos síncronos** (`public/js/01..12, 14..26, 13`) + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa,hub-bridge}.css`. Zero bundler na app real, zero transpilação, zero `type="module"`, zero TSX/Tailwind/Bootstrap/Chart.js/D3/Lucide React.
 - **Localização & Segurança:** `pt-BR` (vírgula decimal, ponto de milhar, `cur` dinâmico — nunca hardcoded `€` ou `R$`), zero `innerHTML` com dados do usuário (tudo via `htm`) e `safeSvgId` via `React.useId()` em `<defs>` de SVG.
 
 ---
@@ -68,8 +68,8 @@ Extensão do `CommandPalette` (`Ctrl+K` / `Cmd+K`) existente para pesquisar atle
 
 ## 6. Exportação & Importação
 - **PNG de cards:** `exportSvgCardToPng` (`2×` HiDPI nativo em `<canvas>`, já ativo em `public/js/05-telemetry-charts-core.js`).
-- **Exportação `.xlsx` futura:** `FluScoutOfflineXlsx` (`5.279 B`, OOXML nativo offline, zero CDN).
-- **Importação `.xlsx`/`.xlsm` futura:** `SheetJS` (`xlsx@0.18.5`) carregado de forma estritamente **lazy** exclusivamente no clique de importar planilha — **nunca** carregado no boot.
+- **Exportação `.xlsx` offline (ativa na R6 / E4A):** `FluScoutOfflineXlsx` (`public/js/26-offline-xlsx-export.js`, `18.689 B`, OOXML ZIP STORE + CRC-32 IEEE 802.3, zero CDN, zero SheetJS).
+- **Importação `.xlsx`/`.xlsm`:** `SheetJS` (`xlsx@0.18.5`) carregado de forma estritamente **lazy** exclusivamente no clique de importar planilha — **nunca** carregado no boot.
 
 ---
 
@@ -88,7 +88,7 @@ A única ligação entre `[FM v6]`, `[MB TOPSIS]` e `[DEV IOA]` é a **Ponte de 
 | **R3** | `E1` | Loader *lazy* `SheetJS` + importação e motor `[MB TOPSIS]` (Moneyball V4.9 — 9 sub-abas + SVG) *(concluída + saneada na R4)* |
 | **R4** | `E2` | Motor `[DEV IOA]` (`J`, `IOA`, `AB`, `AE`, Golden Test Sutton-Bangura `61,24 / 101,88`) + `TrajectoryLineSVG` *(implementada; Golden Test **PENDENTE DE FIXTURE REAL**)* |
 | **R5** | `E3` | Ponte de 3 Motores (`HubBridge` leitura cruzada + `CommandPortal` `Ctrl+K` unificado + `WaterfallBridgeSVG`/`RingDonutSVG`) *(concluída)* |
-| **R6** | `E4` | Exportação `.xlsx` offline (`FluScoutOfflineXlsx`) + Motion Flagship (`.ai-docs/11`) |
+| **R6** | `E4` | Exportação `.xlsx` offline (`FluScoutOfflineXlsx`) + Motion Flagship (`.ai-docs/11`) *(concluída)* |
 | **R7** | `E5` | Auditoria final ponta a ponta, regressão zero, performance 60 fps e trava de versão |
 
 ---
