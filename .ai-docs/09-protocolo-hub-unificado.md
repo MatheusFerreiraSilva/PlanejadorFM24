@@ -1,15 +1,15 @@
 # 09 — Protocolo Hub Unificado: Planejador FM 2024 + FLU SCOUT `7.5.1`
 
-> **STATUS: CONTRATO ARQUITETURAL ATIVO (Rodada 6 / Etapa E4 concluída — base para R7 / E5)**
+> **STATUS: CONTRATO ARQUITETURAL ATIVO (Rodada 7 / Etapa E5 concluída — Protocolo Refino Flagship ativo)**
 >
-> Este documento define o contrato arquitetural do **Hub Unificado** que integra o **Planejador de Elenco FM 2024 (`v7.0`)** e o **FLU SCOUT `7.5.1`** *(sempre usar a grafia oficial `FLU SCOUT`, nunca "Flow Scout")* dentro do design system **Obsidian Club OS**.
+> Este documento define o contrato arquitetural do **Hub Unificado** que integra o **Planejador de Elenco FM 2024 (`v7.0`)** e o **FLU SCOUT `7.5.1`** *(sempre usar a grafia oficial `FLU SCOUT`, nunca "Flow Scout")* dentro do design system **Obsidian Club OS**. Na interface visível e nas exportações, os termos são apresentados segundo o glossário de produto em `.ai-docs/12-protocolo-refino-nomenclatura.md` (`public/js/27-ui-glossary.js`).
 
 ---
 
 ## 1. Objetivo & Pergunta Central
 > **Como integrar a inteligência de scouting (`Moneyball V4.9`) e evolução de plantel (`Desenvolvimento IOA/AB`) dentro do Obsidian Club OS sem quebrar o Planejador FM 2024, sua matemática `v6.0`, seu design ou seu `localStorage`?**
 
-- **Runtime imutável:** `React 18.3.1` + `ReactDOM 18.3.1` + `htm 3.1.1` com **26 scripts clássicos síncronos** (`public/js/01..12, 14..26, 13`) + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa,hub-bridge}.css`. Zero bundler na app real, zero transpilação, zero `type="module"`, zero TSX/Tailwind/Bootstrap/Chart.js/D3/Lucide React.
+- **Runtime imutável:** `React 18.3.1` + `ReactDOM 18.3.1` + `htm 3.1.1` com **27 scripts clássicos síncronos** (`public/js/01..12, 14..27, 13`) + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa,hub-bridge}.css`. Zero bundler na app real, zero transpilação, zero `type="module"`, zero TSX/Tailwind/Bootstrap/Chart.js/D3/Lucide React.
 - **Localização & Segurança:** `pt-BR` (vírgula decimal, ponto de milhar, `cur` dinâmico — nunca hardcoded `€` ou `R$`), zero `innerHTML` com dados do usuário (tudo via `htm`) e `safeSvgId` via `React.useId()` em `<defs>` de SVG.
 
 ---
@@ -89,7 +89,7 @@ A única ligação entre `[FM v6]`, `[MB TOPSIS]` e `[DEV IOA]` é a **Ponte de 
 | **R4** | `E2` | Motor `[DEV IOA]` (`J`, `IOA`, `AB`, `AE`, Golden Test Sutton-Bangura `61,24 / 101,88`) + `TrajectoryLineSVG` *(implementada; Golden Test **PENDENTE DE FIXTURE REAL**)* |
 | **R5** | `E3` | Ponte de 3 Motores (`HubBridge` leitura cruzada + `CommandPortal` `Ctrl+K` unificado + `WaterfallBridgeSVG`/`RingDonutSVG`) *(concluída)* |
 | **R6** | `E4` | Exportação `.xlsx` offline (`FluScoutOfflineXlsx`) + Motion Flagship (`.ai-docs/11`) *(concluída)* |
-| **R7** | `E5` | Auditoria final ponta a ponta, regressão zero, performance 60 fps e trava de versão |
+| **R7** | `E5` | Protocolo Refino Flagship (`27-ui-glossary.js` + `.ai-docs/12`), revelação progressiva em 3 camadas (`<details>`), fix Rules of Hooks em `DevDossierModal`, hierarquia de `z-index` e auditoria ponta a ponta *(concluída)* |
 
 ---
 
@@ -102,3 +102,4 @@ A única ligação entre `[FM v6]`, `[MB TOPSIS]` e `[DEV IOA]` é a **Ponte de 
 - Depth / DNA `v6.6`: `.ai-docs/08-protocolo-depth-motion-dna-v66.md`
 - Moneyball & Desenvolvimento (`FLU SCOUT 7.5.1`): `.ai-docs/10-protocolo-moneyball-dev.md`
 - Motion Flagship: `.ai-docs/11-protocolo-motion-flagship.md`
+- Nomenclatura de Produto & Revelação Progressiva (3 camadas): `.ai-docs/12-protocolo-refino-nomenclatura.md` (`FluScoutGlossary`)

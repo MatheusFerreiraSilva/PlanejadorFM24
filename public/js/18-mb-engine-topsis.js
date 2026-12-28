@@ -120,7 +120,7 @@ pillars:[
 },
 'Overall Análise':{
 key:'overall',label:'Overall Análise (Geral)',isGK:false,
-desc:'Visão consolidada transversal entre setores da base Moneyball V4.9.',
+desc:'Visão consolidada entre setores da planilha importada.',
 pillars:[
 {id:'ataque',label:'Impacto Ofensivo',weight:28,dir:'benefit',match:['gol','xg','ast','xa','g+a','rem','npg']},
 {id:'criacao',label:'Criação & Passe',weight:26,dir:'benefit',match:['pd','kp','ocg','pas','prog','cruz']},
@@ -397,7 +397,7 @@ formulaCount:entries.length,
 topsisFormulaCount:topsisHits.length,
 sampleFormulas:topsisHits.slice(0,8).map(([addr,f])=>({addr,formula:String(f).slice(0,140)})),
 discoveredTerms:discovered,
-note:'Fórmulas inspecionadas apenas para auditoria. O [MB TOPSIS] recalcula 100% em JS sem confiar em células pré-calculadas do Excel.'
+note:'Fórmulas da planilha inspecionadas apenas para verificação. Todas as notas são recalculadas diretamente no navegador.'
 };
 };
 
@@ -421,7 +421,7 @@ sampleFormula:fHits[0]?String(fHits[0][1]).slice(0,120):null
 return{
 columns:colChecks,
 hasAny:colChecks.some(c=>c.present),
-note:'Auditoria explícita DE / DF / DG (Moneyball V4.9): o motor [MB TOPSIS] nunca depende de células MIN() cacheadas do Excel.'
+note:'Verificação das colunas de referência da planilha (DE / DF / DG): os cálculos não dependem de células pré-calculadas do Excel.'
 };
 };
 

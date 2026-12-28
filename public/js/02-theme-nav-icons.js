@@ -89,7 +89,7 @@ ctx.putImageData(img,0,0);return cv.toDataURL('image/png');}catch(e){return''}
 {id:'formacao',label:'Formação',short:'Formação',subs:[{id:'profundidade',label:'Profundidade'},{id:'saidas',label:'Saídas & Empréstimos'},{id:'observados',label:'Observados'},{id:'desenvolvimento',label:'Desenvolvimento'}]},
 {id:'salarios',label:'Salários',short:'Salários',subs:[{id:'visao',label:'Visão da Folha'},{id:'orcamento',label:'Orçamento & Caixa'},{id:'compras',label:'Plano de Compras'}]},
 {id:'desempenho',label:'Desempenho',short:'Desempenho',subs:[{id:'pareto',label:'Custo-Benefício'},{id:'ranking',label:'Ranking'},{id:'comparar',label:'Comparar'}]},
-{id:'mercado',label:'Mercado',short:'Mercado',subs:[{id:'elenco',label:'Meu Elenco'},{id:'liga',label:'Mercado da Liga'},{id:'todos',label:'Todos'},{id:'importar',label:'Importar FM'},{id:'moneyball',label:'Moneyball V4.9'}]},
+{id:'mercado',label:'Mercado',short:'Mercado',subs:[{id:'elenco',label:'Meu Elenco'},{id:'liga',label:'Mercado da Liga'},{id:'todos',label:'Todos'},{id:'importar',label:'Importar FM'},{id:'moneyball',label:'Análise de Mercado'}]},
 {id:'campo',label:'Campo Tático',short:'Campo',subs:[]}
 ];const mapLegacyRoute=old=>{
 const k=String(old??'').trim().toLowerCase();if(k==='1'||k==='tac'||k==='campo'||k==='campinho')return{tab:'campo',sub:''};if(k==='squad'||k==='form'||k==='profundidade')return{tab:'formacao',sub:'profundidade'};if(k==='out'||k==='saidas'||k==='sell'||k==='loan')return{tab:'formacao',sub:'saidas'};

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Planejador de Elenco FM 2024 — v7.0</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Planejador de Elenco FM 2024</title><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 
   <link rel="stylesheet" href="./styles/obsidian-v2.css">
@@ -21,6 +21,7 @@
 
   <!-- Scripts clássicos síncronos em ordem estrita (sem type="module", sem async) -->
   <script src="./js/01-core-utils-parsers.js"></script>
+  <script src="./js/27-ui-glossary.js"></script>
   <script src="./js/02-theme-nav-icons.js"></script>
   <script src="./js/03-storage-norm-helpers.js"></script>
   <script src="./js/04-engine-v6.js"></script>
@@ -47,7 +48,7 @@
   <script src="./js/26-offline-xlsx-export.js"></script>
   <script>
     (function(){
-      var ok = typeof React !== 'undefined' && typeof ReactDOM !== 'undefined' && typeof html === 'function' && typeof calcScores === 'function' && typeof computeBudgetSummary === 'function' && typeof OverviewBento === 'function' && typeof Campo === 'function' && typeof HubDB === 'object' && typeof SharedFinanceCodec === 'object' && typeof HubHomeStatusCard === 'function' && typeof SheetJSLoader === 'object' && typeof MBEngine === 'object' && typeof MoneyballWorkspace === 'function' && typeof DevEngine === 'object' && typeof TrajectoryLineSVG === 'function' && typeof DevWorkspace === 'function' && typeof HubBridge === 'object' && typeof WaterfallBridgeSVG === 'function' && typeof RingDonutSVG === 'function' && typeof FluScoutOfflineXlsx === 'object';
+      var ok = typeof React !== 'undefined' && typeof ReactDOM !== 'undefined' && typeof html === 'function' && typeof calcScores === 'function' && typeof computeBudgetSummary === 'function' && typeof OverviewBento === 'function' && typeof Campo === 'function' && typeof HubDB === 'object' && typeof SharedFinanceCodec === 'object' && typeof HubHomeStatusCard === 'function' && typeof SheetJSLoader === 'object' && typeof MBEngine === 'object' && typeof MoneyballWorkspace === 'function' && typeof DevEngine === 'object' && typeof TrajectoryLineSVG === 'function' && typeof DevWorkspace === 'function' && typeof HubBridge === 'object' && typeof WaterfallBridgeSVG === 'function' && typeof RingDonutSVG === 'function' && typeof FluScoutOfflineXlsx === 'object' && typeof FluScoutGlossary === 'object';
       if (ok) { try { sessionStorage.removeItem('pe_boot_retry'); } catch (e) {} return; }
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       try {

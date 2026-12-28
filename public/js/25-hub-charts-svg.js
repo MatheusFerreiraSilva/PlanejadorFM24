@@ -59,10 +59,10 @@ const layout=useMemo(()=>computeWaterfallLayout(steps),[steps]);
 if(!layout.valid){
 return html`<${ChartCard}
  title=${title}
- badge=${badge||html`<span class="br-badge fm">[FM v6]</span>`}
- exportMeta=${exportMeta||{title,sub:'Sem dados financeiros válidos',badge:'Waterfall'}}
+ badge=${badge||html`<span class="br-badge fm">Elenco</span>`}
+ exportMeta=${exportMeta||{title,sub:'Sem dados financeiros válidos',badge:'Orçamento'}}
 >
- <div class="br-empty">Nenhum valor financeiro finito disponível para montar a ponte. Preencha o orçamento ou simule saídas/compras na aba <b>Orçamento & Caixa</b>.</div>
+ <div class="br-empty">Nenhum valor financeiro válido para montar a ponte. Preencha o orçamento ou simule saídas/compras na aba <b>Orçamento & Caixa</b>.</div>
 </${ChartCard}>`;
 }
 
@@ -92,8 +92,8 @@ return'#fb7185';
 
 return html`<${ChartCard}
  title=${title}
- badge=${badge||html`<span class="br-badge fm">[FM v6]</span>`}
- exportMeta=${exportMeta||{title,sub:`${bars.length} etapas · Moeda: ${cur}`,badge:'Waterfall'}}
+ badge=${badge||html`<span class="br-badge fm">Elenco</span>`}
+ exportMeta=${exportMeta||{title,sub:`${bars.length} etapas · Moeda: ${cur}`,badge:'Orçamento'}}
 >
  <div class="br-svg-wrap hl-scope" data-hl-active="0">
   <svg class="br-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`${title}: ${bars.map(b=>`${b.label} ${brFmtCur(b.delta,cur)}`).join(', ')}`}>
@@ -187,10 +187,10 @@ color:s.color||['#38bdf8','#34d399','#fbbf24','#c084fc','#fb7185','#94a3b8'][i%6
 if(!clean.items.length||clean.total<=0){
 return html`<${ChartCard}
  title=${title}
- badge=${badge||html`<span class="br-badge fm">[FM v6]</span>`}
- exportMeta=${exportMeta||{title,sub:'Soma 0 ou sem dados positivos',badge:'Donut'}}
+ badge=${badge||html`<span class="br-badge fm">Elenco</span>`}
+ exportMeta=${exportMeta||{title,sub:'Sem dados positivos',badge:'Elenco'}}
 >
- <div class="br-empty">Nenhum segmento positivo encontrado (soma = 0) para montar a distribuição.</div>
+ <div class="br-empty">Nenhum segmento positivo encontrado para montar a distribuição.</div>
 </${ChartCard}>`;
 }
 
@@ -204,8 +204,8 @@ const fmtV=v=>cur?brFmtCur(v,cur):brFmtNum(v,0);
 
 return html`<${ChartCard}
  title=${title}
- badge=${badge||html`<span class="br-badge fm">[FM v6]</span>`}
- exportMeta=${exportMeta||{title,sub:`Total: ${fmtV(clean.total)}`,badge:'Donut'}}
+ badge=${badge||html`<span class="br-badge fm">Elenco</span>`}
+ exportMeta=${exportMeta||{title,sub:`Total: ${fmtV(clean.total)}`,badge:'Elenco'}}
 >
  <div class="br-donut-layout hl-scope" data-hl-active="0">
   <div class="br-donut-box">
@@ -298,53 +298,56 @@ const tokens=normName?normName.split(' ').filter(Boolean):[];
 const hasFmId=(typeof isRealFmId==='function')?isRealFmId(player?.id):/^\d+$/.test(String(player?.id??'').trim());
 const isMononymNoId=(!hasFmId&&tokens.length>0&&tokens.length<2);
 
-return html`<div class=${'br-panel'+(compact?' compact':'')} role="region" aria-label="Ponte de leitura cruzada entre motores">
+const gBr=typeof FluScoutGlossary==='object'&&FluScoutGlossary.BRIDGE?FluScoutGlossary.BRIDGE:null;
+const matchLabel=match.matchMethod?(gBr?.matchMethods?.[match.matchMethod]||match.matchMethod):null;
+
+return html`<div class=${'br-panel'+(compact?' compact':'')} role="region" aria-label="Visão integrada do atleta nos módulos">
  <div class="br-hd">
   <h5 class="br-title">
    <${Icon} name="globe" sz=${13}/>
-   <span>Ponte de 3 Motores · Leitura Cruzada</span>
-   ${match.matchMethod&&html`<span class="br-badge">${match.matchMethod}</span>`}
+   <span>${gBr?.panelTitle||'Visão Integrada do Atleta'}</span>
+   ${matchLabel&&html`<span class="br-badge">${matchLabel}</span>`}
   </h5>
-  <span class="br-note">Somente leitura · zero mistura de escalas</span>
+  <span class="br-note">${gBr?.panelSub||'Resumo em cada módulo (escalas independentes)'}</span>
  </div>
 
  <div class="br-grid">
   <div class="br-card">
    <div class="br-card-hd">
-    <span class="br-badge fm">[FM v6]</span>
+    <span class="br-badge fm">Elenco</span>
     <span class="br-note">Ativo</span>
    </div>
    <div class="br-metrics">
     <div class="br-metric"><span class="br-metric-lbl">Liga</span><span class="br-metric-val">${det?.idxLiga??'—'}</span></div>
-    <div class="br-metric"><span class="br-metric-lbl">Pos</span><span class="br-metric-val">${det?.idxPos??'—'}</span></div>
+    <div class="br-metric"><span class="br-metric-lbl">Posição</span><span class="br-metric-val">${det?.idxPos??'—'}</span></div>
     <div class="br-metric"><span class="br-metric-lbl">OVR</span><span class="br-metric-val" style=${{color:'#fde68a'}}>${det?.ovr??'—'}</span></div>
    </div>
   </div>
 
   <div class=${'br-card'+(!mbHit?(match.mbAmbiguous||isMononymNoId?' is-amb':' is-empty'):'')}>
    <div class="br-card-hd">
-    <span class="br-badge mb">[MB TOPSIS]</span>
+    <span class="br-badge mb">Mercado</span>
     ${mbHit&&html`<span class="br-note">${mbHit.sheetName||mbMetaLabel||''}</span>`}
     ${!mbHit&&mbMetaLabel&&html`<span class="br-note" title=${mbMetaLabel}>${mbMetaLabel.length>18?mbMetaLabel.slice(0,17)+'…':mbMetaLabel}</span>`}
    </div>
    ${mbHit?html`<div class="br-metrics">
-    <div class="br-metric"><span class="br-metric-lbl">TOPSIS</span><span class="br-metric-val" style=${{color:'#d8b4fe'}}>${brFmtNum(mbHit.score,1)}</span></div>
-    <div class="br-metric"><span class="br-metric-lbl">Trif.</span><span class="br-metric-val">${mbHit.trifecta?'Sim':'—'}</span></div>
+    <div class="br-metric"><span class="br-metric-lbl">Nota</span><span class="br-metric-val" style=${{color:'#d8b4fe'}}>${brFmtNum(mbHit.score,1)}</span></div>
+    <div class="br-metric"><span class="br-metric-lbl">Achado</span><span class="br-metric-val">${mbHit.trifecta?'Sim':'—'}</span></div>
     <div class="br-metric"><span class="br-metric-lbl">Elite</span><span class="br-metric-val">${mbHit.elite?'Sim':'—'}</span></div>
-   </div>`:html`<div class="br-note">${match.mbAmbiguous?'Match ambíguo — vínculo automático bloqueado por segurança.':isMononymNoId?'Nome único sem ID FM — vínculo automático bloqueado por segurança.':hubData?.mbDataset?'Sem vínculo em [MB TOPSIS].':'Nenhuma base Moneyball carregada.'}</div>`}
+   </div>`:html`<div class="br-note">${match.mbAmbiguous?'Vínculo ambíguo — vínculo automático bloqueado por segurança.':isMononymNoId?'Nome único sem ID FM — vínculo automático bloqueado por segurança.':hubData?.mbDataset?'Não encontrado na planilha de mercado atual.':'Nenhuma planilha de mercado carregada.'}</div>`}
   </div>
 
   <div class=${'br-card'+(!devHit?(match.devAmbiguous||isMononymNoId?' is-amb':' is-empty'):'')}>
    <div class="br-card-hd">
-    <span class="br-badge dev">[DEV IOA]</span>
-    ${devHit&&html`<span class="br-note">${devHit.abSource==='formula-js'?'JS':devHit.abSource==='excel-cached'?'Excel':'—'}</span>`}
+    <span class="br-badge dev">Desenvolvimento</span>
+    ${devHit&&html`<span class="br-note">${devHit.abSource==='formula-js'?'Recalculado':devHit.abSource==='excel-cached'?'Da planilha':'—'}</span>`}
     ${!devHit&&devMetaLabel&&html`<span class="br-note" title=${devMetaLabel}>${devMetaLabel.length>18?devMetaLabel.slice(0,17)+'…':devMetaLabel}</span>`}
    </div>
    ${devHit?html`<div class="br-metrics">
-    <div class="br-metric"><span class="br-metric-lbl">J</span><span class="br-metric-val" style=${{color:'#7dd3fc'}}>${brFmtNum(devHit.j,1)}</span></div>
-    <div class="br-metric"><span class="br-metric-lbl">IOA</span><span class="br-metric-val" style=${{color:'#fde68a'}}>${brFmtNum(devHit.ioa,1)}</span></div>
-    <div class="br-metric"><span class="br-metric-lbl">AB</span><span class="br-metric-val" style=${{color:'#6ee7b7'}}>${brFmtNum(devHit.ab,1)}</span></div>
-   </div>`:html`<div class="br-note">${match.devAmbiguous?'Match ambíguo — vínculo automático bloqueado por segurança.':isMononymNoId?'Nome único sem ID FM — vínculo automático bloqueado por segurança.':hubData?.devDataset?'Sem vínculo em [DEV IOA].':'Nenhuma base Desenvolvimento carregada.'}</div>`}
+    <div class="br-metric"><span class="br-metric-lbl">Base</span><span class="br-metric-val" style=${{color:'#7dd3fc'}}>${brFmtNum(devHit.j,1)}</span></div>
+    <div class="br-metric"><span class="br-metric-lbl">Oportun.</span><span class="br-metric-val" style=${{color:'#fde68a'}}>${brFmtNum(devHit.ioa,1)}</span></div>
+    <div class="br-metric"><span class="br-metric-lbl">Teto</span><span class="br-metric-val" style=${{color:'#6ee7b7'}}>${brFmtNum(devHit.ab,1)}</span></div>
+   </div>`:html`<div class="br-note">${match.devAmbiguous?'Vínculo ambíguo — vínculo automático bloqueado por segurança.':isMononymNoId?'Nome único sem ID FM — vínculo automático bloqueado por segurança.':hubData?.devDataset?'Não encontrado na planilha de desenvolvimento atual.':'Nenhuma planilha de desenvolvimento carregada.'}</div>`}
   </div>
  </div>
 
@@ -352,8 +355,8 @@ return html`<div class=${'br-panel'+(compact?' compact':'')} role="region" aria-
   ${typeof u==='function'&&html`<button class="btn-secondary btn-sm" disabled=${alreadyBuy} onClick=${addBuy} title="Adiciona a Compras Planejadas sem inventar valor de taxa">
    ${alreadyBuy?'✓ Já em Compras Planejadas':'+ Compras Planejadas'}
   </button>`}
-  ${mbHit&&onGoTab&&html`<button class="btn-ghost btn-sm" onClick=${()=>onGoTab('mercado','moneyball')}>Abrir [MB TOPSIS]</button>`}
-  ${devHit&&onGoTab&&html`<button class="btn-ghost btn-sm" onClick=${()=>onGoTab('formacao','desenvolvimento')}>Abrir [DEV IOA]</button>`}
+  ${mbHit&&onGoTab&&html`<button class="btn-ghost btn-sm" onClick=${()=>onGoTab('mercado','moneyball')}>Ver no Mercado</button>`}
+  ${devHit&&onGoTab&&html`<button class="btn-ghost btn-sm" onClick=${()=>onGoTab('formacao','desenvolvimento')}>Ver em Desenvolvimento</button>`}
  </div>
 </div>`;
 }

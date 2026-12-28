@@ -1,9 +1,8 @@
 # 05 — Roadmap e Changelog (`v5 → v6+`)
 
 ## Status Atual
-- **Versão em execução:** **`v7.0` Telemetry Studio + Hub Unificado Moneyball V4.9 (`E1`) + Desenvolvimento `[DEV IOA]` (`E2`) + Ponte de 3 Motores (`E3`) + Exportação `.xlsx` Offline & Motion Flagship (`E4`)** em `/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa,hub-bridge}.css` + `public/js/01..26` (React `18.3.1` + `htm 3.1.1`, zero bundler).
-- **Rodada concluída:** **Rodada 6 / E4 (`2026-12-27`) — Saneamento R5 + `FluScoutOfflineXlsx` (`26-offline-xlsx-export.js`) + Motion Flagship (`.ai-docs/11`)** *(fórmulas `[DEV IOA]` auditadas externamente nas 100 linhas válidas da planilha real; dentro do app o selo permanece `'PENDENTE DE FIXTURE REAL'` enquanto o arquivo não estiver carregado no `IndexedDB`)*.
-- **PRÓXIMA ETAPA:** **R7 (`E5`) — Auditoria final ponta a ponta, regressão zero, performance 60 fps e trava de versão**. *(Não iniciada.)*
+- **Versão em execução:** **`v7.0` Telemetry Studio + Hub Unificado (Análise de Mercado + Desenvolvimento de Jogadores + Visão Integrada + Exportação `.xlsx` Offline + Motion Flagship + Refino Flagship)** em `/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa,hub-bridge}.css` + `public/js/01..27` (React `18.3.1` + `htm 3.1.1`, zero bundler).
+- **Rodada concluída:** **Rodada 7 / E5 (`2026-12-27`) — Protocolo Refino Flagship + Saneamento pós-R6** *(revelação progressiva em 3 camadas via `.ai-docs/12` + `FluScoutGlossary`, fix Rules of Hooks em `DevDossierModal`, hierarquia de `z-index`, zero alteração matemática ou de chaves de persistência)*.
 
 ---
 
@@ -200,4 +199,18 @@
   - `public/js/02-theme-nav-icons.js` (`18.140 B`, mesmo byte count): `usePresence` padrão `280ms` e `useDeferredRoute` sincronizado (`280ms` out / `880ms` in).
   - `public/styles/moneyball.css` (`12.635 B → 12.955 B`) e `public/styles/dev-ioa.css` (`11.359 B → 11.683 B`): animações GPU-only (`opacity`/`transform`, zero `backdrop-filter`, zero blur) em modais.
 - **Intocáveis `0 B` diff confirmados:** `04-engine-v6.js` (`39.284 B`), `07-engine-v66-dna.js` (`19.245 B`), `10-views-market-dados.js` (`46.190 B`), `11-views-tactics-campo.js` (`28.655 B`), `hub-shell.css` (`7.367 B`), `hub-bridge.css` (`4.113 B`), `.ai-docs/{04,07}`, `vite.config.ts`, `package.json`, `tsconfig.json`, `src/**`.
-- **PRÓXIMA ETAPA:** **R7 (`E5`) — Auditoria final ponta a ponta, regressão zero, performance 60 fps e trava de versão**. *(Não iniciada.)*
+
+### Rodada 7 / Etapa E5 (`2026-12-27`) — Protocolo Refino Flagship + Saneamento pós-R6
+- **Passo 0 — Saneamento estrutural:**
+  - `23-dev-views.js`: `useMemo` em `DevDossierModal` movido acima do `if(!player)return null;` (fim do risco de React `#310`).
+  - Hierarquia `z-index` unificada: `.modal-bg` `55`, `.mb-modal-bg` (`moneyball.css`) e `.dev-modal-bg` (`dev-ioa.css`) `58`, `.color-popover` `60`, `.drawer-bg` `65`, `.cmd-modal-bg` (`obsidian-v2.css`) `80`, `.chart-tooltip` `95`.
+- **Arquivos criados:**
+  - `.ai-docs/12-protocolo-refino-nomenclatura.md` (`9.928 B`) — contrato de revelação progressiva em 3 camadas e tabela De → Para canônica.
+  - `public/js/27-ui-glossary.js` (`10.179 B`) — `FluScoutGlossary` congelado (`MODULES`, `DEV`, `MB`, `FM`, `BRIDGE`, `XLSX_HEADERS`) e formatadores (`resolveDevColLabel`, `formatMissingInput`, `formatConsAdjustment`).
+- **Refinamento Flagship & Revelação Progressiva (`<details>`):**
+  - `index.html` (`4.490 B → 4.570 B`): `<title>` limpo, carga síncrona de `27-ui-glossary.js` logo após `01-core-utils-parsers.js` (`01, 27, 02..12, 14..26, 13`) e checagem de `FluScoutGlossary` em `pe_boot_retry`.
+  - CSS: `obsidian-v2.css` (`47.743 B → 47.768 B`), `moneyball.css` (`12.955 B → 13.433 B`, `.mb-details`), `dev-ioa.css` (`11.683 B → 12.165 B`, `.dev-details`).
+  - Desenvolvimento (`21`: `31.838 B → 31.753 B`, `22`: `14.230 B → 14.092 B`, `23`: `35.089 B → 37.834 B`): rótulos `Base Atual`, `Oportunidade`, `Teto Realizável`, `Margem de Evolução`, `Complementar`; dobra `<details class="dev-details">` na sub-aba `Dados & Fórmulas` e opcional em `DevDossierModal`; `.xlsx` com abas `<= 31` chars e cabeçalhos limpos.
+  - Mercado (`18`: `44.929 B → 44.916 B`, `19`: `17.665 B → 17.685 B`, `20`: `60.437 B → 63.115 B`): `Análise de Mercado`, `Equilíbrio Ideal` / `Proximidade ao Topo`, `Achado` / `Elite` / `Melhores da Faixa`, quadrantes (`Alto Retorno` / `Investimento Alto` / `Aposta Acessível` / `Baixo Retorno`), sub-abas (`Perfis & Pesos`, `Custo-Benefício`, `Favoritos`, `Contratos`, `Qualidade dos Dados`, `Ajustes`), remoção das pills de engenharia no topo e dobra `<details class="mb-details">` em `Qualidade dos Dados` + dossiê.
+  - Shell & Módulos Integrados (`02`: `18.140 B → 18.145 B`, `06`: `17.277 B → 17.279 B`, `08`: `67.098 B → 67.382 B`, `09`: `54.342 B → 54.247 B`, `12`: `38.504 B → 38.894 B`, `13`: `25.529 B → 25.431 B`, `16`: `17.655 B → 16.331 B`, `24`: `10.295 B → 10.307 B`, `25`: `17.187 B`): badges `Elenco`/`Mercado`/`Desenvolvimento`, `Busca Rápida (Ctrl+K)` em `.cmd-modal-bg`, `Ranking do Elenco`, `Setor reduzido` / `Referência estimada` / `Goleiro (padrão)`, dobra `<details class="mb-details">` no `Guia Estatístico` (`MethodologyDrawer`), `Central de Planilhas & Análises` e `.xlsx` de Ranking limpo.
+- **Intocáveis `0 B` diff confirmados (15 arquivos):** `04-engine-v6.js` (`39.284 B`), `07-engine-v66-dna.js` (`19.245 B`), `10-views-market-dados.js` (`46.190 B`), `11-views-tactics-campo.js` (`28.655 B`), `14-hub-storage-idb.js` (`12.779 B`), `15-shared-finance-codec.js` (`8.879 B`), `17-sheetjs-lazy-loader.js` (`7.493 B`), `26-offline-xlsx-export.js` (`18.689 B`), `hub-shell.css` (`7.367 B`), `hub-bridge.css` (`4.113 B`), `.ai-docs/{04,07}`, `vite.config.ts`, `package.json`, `tsconfig.json`.

@@ -66,11 +66,11 @@ ${(d.imp||[]).length>0&&html`<div class="elev-0" style=${{display:'flex',flexWra
 ?html`<span class="bdg bdg-wrn">Liga/Mercado detectada (${getClubCounts(d.imp).length} clubes) — selecione <b>Meu Clube</b> na Lista Importada</span>`
 :html`Clube ativo: <b style=${{color:'var(--club-3-ink)'}}>${resolvedClub||d.club||'—'}</b> · <b class="tnum">${act.length}</b> atletas | Mercado: <b class="tnum" style=${{color:'var(--sem-info)'}}>${marketPool.length}</b> atletas`}
 </div><div style=${{display:'flex',flexWrap:'wrap',gap:5,alignItems:'center'}}>${metaV6?.isEarlySeason&&html`<span class="bdg bdg-wrn" title="Amostra máxima inferior a 900 minutos — Score_Min usa piso adaptativo">Início de temporada</span>`}
-${sigmaMode==='estimated-fallback'&&html`<span class="bdg bdg-obs" title="Setores com menos de 15 atletas elegíveis na liga usam desvios estimados de referência">estimated-fallback</span>`}
-${sigmaMode==='mixed'&&html`<span class="bdg bdg-ln" title="Parte dos setores usa sigma empírico da liga e parte usa referência estimada">Sigma misto</span>`}
-${sigmaMode==='empirical-league'&&html`<span class="bdg bdg-pilar" title="Todos os setores atingiram N>=15 elegíveis na liga">Sigma empírico</span>`}
-${(metaV6?.gkFallbackCount||0)>0&&html`<span class="bdg bdg-ln" title="Goleiros avaliados com fallback dinâmico por ausência de métricas avançadas">GOL fallback: ${metaV6.gkFallbackCount}</span>`}
-${squadN1Count>0&&html`<span class="bdg bdg-sc" title="Setor com menos de 2 atletas elegíveis no clube usa 100% Idx Liga">N=1 → Liga: ${squadN1Count}</span>`}
+${sigmaMode==='estimated-fallback'&&html`<span class="bdg bdg-obs" title=${(typeof FluScoutGlossary==='object'&&FluScoutGlossary.FM?.sigmaModes?.['estimated-fallback']?.help)||'Setores com menos de 15 atletas elegíveis na liga usam dispersão estimada de referência'}>Referência estimada</span>`}
+${sigmaMode==='mixed'&&html`<span class="bdg bdg-ln" title=${(typeof FluScoutGlossary==='object'&&FluScoutGlossary.FM?.sigmaModes?.mixed?.help)||'Parte dos setores usa dispersão da liga e parte usa referência estimada'}>Referência mista</span>`}
+${sigmaMode==='empirical-league'&&html`<span class="bdg bdg-pilar" title=${(typeof FluScoutGlossary==='object'&&FluScoutGlossary.FM?.sigmaModes?.['empirical-league']?.help)||'Todos os setores atingiram pelo menos 15 atletas elegíveis na liga'}>Referência da liga</span>`}
+${(metaV6?.gkFallbackCount||0)>0&&html`<span class="bdg bdg-ln" title="Goleiros avaliados com critério padrão por ausência de métricas avançadas">Goleiro (padrão): ${metaV6.gkFallbackCount}</span>`}
+${squadN1Count>0&&html`<span class="bdg bdg-sc" title="Setor com menos de 2 atletas elegíveis no clube usa referência da liga">Setor reduzido: ${squadN1Count}</span>`}
 </div></div>`}
 <div class="exec-hero-grid"><div class="hero-card elev-2"><div class="card-hd"><div><div class="micro-lbl" style=${{display:'flex',alignItems:'center',gap:6}}><${Icon} name="salarios" sz=${13}/> Folha / Teto</div><div style=${{fontSize:11,color:'var(--tx2)',marginTop:2}}>Elenco completo ${salBase==='form'?'(XI Titular)':''}</div></div><div class="seg"><button class=${salBase==='imp'?'on':''} onClick=${()=>u(x=>{x.salBase='imp'})}>Elenco</button><button class=${salBase==='form'?'on':''} onClick=${()=>u(x=>{x.salBase='form'})}>XI Titular</button></div></div><div class="hero-gauge-row"><div class="hero-gauge-box"><${DottedArcGaugeSVG}
 value=${capPct} min=${0} max=${100} segments=${32}
@@ -303,12 +303,12 @@ if(!open)return[];const qn=nz(q);const out=[];const act=getSquadPool(d.imp,d.myC
 .sort((a,b)=>((getDet(scoresObj,b.p)?.idxGeral??0)-(getDet(scoresObj,a.p)?.idxGeral??0)))
 .slice(0,qn?10:6);matchedP.forEach(({p,isMkt})=>{
 const det=getDet(scoresObj,p);out.push({
-group:'Atletas · [FM v6]',
+group:'Atletas · Elenco',
 id:'p-'+(p.id||p.n),
 label:p.n,
-sub:`${p.pos||'—'} · ${p.club||'—'} · OVR ${det?.ovr??'—'} · Ger ${det?.idxGeral??'—'}${isMkt?' · Mercado':''}`,
+sub:`${p.pos||'—'} · ${p.club||'—'} · OVR ${det?.ovr??'—'} · Geral ${det?.idxGeral??'—'}${isMkt?' · Mercado':''}`,
 motor:'fm',
-motorBadge:'[FM v6]',
+motorBadge:'Elenco',
 badge:isMkt?'Mercado':'Elenco',
 run:()=>onInspect(p)
 });});
@@ -317,24 +317,24 @@ const extItems=unifiedIndex.filter(it=>it&&(it.motor==='mb'||it.motor==='dev')&&
 extItems.filter(it=>it.motor==='mb').slice(0,qn?6:3).forEach((it,idx)=>{
 const mv=typeof it.metricVal==='number'&&Number.isFinite(it.metricVal)?it.metricVal.toLocaleString('pt-BR',{maximumFractionDigits:1}):'—';
 out.push({
-group:'Hub Unificado · [MB TOPSIS]',
+group:'Mercado',
 id:`ext-mb-${it.sheetName||it.subMetric||'s'}-${it.id}-${it.name}-${idx}`,
 label:it.name,
-sub:`${it.pos||'—'} · ${it.club||'—'} · ${it.metricLabel||'TOPSIS'} ${mv}${it.subMetric?' · '+it.subMetric:''}`,
+sub:`${it.pos||'—'} · ${it.club||'—'} · ${it.metricLabel||'Nota'} ${mv}${it.subMetric?' · '+it.subMetric:''}`,
 motor:'mb',
-motorBadge:'[MB TOPSIS]',
-badge:'Moneyball',
+motorBadge:'Mercado',
+badge:it.sheetName||'Mercado',
 run:()=>onSelectExternal?onSelectExternal(it):goTab('mercado','moneyball')
 });});
 extItems.filter(it=>it.motor==='dev').slice(0,qn?6:3).forEach((it,idx)=>{
 const mv=typeof it.metricVal==='number'&&Number.isFinite(it.metricVal)?it.metricVal.toLocaleString('pt-BR',{maximumFractionDigits:1}):'—';
 out.push({
-group:'Hub Unificado · [DEV IOA]',
+group:'Desenvolvimento',
 id:`ext-dev-${it.sheetName||it.subMetric||'s'}-${it.id}-${it.name}-${idx}`,
 label:it.name,
-sub:`${it.pos||'—'} · ${it.club||'—'} · ${it.metricLabel||'AB'} ${mv}${it.subMetric?' · '+it.subMetric:''}`,
+sub:`${it.pos||'—'} · ${it.club||'—'} · ${it.metricLabel||'Teto'} ${mv}${it.subMetric?' · '+it.subMetric:''}`,
 motor:'dev',
-motorBadge:'[DEV IOA]',
+motorBadge:'Desenvolvimento',
 badge:'Desenv.',
 run:()=>onSelectExternal?onSelectExternal(it):goTab('formacao','desenvolvimento')
 });});
@@ -342,8 +342,8 @@ run:()=>onSelectExternal?onSelectExternal(it):goTab('formacao','desenvolvimento'
 const navs=[];SUPER_TABS.forEach(t=>{
 navs.push({id:'nav-'+t.id,label:t.label,sub:'Ir para seção',run:()=>goTab(t.id)});(t.subs||[]).forEach(s=>navs.push({id:'nav-'+t.id+'-'+s.id,label:`${t.label} · ${s.label}`,sub:'Sub-aba',run:()=>goTab(t.id,s.id)}));});navs.filter(n=>!qn||nz(n.label).includes(qn)).slice(0,6).forEach(n=>out.push({group:'Navegação',badge:'Ir', ...n}));const actions=[
 {id:'act-autofill',label:'Auto-Preencher Elenco na Formação',sub:'Distribuir titulares, reservas e jovens',run:()=>{goTab('formacao','profundidade');onAutoFill&&onAutoFill()}},
-{id:'act-settings',label:'Abrir Clube & Regras',sub:'Cores 60-30-10, moeda e parâmetros v6.0',run:onOpenSettings},
-{id:'act-guide',label:'Abrir Guia Estatístico v6.0',sub:'Fórmulas e diagnóstico metaV6 ao vivo',run:onOpenGuide},
+{id:'act-settings',label:'Abrir Clube & Regras',sub:'Cores, moeda e preferências do clube',run:onOpenSettings},
+{id:'act-guide',label:'Abrir Guia Estatístico',sub:'Critérios de avaliação e diagnóstico do elenco',run:onOpenGuide},
 {id:'act-sidebar',label:'Recolher ou Expandir Barra Lateral',sub:'Atalho: [',run:toggleSidebar},
 {id:'act-export',label:'Exportar Planejamento em JSON',sub:'Backup completo local',run:onExport}
 ];actions.filter(a=>!qn||nz(a.label).includes(qn)||nz(a.sub).includes(qn)).forEach(a=>out.push({group:'Ações Rápidas',badge:'Ação',...a}));return out;},[open,q,d.imp,d.myClub,d.impMode,d.club,scoresObj,unifiedIndex]);useEffect(()=>{if(activeIdx>=items.length)setActiveIdx(0)},[items.length]);if(!mounted)return null;const runItem=it=>{if(!it)return;onClose();it.run()};const onKeyDown=e=>{
@@ -351,7 +351,7 @@ if(e.key==='Escape'){e.preventDefault();onClose()}
 else if(e.key==='ArrowDown'){e.preventDefault();setActiveIdx(i=>items.length?(i+1)%items.length:0)}
 else if(e.key==='ArrowUp'){e.preventDefault();setActiveIdx(i=>items.length?(i-1+items.length)%items.length:0)}
 else if(e.key==='Enter'){e.preventDefault();runItem(items[activeIdx])}
-};return html`<div class=${'modal-bg'+(closing?' is-closing':'')} onClick=${onClose}><div class=${'cmd-modal liquid-glass lg-refractive'+(closing?' is-closing':'')} role="dialog" aria-label="CommandPortal — Busca Unificada" onClick=${e=>e.stopPropagation()} onKeyDown=${onKeyDown}><div class="cmd-input-row"><${Icon} name="search" sz=${17}/><input ref=${inputRef} placeholder="CommandPortal: buscar em [FM v6], [MB TOPSIS], [DEV IOA] ou ações..." value=${q} onChange=${e=>{setQ(e.target.value);setActiveIdx(0)}}/><span class="kbd-pill">ESC</span></div><div class="cmd-results">${!items.length&&html`<div class="empty-state" style=${{padding:18}}>Nenhum resultado para "${q}".</div>`}
+};return html`<div class=${'modal-bg cmd-modal-bg'+(closing?' is-closing':'')} onClick=${onClose}><div class=${'cmd-modal liquid-glass lg-refractive'+(closing?' is-closing':'')} role="dialog" aria-label="Busca rápida" onClick=${e=>e.stopPropagation()} onKeyDown=${onKeyDown}><div class="cmd-input-row"><${Icon} name="search" sz=${17}/><input ref=${inputRef} placeholder="Busca rápida: atletas, seções ou ações..." value=${q} onChange=${e=>{setQ(e.target.value);setActiveIdx(0)}}/><span class="kbd-pill">ESC</span></div><div class="cmd-results">${!items.length&&html`<div class="empty-state" style=${{padding:18}}>Nenhum resultado para "${q}".</div>`}
 ${items.map((it,idx)=>{
 const prevG=idx>0?items[idx-1].group:null;return html`<React.Fragment key=${it.id}>${it.group!==prevG&&html`<div class="cmd-group-lbl">${it.group}</div>`}
 <button class=${'cmd-item'+(idx===activeIdx?' active':'')} onMouseEnter=${()=>setActiveIdx(idx)} onClick=${()=>runItem(it)}><div style=${{minWidth:0,flex:1}}><div class="trunc" style=${{fontWeight:700,fontSize:13,color:'var(--tx)'}}>${it.label}</div><div class="trunc" style=${{fontSize:11,color:'var(--tx2)'}}>${it.sub}</div></div><span class="cmd-item-badges">${it.motorBadge&&html`<span class=${'br-badge '+(it.motor||'')}>${it.motorBadge}</span>`}<span class="bdg bdg-ln">${it.badge}</span></span></button></React.Fragment>`;})}

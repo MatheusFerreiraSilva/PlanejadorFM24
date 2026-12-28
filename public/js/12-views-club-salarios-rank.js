@@ -157,7 +157,7 @@ function ClubSettingsDrawer({open=true,d,u,plans,setPlans,setCid,newPlan,expJson
   <div style=${{display:'flex',justifyContent:'space-between',alignItems:'center',borderBottom:'1px solid var(--ln)',paddingBottom:12}}>
    <div>
     <h3 style=${{margin:0,fontSize:17,fontWeight:800}}>Clube & Regras</h3>
-    <div style=${{fontSize:11.5,color:'var(--tx2)'}}>Save, parâmetros estatísticos v6.0, escudo e tema 60-30-10</div>
+    <div style=${{fontSize:11.5,color:'var(--tx2)'}}>Save, critérios de avaliação, escudo e cores</div>
    </div>
    <button class="btn-secondary btn-sm" onClick=${onClose}>Fechar</button>
   </div>
@@ -182,7 +182,7 @@ function ClubSettingsDrawer({open=true,d,u,plans,setPlans,setCid,newPlan,expJson
   </div>
 
   <div class="cfg-sec">
-   <h4>Regras do Save & Parâmetros v6.0</h4>
+   <h4>Regras do Save & Critérios de Avaliação</h4>
    <div class="cfg-grid">
     <label class="cfg-field"><span>Moeda</span><input value=${d.cur} onChange=${e=>u(x=>{x.cur=e.target.value})}/></label>
     <label class="cfg-field"><span>Período Salarial</span>
@@ -328,15 +328,15 @@ rows:[
 ]
 }
 ];
-const res=FluScoutOfflineXlsx.exportWorkbook({filename:`flu-scout-salarios-${(d.club||'clube').replace(/\s+/g,'-')}-${new Date().toISOString().slice(0,10)}.xlsx`,sheets});
-setExpNote(res.ok?`Exportado: ${res.filename} (${res.sheetCount} abas · ${(res.byteLength/1024).toFixed(1)} KB)`:`Erro: ${res.error}`);
+ const res=FluScoutOfflineXlsx.exportWorkbook({filename:`salarios-${(d.club||'clube').replace(/\s+/g,'-')}-${new Date().toISOString().slice(0,10)}.xlsx`,sheets});
+ setExpNote(res.ok?`Exportado: ${res.filename} (${res.sheetCount} abas · ${(res.byteLength/1024).toFixed(1)} KB)`:`Erro: ${res.error}`);
 };
 return html`<div style=${{display:'flex',flexDirection:'column',gap:16}}>
 <div class="kpi-grid"><div class="kpi-tile elev-1"><span class="kpi-lbl">Folha Atual (${perShort})</span><span class="kpi-val">${fm(budget.payrollAct)}</span><span class="kpi-sub">${fm(budget.payrollAct*mult)} / ano · ${budget.salList.length} com salário</span>
 </div><div class="kpi-tile elev-1"><span class="kpi-lbl">Teto Salarial (${perShort})</span><span class="kpi-val" style=${{color:pct!=null&&pct>100?'var(--sem-bad)':'var(--club-3-ink)'}}>${budget.payrollCap>0?fm(budget.payrollCap):'Não definido'}</span>
 <span class="kpi-sub">${pct!=null?`${f1(pct)}% utilizado`:'Configure em Orçamento & Caixa'}</span></div><div class="kpi-tile elev-1"><span class="kpi-lbl">Folha Projetada (${perShort})</span><span class="kpi-val" style=${{color:budget.saldoFolha!=null&&budget.saldoFolha<0?'var(--sem-bad)':'var(--sem-ok)'}}>${fm(budget.folhaProjetada)}</span>
 <span class="kpi-sub">${budget.saldoFolha!=null?`Saldo: ${fm(budget.saldoFolha)}`:'Com saídas e compras'}</span></div><div class="kpi-tile elev-1"><span class="kpi-lbl">Economia Simulada (${perShort})</span><span class="kpi-val" style=${{color:'var(--sem-ok)'}}>${fm(budget.totEcoPeriod)}</span>
-<span class="kpi-sub">${fm(budget.totEcoAnnual)} / ano</span></div></div><${ContractWallSVG} d=${d} u=${u} budget=${budget} onInspect=${onInspect}/>${typeof RingDonutSVG==='function'&&html`<${RingDonutSVG} segments=${sectorSegments} centerValue=${fmtMoneyCompact(tot,cur)} centerSub=${`Folha /${perShort}`} cur=${cur} title="Distribuição Salarial por Setor" badge=${html`<span class="br-badge fm">[FM v6]</span>`} exportMeta=${{title:'Distribuição Salarial por Setor',sub:`Folha atual: ${fm(tot)}/${perShort}`,badge:'[FM v6]'}}/>`}<div class="card elev-1"><div class="card-hd"><h4 class="card-title">Maiores Salários do Elenco</h4><div style=${{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center'}}><button class="btn-secondary btn-sm" onClick=${exportSalariosXlsx} title="Exportar Orçamento, Folha e Movimentações em .xlsx offline"><${Icon} name="download" sz=${13}/> Exportar .xlsx</button><button class="btn-secondary btn-sm" onClick=${()=>goSub('orcamento')}>Abrir Orçamento & Caixa</button><button class="btn-primary btn-sm" onClick=${()=>goSub('compras')}>Plano de Compras</button></div></div>${expNote&&html`<div style=${{fontSize:11.5,color:'var(--sem-ok)',padding:'6px 10px',borderRadius:8,background:'rgba(52,211,153,0.1)',border:'1px solid rgba(52,211,153,0.28)'}}>${expNote}</div>`}${!topList.length?html`<div class="empty-state">Nenhum salário detectado no elenco ativo. Importe a vista do FM contendo a coluna <b>Salário</b> ou preencha na aba <b>Mercado</b>.</div>`:html`
+<span class="kpi-sub">${fm(budget.totEcoAnnual)} / ano</span></div></div><${ContractWallSVG} d=${d} u=${u} budget=${budget} onInspect=${onInspect}/>${typeof RingDonutSVG==='function'&&html`<${RingDonutSVG} segments=${sectorSegments} centerValue=${fmtMoneyCompact(tot,cur)} centerSub=${`Folha /${perShort}`} cur=${cur} title="Distribuição Salarial por Setor" badge=${html`<span class="br-badge fm">Elenco</span>`} exportMeta=${{title:'Distribuição Salarial por Setor',sub:`Folha atual: ${fm(tot)}/${perShort}`,badge:'Elenco'}}/>`}<div class="card elev-1"><div class="card-hd"><h4 class="card-title">Maiores Salários do Elenco</h4><div style=${{display:'flex',gap:6,flexWrap:'wrap',alignItems:'center'}}><button class="btn-secondary btn-sm" onClick=${exportSalariosXlsx} title="Exportar Orçamento, Folha e Movimentações em .xlsx"><${Icon} name="download" sz=${13}/> Exportar .xlsx</button><button class="btn-secondary btn-sm" onClick=${()=>goSub('orcamento')}>Abrir Orçamento & Caixa</button><button class="btn-primary btn-sm" onClick=${()=>goSub('compras')}>Plano de Compras</button></div></div>${expNote&&html`<div style=${{fontSize:11.5,color:'var(--sem-ok)',padding:'6px 10px',borderRadius:8,background:'rgba(52,211,153,0.1)',border:'1px solid rgba(52,211,153,0.28)'}}>${expNote}</div>`}${!topList.length?html`<div class="empty-state">Nenhum salário detectado no elenco ativo. Importe a vista do FM contendo a coluna <b>Salário</b> ou preencha na aba <b>Mercado</b>.</div>`:html`
 <div style=${{overflowX:'auto'}}><table class="rank-tbl">
 <thead><tr><th class="c" style=${{width:40}}>#</th><th style=${{textAlign:'left'}}>Atleta</th><th style=${{textAlign:'left'}}>Posição</th><th class="c">Salário/${perShort}</th><th class="c">Anualizado</th><th class="c">% da Folha</th></tr></thead><tbody>${topList.map((it,i)=>{
 const share=tot>0?(it.v/tot)*100:0;return html`<tr key=${it.r?.id||i} onClick=${()=>it.r&&onInspect(it.r)}><td class="c tnum" style=${{color:'var(--tx2)'}}>${i+1}</td><td style=${{fontWeight:700}}>${it.n}</td><td style=${{color:'var(--tx2)'}}>${it.pos||'—'}</td><td class="c tnum" style=${{fontWeight:700}}>${fm(it.v)}</td><td class="c tnum" style=${{color:'var(--tx2)'}}>${fm(it.v*mult)}</td><td class="c tnum"><span class="bdg bdg-sc-lo">${f1(share)}%</span></td></tr>`;})}</tbody></table></div>`}
@@ -388,20 +388,25 @@ if(sortK===k)setSortDir(d0=>d0==='desc'?'asc':'desc');else{setSortK(k);setSortDi
 };const exportRankingXlsx=()=>{
 if(typeof FluScoutOfflineXlsx!=='object'||!FluScoutOfflineXlsx){setExpNote('Exportador offline indisponível.');return;}
 if(!rows.length){setExpNote('Nenhum atleta no filtro atual para exportar.');return;}
+const gFm=typeof FluScoutGlossary==='object'&&FluScoutGlossary.FM?FluScoutGlossary.FM:null;
+const gHdr=typeof FluScoutGlossary==='object'&&FluScoutGlossary.XLSX_HEADERS?.fmRanking?FluScoutGlossary.XLSX_HEADERS.fmRanking:null;
+const hdrs=gHdr
+?[...gHdr.slice(0,12),`Salário/${perShort} (${cur})`,...gHdr.slice(12)]
+:['#','ID','Atleta','Clube','Posição','Idade','Minutos','Nota Média','Índice Liga','Índice Posição','Índice Geral','OVR',`Salário/${perShort} (${cur})`,'Origem','Status da Avaliação'];
 const sheets=[{
-name:'Ranking FM v6',
-headers:['#','ID','Atleta','Clube','Posição','Idade','Min','Nota','Idx Liga','Idx Pos','Idx Geral','OVR',`Salário/${perShort} (${cur})`,'Origem','Amostra/Flag'],
+name:'Ranking do Elenco',
+headers:hdrs,
 numStyles:[3,0,0,0,0,3,3,2,2,2,2,3,3,0,0],
 rows:rows.map(({r,det,isMarket},i)=>[
 i+1,r.id||'',r.n||'',r.club||'',r.pos||'',Number(r.age)||null,parseMins(r.min)||null,r.med?pn(r.med):null,
 det?.idxLiga??null,det?.idxPos??null,det?.idxGeral??null,det?.ovr??null,parseSal(r.sal)||null,
-isMarket?'Mercado':'Elenco',det?.gkFallback?'GOL Fallback':(det?.lowSample?'Baixa Amostra':'OK')
+isMarket?'Mercado':'Elenco',det?.gkFallback?(gFm?.flags?.gkFallback||'Goleiro (padrão)'):(det?.lowSample?(gFm?.flags?.lowSample||'Poucos minutos'):(gFm?.flags?.ok||'OK'))
 ])
 }];
-const res=FluScoutOfflineXlsx.exportWorkbook({filename:`flu-scout-ranking-fmv6-${src}-${new Date().toISOString().slice(0,10)}.xlsx`,sheets});
+const res=FluScoutOfflineXlsx.exportWorkbook({filename:`ranking-elenco-${src}-${new Date().toISOString().slice(0,10)}.xlsx`,sheets});
 setExpNote(res.ok?`Exportado: ${res.filename} (${res.rowCount} linhas · ${(res.byteLength/1024).toFixed(1)} KB)`:`Erro: ${res.error}`);
-};const ar=k=>sortK===k?(sortDir==='desc'?' ▼':' ▲'):'';return html`<div class="card elev-1"><div class="card-hd"><div><h4 class="card-title">Ranking Quantitativo & Hyper Bar Matrix</h4><div style=${{fontSize:11.5,color:'var(--tx2)'}}>Ordenável por 6 pilares FIFA (45–99 · ref 73), Idx e gap % Folha vs % Min</div>
-</div><div style=${{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}><button class="btn-secondary btn-sm" onClick=${exportRankingXlsx} title="Exportar ranking [FM v6] filtrado em .xlsx offline"><${Icon} name="download" sz=${13}/> Exportar .xlsx</button><div class="seg"><button class=${viewMode==='matrix'?'on':''} onClick=${()=>setViewMode('matrix')}>Matriz Visual</button><button class=${viewMode==='classic'?'on':''} onClick=${()=>setViewMode('classic')}>Tabela Clássica</button>
+};const ar=k=>sortK===k?(sortDir==='desc'?' ▼':' ▲'):'';return html`<div class="card elev-1"><div class="card-hd"><div><h4 class="card-title">Ranking do Elenco</h4><div style=${{fontSize:11.5,color:'var(--tx2)'}}>Ordenável por 6 pilares, índices e impacto salarial em relação aos minutos jogados</div>
+</div><div style=${{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}><button class="btn-secondary btn-sm" onClick=${exportRankingXlsx} title="Exportar ranking do elenco filtrado em .xlsx"><${Icon} name="download" sz=${13}/> Exportar .xlsx</button><div class="seg"><button class=${viewMode==='matrix'?'on':''} onClick=${()=>setViewMode('matrix')}>Matriz Visual</button><button class=${viewMode==='classic'?'on':''} onClick=${()=>setViewMode('classic')}>Tabela Clássica</button>
 </div><div class="seg"><button class=${src==='squad'?'on':''} onClick=${()=>setSrc('squad')}>Meu Elenco</button><button class=${src==='market'?'on':''} onClick=${()=>setSrc('market')}>Mercado</button><button class=${src==='all'?'on':''} onClick=${()=>setSrc('all')}>Todos</button></div></div></div>${expNote&&html`<div style=${{fontSize:11.5,color:'var(--sem-ok)',padding:'6px 10px',borderRadius:8,background:'rgba(52,211,153,0.1)',border:'1px solid rgba(52,211,153,0.28)'}}>${expNote}</div>`}<div style=${{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}><input class="sbox" style=${{flex:'1 1 200px'}} placeholder="Filtrar nome, posição ou clube..." value=${q} onChange=${e=>setQ(e.target.value)}/><div class="pfilt" style=${{marginTop:0}}>${[['all','Todos'],['g','GOL'],['d','DEF'],['m','MEI'],['a','ATA']].map(([k,l])=>html`<button key=${k} class=${sec===k?'on':''} onClick=${()=>setSec(k)}>${l}</button>`)}
 </div></div>${!rows.length?html`<div class="empty-state">Sem atletas ranqueados neste filtro. Importe um HTML do FM 2024 na aba <b>Mercado → Importar FM</b>.</div>`
 :(viewMode==='matrix'

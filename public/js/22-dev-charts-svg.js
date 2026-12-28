@@ -1,4 +1,4 @@
-/* Primitivos SVG puros offline do módulo [DEV IOA] — R4 / E2
+/* Primitivos SVG puros offline do módulo de Desenvolvimento
  * Reutiliza ChartCard, safeSvgId, scaleLinear, chartTooltip e hlController (05-telemetry-charts-core.js).
  * ZERO Chart.js, ZERO backdrop-filter, ZERO <feGaussianBlur> por ponto.
  */
@@ -21,10 +21,7 @@ if(cur.length)segs.push(cur);
 return segs;
 };
 
-/* Contrato canônico (.ai-docs/10-protocolo-moneyball-dev.md):
- * TrajectoryLineSVG({ series, xLabel, yDomain, refLines, exportMeta, title, height })
- */
-function TrajectoryLineSVG({series=[],xLabel='Snapshot / Data',yDomain=null,refLines=[],exportMeta=null,title='Trajetória de Evolução',height=320}){
+function TrajectoryLineSVG({series=[],xLabel='Temporada / Data',yDomain=null,refLines=[],exportMeta=null,title='Evolução por Temporada',height=320}){
 const svgId=safeSvgId('dev-traj');
 const cleanSeries=Array.isArray(series)?series:[];
 
@@ -47,8 +44,8 @@ if(cnt>maxValidPerSeries)maxValidPerSeries=cnt;
 });
 
 if(!cleanSeries.length||!allValidY.length){
-return html`<${ChartCard} title=${title} exportMeta=${exportMeta||{title,sub:'Sem pontos válidos',badge:'[DEV IOA]'}}>
- <div class="dev-msg info">Nenhum ponto numérico válido encontrado para traçar a trajetória. Salve snapshots datados ou selecione outro atleta.</div>
+return html`<${ChartCard} title=${title} exportMeta=${exportMeta||{title,sub:'Sem registros válidos',badge:'Desenvolvimento'}}>
+ <div class="dev-msg info">Nenhum ponto válido para exibir a evolução. Salve registros por temporada ou selecione outro jogador.</div>
 </${ChartCard}>`;
 }
 
@@ -72,10 +69,10 @@ const yTicks=5;
 
 return html`<${ChartCard}
  title=${title}
- badge=${html`<span class="dev-pill eng">[DEV IOA]</span>`}
- exportMeta=${exportMeta||{title,sub:`${cleanSeries.length} série(s) · ${xLabels.length} ponto(s) no eixo`,badge:'[DEV IOA]'}}
+ badge=${html`<span class="dev-pill eng">Desenvolvimento</span>`}
+ exportMeta=${exportMeta||{title,sub:`${cleanSeries.length} atleta(s) · ${xLabels.length} temporada(s)`,badge:'Desenvolvimento'}}
 >
- ${singlePoint&&html`<div class="dev-msg warn">Importe ou salve mais 1 snapshot para traçar trajetória</div>`}
+ ${singlePoint&&html`<div class="dev-msg warn">Salve mais um registro de temporada para traçar a linha de evolução.</div>`}
  <div class="dev-svg-wrap">
   <svg class="dev-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`${title}: ${cleanSeries.map(s=>s.label).join(', ')}`}>
    <defs>
@@ -134,7 +131,7 @@ return html`<${ChartCard}
         fill=${col}
         stroke="#0f172a"
         stroke-width="1.4"
-        onMouseEnter=${e=>{hlController.hover(s.id);chartTooltip.show(`${svgId}-${s.id}-${pi}`,{title:s.label,badge:'[DEV IOA]',sub:String(pt.x),rows:[{label:'Valor',value:devFmt(pt.y,2),color:col}],note:pt.note||''},e.clientX,e.clientY);}}
+        onMouseEnter=${e=>{hlController.hover(s.id);chartTooltip.show(`${svgId}-${s.id}-${pi}`,{title:s.label,badge:'Desenvolvimento',sub:String(pt.x),rows:[{label:'Pontuação',value:devFmt(pt.y,2),color:col}],note:pt.note||''},e.clientX,e.clientY);}}
         onMouseMove=${e=>chartTooltip.move(e.clientX,e.clientY)}
         onMouseLeave=${()=>{hlController.clear();chartTooltip.hide();}}
        />`;
@@ -155,7 +152,7 @@ return html`<${ChartCard}
 </${ChartCard}>`;
 }
 
-function DevGapBarSVG({rows=[],onPickPlayer,title='Gap de Evolução — Índice J × AB (Top 12)'}){
+function DevGapBarSVG({rows=[],onPickPlayer,title='Maior Margem de Evolução (Top 12)'}){
 const valid=(Array.isArray(rows)?rows:[])
 .filter(r=>typeof r.j==='number'&&Number.isFinite(r.j)&&typeof r.ab==='number'&&Number.isFinite(r.ab))
 .slice()
@@ -163,8 +160,8 @@ const valid=(Array.isArray(rows)?rows:[])
 .slice(0,12);
 
 if(!valid.length){
-return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill eng">[DEV IOA]</span>`} exportMeta=${{title,sub:'Sem pares J/AB válidos',badge:'[DEV IOA]'}}>
- <div class="dev-msg info">Nenhum atleta possui simultaneamente <b>J</b> e <b>AB</b> numéricos nesta aba.</div>
+return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill eng">Desenvolvimento</span>`} exportMeta=${{title,sub:'Sem dados completos',badge:'Desenvolvimento'}}>
+ <div class="dev-msg info">Nenhum jogador possui <b>Base Atual</b> e <b>Teto Realizável</b> preenchidos nesta aba.</div>
 </${ChartCard}>`;
 }
 
@@ -174,7 +171,7 @@ const H=padT+valid.length*rowH+padB;
 const pw=W-lblW-rightW-10;
 const sx=v=>scaleLinear(Math.max(0,v),0,maxVal,0,pw);
 
-return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill eng">[DEV IOA]</span>`} exportMeta=${{title,sub:`${valid.length} atleta(s) com J e AB válidos`,badge:'[DEV IOA]'}}>
+return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill eng">Desenvolvimento</span>`} exportMeta=${{title,sub:`${valid.length} jogador(es)`,badge:'Desenvolvimento'}}>
  <div class="dev-svg-wrap">
   <svg class="dev-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${title}>
    ${valid.map((r,i)=>{
@@ -185,7 +182,7 @@ return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill eng"
     const gap=r.ab-r.j;
     const short=r.name.length>20?r.name.slice(0,19)+'…':r.name;
     return html`<g key=${r.id} data-hl-id=${r.id} style=${{cursor:'pointer'}} onClick=${()=>onPickPlayer&&onPickPlayer(r.id)}
-     onMouseEnter=${e=>{hlController.hover(r.id);chartTooltip.show('gap-'+r.id,{title:r.name,badge:'[DEV IOA]',sub:r.club||r.pos||'',rows:[{label:'Índice J',value:devFmt(r.j,2),color:'#38bdf8'},{label:'AB (ajust.)',value:devFmt(r.ab,2),color:'#34d399'},{label:'Gap (AB − J)',value:`${gap>=0?'+':''}${devFmt(gap,2)}`,color:'#fbbf24'}]},e.clientX,e.clientY);}}
+     onMouseEnter=${e=>{hlController.hover(r.id);chartTooltip.show('gap-'+r.id,{title:r.name,badge:'Desenvolvimento',sub:r.club||r.pos||'',rows:[{label:'Base Atual',value:devFmt(r.j,2),color:'#38bdf8'},{label:'Teto Realizável',value:devFmt(r.ab,2),color:'#34d399'},{label:'Margem de Evolução',value:`${gap>=0?'+':''}${devFmt(gap,2)}`,color:'#fbbf24'}]},e.clientX,e.clientY);}}
      onMouseMove=${e=>chartTooltip.move(e.clientX,e.clientY)}
      onMouseLeave=${()=>{hlController.clear();chartTooltip.hide();}}>
      <rect x="4" y=${y+2} width=${W-8} height=${rowH-4} rx="6" fill="transparent"/>
@@ -200,19 +197,19 @@ return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill eng"
   </svg>
  </div>
  <div class="dev-legend">
-  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#38bdf8'}}></span>Índice J (sigmoide H = G×fatorCons)</span>
-  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#34d399'}}></span>AB (sigmoide C.P.×fatorCons + 0,15×I)</span>
+  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#38bdf8'}}></span>Base Atual</span>
+  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#34d399'}}></span>Teto Realizável</span>
  </div>
 </${ChartCard}>`;
 }
 
-function DevScatterSVG({rows=[],xKey='j',yKey='ab',xLabel='Índice J',yLabel='Potencial Ajustado AB',onPickPlayer,selectedId=null,title='Dispersão J × AB'}){
+function DevScatterSVG({rows=[],xKey='j',yKey='ab',xLabel='Base Atual',yLabel='Teto Realizável',onPickPlayer,selectedId=null,title='Mapa de Potencial'}){
 const svgId=safeSvgId('dev-sc');
 const pts=(Array.isArray(rows)?rows:[]).filter(r=>typeof r[xKey]==='number'&&Number.isFinite(r[xKey])&&typeof r[yKey]==='number'&&Number.isFinite(r[yKey]));
 
 if(!pts.length){
-return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill eng">[DEV IOA]</span>`} exportMeta=${{title,sub:'Sem dados válidos',badge:'[DEV IOA]'}}>
- <div class="dev-msg info">Nenhum atleta possui valores numéricos simultâneos para <b>${xLabel}</b> e <b>${yLabel}</b>.</div>
+return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill eng">Desenvolvimento</span>`} exportMeta=${{title,sub:'Sem dados válidos',badge:'Desenvolvimento'}}>
+ <div class="dev-msg info">Nenhum jogador possui valores válidos simultâneos para <b>${xLabel}</b> e <b>${yLabel}</b>.</div>
 </${ChartCard}>`;
 }
 
@@ -226,9 +223,9 @@ const pw=W-ml-mr,ph=H-mt-mb;
 const sx=v=>scaleLinear(v,x0,x1,ml,ml+pw);
 const sy=v=>scaleLinear(v,y0,y1,mt+ph,mt);
 
-return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill info">${pts.length} atleta(s)</span>`} exportMeta=${{title,sub:`${xLabel} × ${yLabel}`,badge:'[DEV IOA]'}}>
+return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill info">${pts.length} jogador(es)</span>`} exportMeta=${{title,sub:`${xLabel} × ${yLabel}`,badge:'Desenvolvimento'}}>
  <div class="dev-svg-wrap">
-  <svg class="dev-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`${title}: ${pts.length} atletas`}>
+  <svg class="dev-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`${title}: ${pts.length} jogadores`}>
    <defs><clipPath id=${svgId+'-clip'}><rect x=${ml} y=${mt} width=${pw} height=${ph}/></clipPath></defs>
    <rect x=${ml} y=${mt} width=${pw} height=${ph} fill="rgba(255,255,255,0.02)" rx="6"/>
    ${Array.from({length:5},(_,i)=>{
@@ -259,7 +256,7 @@ return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill info
       stroke=${isSel?'#fff':'#0f172a'}
       stroke-width=${isSel?1.8:1}
       onClick=${()=>onPickPlayer&&onPickPlayer(r.id)}
-      onMouseEnter=${e=>{hlController.hover(r.id);chartTooltip.show(svgId+'-'+r.id,{title:r.name,badge:'[DEV IOA]',sub:`${r.pos||'—'} · ${r.club||'—'}`,rows:[{label:xLabel,value:devFmt(r[xKey],2),color:'#38bdf8'},{label:yLabel,value:devFmt(r[yKey],2),color:col},{label:'IOA',value:devFmt(r.ioa,2),color:'#fbbf24'}]},e.clientX,e.clientY);}}
+      onMouseEnter=${e=>{hlController.hover(r.id);chartTooltip.show(svgId+'-'+r.id,{title:r.name,badge:'Desenvolvimento',sub:`${r.pos||'—'} · ${r.club||'—'}`,rows:[{label:xLabel,value:devFmt(r[xKey],2),color:'#38bdf8'},{label:yLabel,value:devFmt(r[yKey],2),color:col},{label:'Oportunidade',value:devFmt(r.ioa,2),color:'#fbbf24'}]},e.clientX,e.clientY);}}
       onMouseMove=${e=>chartTooltip.move(e.clientX,e.clientY)}
       onMouseLeave=${()=>{hlController.clear();chartTooltip.hide();}}
      />`;
@@ -269,9 +266,9 @@ return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill info
   </svg>
  </div>
  <div class="dev-legend">
-  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#34d399'}}></span>AB recalculado (sigmoide JS)</span>
-  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#fbbf24'}}></span>AB cacheado do Excel (insumos incompletos)</span>
-  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#38bdf8'}}></span>Apenas base / IOA</span>
+  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#34d399'}}></span>Recalculado pelos atributos</span>
+  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#fbbf24'}}></span>Da planilha (dados parciais)</span>
+  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#38bdf8'}}></span>Apenas Base / Oportunidade</span>
  </div>
 </${ChartCard}>`;
 }

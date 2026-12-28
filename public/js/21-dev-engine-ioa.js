@@ -302,7 +302,7 @@ hasIOAFormula:false,
 hasABFormula:false,
 hasAEFormula:false,
 sampleFormulas:[],
-note:'Sem fórmulas Excel detectadas (CSV/TSV ou planilha sem fórmulas); cálculo integral em JavaScript.'
+note:'Sem fórmulas externas detectadas; os indicadores foram calculados diretamente pelo modelo.'
 };
 }
 const matchCol=letter=>entries.filter(([addr])=>addr.replace(/\d+/g,'').toUpperCase()===letter);
@@ -322,7 +322,7 @@ hasIOAFormula:ioaHits.length>0,
 hasABFormula:abHits.length>0,
 hasAEFormula:aeHits.length>0,
 sampleFormulas:sample,
-note:'Fórmulas lidas apenas para auditoria. O motor [DEV IOA] recalcula J, K, IOA, AA e AB integralmente em JS (corrigindo o bug AB2→AA2 do Excel) e sinaliza ausência de AE.'
+note:'Fórmulas da planilha inspecionadas apenas para auditoria. O modelo recalcula Base Atual, Oportunidade e Teto Realizável diretamente pelos atributos do jogador.'
 };
 };
 
@@ -593,7 +593,7 @@ actual:null,
 diffJ:null,
 diffIOA:null,
 diffAB:null,
-message:`Atleta ${GOLDEN_EXPECTED.name} não encontrado nesta base — Golden Test PENDENTE DE FIXTURE REAL.`
+message:`Caso de referência (${GOLDEN_EXPECTED.name}) não encontrado nesta planilha.`
 };
 }
 const abIsJs=hit.abSource==='formula-js'&&isFin(hit.abCalc);
@@ -614,7 +614,7 @@ diffAB:null,
 passJ:false,
 passIOA:false,
 passAB:false,
-message:`Atleta ${hit.name} encontrado, mas AB não foi recalculado em JS (abSource=${hit.abSource}). Fallback Excel recusado no Golden Test.`
+message:`Atleta ${hit.name} encontrado, mas sem atributos suficientes para recálculo completo do Teto Realizável.`
 };
 }
 const actualJ=jIsJs?hit.jCalc:hit.j;
@@ -627,7 +627,7 @@ const passJ=jIsJs&&diffJ!==null&&diffJ<=GOLDEN_EXPECTED.tolerance;
 const passIOA=ioaIsJs&&diffIOA!==null&&diffIOA<=GOLDEN_EXPECTED.tolerance;
 const passAB=diffAB<=GOLDEN_EXPECTED.tolerance;
 const status=(!jIsJs||!ioaIsJs)?'incomplete':(passJ&&passIOA&&passAB?'pass':'fail');
-const excelNote=isFin(hit.abExcel)?` | Excel bugado: ${hit.abExcel.toFixed(2)} (Δ ${r2(actualAB-hit.abExcel).toFixed(2)})`:'';
+const excelNote=isFin(hit.abExcel)?` · Planilha original: ${hit.abExcel.toFixed(2)}`:'';
 return{
 status,
 found:true,
@@ -644,10 +644,10 @@ passJ,
 passIOA,
 passAB,
 message:status==='pass'
-?`Golden Test APROVADO (JS) para ${hit.name}: J=${actualJ.toFixed(2)}, IOA=${actualIOA.toFixed(2)}, AB=${actualAB.toFixed(2)} (Δ máx. ${Math.max(diffJ,diffIOA,diffAB).toFixed(3)}${excelNote}).`
+?`Precisão verificada para ${hit.name}: Base ${actualJ.toFixed(2)}, Oportunidade ${actualIOA.toFixed(2)}, Teto ${actualAB.toFixed(2)}${excelNote}.`
 :status==='incomplete'
-?`Atleta ${hit.name} encontrado com AB=${actualAB.toFixed(2)} (JS), mas faltam insumos para recalcular J/IOA em JS (J=${hit.jSource}, IOA=${hit.ioaSource}).`
-:`Divergência em ${hit.name}: J=${actualJ?.toFixed(2)??'null'} (esp. ${GOLDEN_EXPECTED.J.toFixed(2)}), IOA=${actualIOA?.toFixed(2)??'null'} (esp. ${GOLDEN_EXPECTED.IOA.toFixed(2)}), AB=${actualAB.toFixed(2)} (esp. ${GOLDEN_EXPECTED.AB.toFixed(2)}).`
+?`${hit.name}: Teto Realizável recalculado (${actualAB.toFixed(2)}), mas faltam atributos para recalcular Base e Oportunidade.`
+:`Diferença detectada em ${hit.name}: Base ${actualJ?.toFixed(2)??'—'}, Oportunidade ${actualIOA?.toFixed(2)??'—'}, Teto ${actualAB.toFixed(2)}.`
 };
 };
 
@@ -662,21 +662,22 @@ lowSample:isFin(r.mins)?r.mins<minMins:false
 }));
 
 const alerts=[];
+const fmtMissing=list=>list.map(t=>(typeof FluScoutGlossary==='object'&&FluScoutGlossary?.DEV?.formatMissingInput)?FluScoutGlossary.DEV.formatMissingInput(t):t).join(', ');
 rows.forEach(r=>{
 if(r.abDiff!==null&&Math.abs(r.abDiff)>GOLDEN_EXPECTED.tolerance){
-alerts.push({kind:'bad',code:'ab-diff',playerId:r.id,name:r.name,text:`Divergência AB JS vs Excel: ${r.abDiff>0?'+':''}${r.abDiff.toFixed(2)} (${r.abCalc?.toFixed(2)} vs ${r.abExcel?.toFixed(2)}).`});
+alerts.push({kind:'bad',code:'ab-diff',playerId:r.id,name:r.name,text:`Diferença em relação à planilha no Teto Realizável: ${r.abCalc?.toFixed(2)} recalculado vs. ${r.abExcel?.toFixed(2)} salvo na planilha.`});
 }
 if(r.missingInputs&&r.missingInputs.length>0){
-alerts.push({kind:'warn',code:'missing',playerId:r.id,name:r.name,text:`Campos ausentes (mantidos null): ${r.missingInputs.join(', ')}.`});
+alerts.push({kind:'warn',code:'missing',playerId:r.id,name:r.name,text:`Campos ausentes: ${fmtMissing(r.missingInputs)}.`});
 }
 if(r.gap!==null&&r.gap>=15&&!r.lowSample){
-alerts.push({kind:'ok',code:'upside',playerId:r.id,name:r.name,text:`Margem alta de evolução (AB − J = +${r.gap.toFixed(2)} pts).`});
+alerts.push({kind:'ok',code:'upside',playerId:r.id,name:r.name,text:`Alta margem de evolução (+${r.gap.toFixed(2)} pts acima da base atual).`});
 }
 if(r.ca!==null&&r.cp!==null&&(r.cp-r.ca)<=5&&r.cp>=r.ca){
-alerts.push({kind:'info',code:'ceiling',playerId:r.id,name:r.name,text:`Próximo ao teto C.P. (CA ${r.ca} / CP ${r.cp}).`});
+alerts.push({kind:'info',code:'ceiling',playerId:r.id,name:r.name,text:`Próximo ao potencial máximo (${r.ca} / ${r.cp}).`});
 }
 if(r.lowSample&&isFin(r.mins)){
-alerts.push({kind:'info',code:'low-mins',playerId:r.id,name:r.name,text:`Amostra curta (${r.mins} min < ${minMins} min).`});
+alerts.push({kind:'info',code:'low-mins',playerId:r.id,name:r.name,text:`Poucos minutos registrados (${r.mins} min < ${minMins} min).`});
 }
 });
 

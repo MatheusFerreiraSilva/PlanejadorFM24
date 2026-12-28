@@ -1,26 +1,27 @@
-/* Interface completa Moneyball V4.9 ([MB TOPSIS]) — 9 sub-abas canônicas (.ai-docs/10) — R3 / E1
- * Zero dados fictícios · SheetJS lazy sob demanda · zero window.alert/window.confirm · zero Chart.js.
+/* Interface completa de Análise de Mercado — 9 sub-abas (.ai-docs/12)
+ * Zero dados fictícios · importação sob demanda · zero window.alert/window.confirm.
  */
-const MB_SUBTABS=Object.freeze([
-{id:'ranking',num:'1',label:'Visão Geral / Ranking'},
-{id:'pilares',num:'2',label:'Pilares & Pesos por Perfil / Posição'},
-{id:'pareto',num:'3',label:'Fronteira de Pareto Trifecta / Elite'},
-{id:'comparador',num:'4',label:'Comparador 1v1 Dossiê'},
-{id:'shortlist',num:'5',label:'Shortlist de Posição (máx. 5)'},
-{id:'precontrato',num:'6',label:'Pré-Contrato (< 6m vs. data do save)'},
-{id:'financeiro',num:'7',label:'Projeção Financeira / Salário'},
-{id:'auditoria',num:'8',label:'Auditoria de Dados / Outliers'},
-{id:'config',num:'9',label:'Configurações / Pesos'}
-]);
+const MB_SUBTABS=Object.freeze(
+ (typeof FluScoutGlossary==='object'&&FluScoutGlossary.MB?.subtabs)
+  ?FluScoutGlossary.MB.subtabs.map((st,i)=>({id:st.id,num:String(i+1),label:st.label}))
+  :[
+   {id:'ranking',num:'1',label:'Ranking'},
+   {id:'pilares',num:'2',label:'Perfis & Pesos'},
+   {id:'pareto',num:'3',label:'Custo-Benefício'},
+   {id:'comparador',num:'4',label:'Comparar'},
+   {id:'shortlist',num:'5',label:'Favoritos'},
+   {id:'precontrato',num:'6',label:'Contratos'},
+   {id:'financeiro',num:'7',label:'Financeiro'},
+   {id:'auditoria',num:'8',label:'Qualidade dos Dados'},
+   {id:'config',num:'9',label:'Ajustes'}
+  ]
+);
 
-const MB_BUCKET_LABELS=Object.freeze({
-expired:'Vencido',
-le6m:'Pré-contrato (≤ 6m)',
-m6_12:'6–12 meses',
-m12_24:'12–24 meses',
-gt24m:'> 24 meses',
-nodate:'Sem data'
-});
+const MB_BUCKET_LABELS=Object.freeze(
+ (typeof FluScoutGlossary==='object'&&FluScoutGlossary.MB?.buckets)
+  ?FluScoutGlossary.MB.buckets
+  :{expired:'Vencido',le6m:'≤ 6 meses',m6_12:'6–12 meses',m12_24:'12–24 meses',gt24m:'> 24 meses',nodate:'Sem data'}
+);
 
 function mbScoreColor(sc){
 if(sc===null||sc===undefined||!Number.isFinite(sc))return'#64748b';
@@ -54,12 +55,14 @@ const c=SharedFinanceCodec.convertCurrency(player.valMid,player.valCurrency||pla
 return c.valid?SharedFinanceCodec.formatCompact(c.value,{cur}):SharedFinanceCodec.formatCompact(player.valMid,{cur:player.valCurrency||player.sourceCur||cur})+' *';
 })()
 :'—';
+const gMb=typeof FluScoutGlossary==='object'&&FluScoutGlossary.MB?FluScoutGlossary.MB:null;
+const methodLbl=sheetResult.method==='euclidean'?(gMb?.methods?.euclidean?.label||'Proximidade ao Topo'):(gMb?.methods?.topsis?.label||'Equilíbrio Ideal');
 
 return html`<div class="mb-modal-bg" onClick=${onClose} role="dialog" aria-modal="true" aria-label=${`Dossiê de ${player.name}`}>
  <div class="mb-modal" onClick=${e=>e.stopPropagation()}>
   <div class="mb-modal-hd">
    <div style=${{display:'flex',flexDirection:'column',gap:4,minWidth:0}}>
-    <span class="mb-kicker">[MB TOPSIS] · Dossiê · ${sheetResult.sheetName}</span>
+    <span class="mb-kicker">Mercado · Dossiê · ${sheetResult.sheetName}</span>
     <h3 style=${{margin:0,fontSize:19,fontWeight:800,color:'#f8fafc'}}>${player.name}</h3>
     <div style=${{fontSize:12,color:'#94a3b8'}}>
      ${player.club||'Sem clube'} · ${player.pos||'—'} · ${player.age??'—'} anos · ${player.nat||'—'} · ${player.mins} min
@@ -69,28 +72,34 @@ return html`<div class="mb-modal-bg" onClick=${onClose} role="dialog" aria-modal
   </div>
 
   <div class="mb-kpi-grid">
-   <div class="mb-kpi"><span class="mb-kpi-lbl">Rank / Score</span><span class="mb-kpi-val" style=${{color:mbScoreColor(player.score)}}>#${player.rank} · ${mbFmtVal(player.score,1)}</span><span class="mb-kpi-sub">${sheetResult.method==='euclidean'?'Euclidiana':'TOPSIS'} (P${player.scorePct??'—'})</span></div>
-   <div class="mb-kpi"><span class="mb-kpi-lbl">TOPSIS / Euc.</span><span class="mb-kpi-val" style=${{fontSize:15}}>${mbFmtVal(player.topsisScore,1)} / ${mbFmtVal(player.euclideanScore,1)}</span><span class="mb-kpi-sub">Cobertura: ${player.coveragePct}%</span></div>
-   <div class="mb-kpi"><span class="mb-kpi-lbl">Salário Proj.</span><span class="mb-kpi-val" style=${{fontSize:15}}>${wageTxt}</span><span class="mb-kpi-sub">Expira: ${player.expIso||player.expRaw||'Sem data'}</span></div>
-   <div class="mb-kpi"><span class="mb-kpi-lbl">Valor Est.</span><span class="mb-kpi-val" style=${{fontSize:15}}>${valTxt}</span><span class="mb-kpi-sub">${player.ga!==null?`G+A: ${player.ga}`:'G+A: —'}</span></div>
+   <div class="mb-kpi"><span class="mb-kpi-lbl">Ranking & Nota</span><span class="mb-kpi-val" style=${{color:mbScoreColor(player.score)}}>#${player.rank} · ${mbFmtVal(player.score,1)}</span><span class="mb-kpi-sub">${methodLbl} (${player.scorePct??'—'}º percentil)</span></div>
+   <div class="mb-kpi" title="Compara o resultado entre os dois métodos de classificação disponíveis em Ajustes"><span class="mb-kpi-lbl">Consistência entre Métodos</span><span class="mb-kpi-val" style=${{fontSize:15}}>${mbFmtVal(player.topsisScore,1)} / ${mbFmtVal(player.euclideanScore,1)}</span><span class="mb-kpi-sub">Dados disponíveis: ${player.coveragePct}%</span></div>
+   <div class="mb-kpi"><span class="mb-kpi-lbl">Salário Projetado</span><span class="mb-kpi-val" style=${{fontSize:15}}>${wageTxt}</span><span class="mb-kpi-sub">Contrato: ${player.expIso||player.expRaw||'Sem data'}</span></div>
+   <div class="mb-kpi"><span class="mb-kpi-lbl">Valor de Mercado</span><span class="mb-kpi-val" style=${{fontSize:15}}>${valTxt}</span><span class="mb-kpi-sub">${player.ga!==null?`G+A: ${player.ga}`:'G+A: —'}</span></div>
   </div>
 
   <div class="mb-grid-2">
-   <${MBPillarBarSVG} pillars=${pillars} playerA=${player} title="Scores por Pilar (0–100)"/>
-   <${MBMultiRadarSVG} pillars=${pillars} players=${[player]} smallSample=${sheetResult.smallSample} title="Percentis na Aba"/>
+   <${MBPillarBarSVG} pillars=${pillars} playerA=${player} title="Notas por Pilar (0–100)"/>
+   <${MBMultiRadarSVG} pillars=${pillars} players=${[player]} smallSample=${sheetResult.smallSample} title="Percentis na Posição"/>
   </div>
 
-  ${winsorHits.length>0&&html`<div class="mb-msg warn">
-   <${Icon} name="alert" sz=${14}/>
-   <div><b>Outliers winsorizados (±3σ):</b> ${winsorHits.map(w=>`${w.col} (${mbFmtVal(w.raw,2)} → ${mbFmtVal(w.capped,2)}, ${w.bound})`).join(' · ')}</div>
+  ${winsorHits.length>0&&html`<div class="mb-msg warn" style=${{flexDirection:'column',alignItems:'stretch',gap:6}}>
+   <div style=${{display:'flex',alignItems:'center',gap:8}}>
+    <${Icon} name="alert" sz=${14}/>
+    <div><b>Valores extremos suavizados automaticamente</b> em ${winsorHits.length} indicador(es) para evitar distorções na posição.</div>
+   </div>
+   <details class="mb-details">
+    <summary>Ver detalhes dos ajustes</summary>
+    <div style=${{fontSize:11,color:'#cbd5e1',marginTop:6}}>${winsorHits.map(w=>`${w.col}: ${mbFmtVal(w.raw,2)} → ${mbFmtVal(w.capped,2)}`).join(' · ')}</div>
+   </details>
   </div>`}
-  ${player.lowSample&&html`<div class="mb-msg warn"><${Icon} name="info" sz=${14}/><div>Amostra reduzida: apenas <b>${player.mins} min</b> (abaixo do mínimo configurado).</div></div>`}
+  ${player.lowSample&&html`<div class="mb-msg warn"><${Icon} name="info" sz=${14}/><div>Poucos minutos em campo: apenas <b>${player.mins} min</b> (abaixo do mínimo configurado).</div></div>`}
 
   <div class="mb-controls" style=${{justifyContent:'flex-end'}}>
    <button class="btn-secondary btn-sm" onClick=${()=>{onSetCompare('A',player.id);onClose();}}>Comparar como A</button>
    <button class="btn-secondary btn-sm" onClick=${()=>{onSetCompare('B',player.id);onClose();}}>Comparar como B</button>
    <button class=${'btn-sm '+(inShortlist?'btn-ghost':'btn-secondary')} disabled=${!inShortlist&&shortlistFull} onClick=${()=>onToggleShortlist(player.id)}>
-    ${inShortlist?'Remover Shortlist':shortlistFull?'Shortlist cheia (5/5)':'+ Shortlist'}
+    ${inShortlist?'Remover dos Favoritos':shortlistFull?'Favoritos cheios (5/5)':'+ Favoritos'}
    </button>
    <button class="btn-primary btn-sm" onClick=${()=>{onAddBuy(player);onClose();}}>+ Compras Planejadas</button>
   </div>
@@ -157,7 +166,7 @@ setProfileOverrides({});
 setShortlistBySheet({});
 }
 }catch(err){
-setMsg({kind:'bad',text:'Falha ao ler bases Moneyball no HubDB: '+(err?.message||err)});
+setMsg({kind:'bad',text:'Falha ao carregar planilhas salvas: '+(err?.message||err)});
 }finally{setLoading(false);}
 };
 
@@ -232,7 +241,7 @@ if(curList.includes(sid)){
 nextList=curList.filter(x=>x!==sid);
 }else{
 if(curList.length>=5){
-setMsg({kind:'warn',text:'Shortlist limitada a no máximo 5 atletas por posição/aba.'});
+setMsg({kind:'warn',text:'Favoritos limitados a no máximo 5 atletas por posição.'});
 return prev;
 }
 nextList=[...curList,sid];
@@ -243,13 +252,13 @@ return next;
 });
 };
 
-/* Importação lazy de .xlsx/.xlsm/.csv/.tsv */
+/* Importação sob demanda de .xlsx/.xlsm/.csv/.tsv */
 const handleImportFile=async e=>{
 const file=e.target.files?.[0];
 e.target.value='';
 if(!file)return;
 setImporting(true);
-setMsg({kind:'info',text:`Lendo "${file.name}"${/\.(xlsx|xlsm|xls|ods)$/i.test(file.name)?' (carregando SheetJS sob demanda…)':' (parser offline nativo)…'}`});
+setMsg({kind:'info',text:`Lendo "${file.name}"…`});
 try{
 const parsed=await SheetJSLoader.readWorkbook(file);
 const ds=MBEngine.ingestWorkbook(parsed);
@@ -258,11 +267,11 @@ setMsg({kind:'bad',text:'Nenhuma aba válida com jogadores ou equipes foi encont
 return;
 }
 await MBEngine.saveDatasetToHub(ds);
-setMsg({kind:'ok',text:`Base "${ds.sourceFile}" importada no HubDB (${ds.sheetNames.length} aba(s), ${ds.totalRows} registros). Zero impacto em pe_plans_fm24.`});
+setMsg({kind:'ok',text:`Planilha "${ds.sourceFile}" importada (${ds.sheetNames.length} aba(s), ${ds.totalRows} atletas).`});
 await refreshDatasets(ds.id);
 if(bumpHub)bumpHub();
 }catch(err){
-setMsg({kind:'bad',text:err?.message||'Falha ao importar planilha Moneyball.'});
+setMsg({kind:'bad',text:err?.message||'Falha ao importar planilha de mercado.'});
 }finally{setImporting(false);}
 };
 
@@ -406,80 +415,98 @@ const hit=sheetResult.rows.find(r=>tid&&String(r.id)===tid)||sheetResult.rows.fi
 setSubTab('ranking');
 if(hit){
 setDossierPlayerId(String(hit.id));
-setMsg({kind:'info',text:`Foco via CommandPortal: ${hit.name} (${activeSheet}).`});
+setMsg({kind:'info',text:`Atleta localizado pela busca rápida: ${hit.name} (${activeSheet}).`});
 }
 if(typeof onConsumeFocus==='function')onConsumeFocus();
 },[focusTarget,dataset,activeSheet,sheetResult]);
 
-/* Exportação OOXML .xlsx 100% offline (zero SheetJS / zero CDN) */
+/* Exportação OOXML .xlsx 100% offline */
 const handleExportXlsx=()=>{
 if(typeof FluScoutOfflineXlsx!=='object'||!FluScoutOfflineXlsx){
 setMsg({kind:'bad',text:'Exportador offline .xlsx indisponível neste carregamento.'});
 return;
 }
 if(!sheetResult){
-setMsg({kind:'warn',text:'Nenhuma aba Moneyball carregada para exportar.'});
+setMsg({kind:'warn',text:'Nenhuma planilha de mercado carregada para exportar.'});
 return;
 }
+const gXlsx=typeof FluScoutGlossary==='object'&&FluScoutGlossary.XLSX_HEADERS?FluScoutGlossary.XLSX_HEADERS:null;
+const gBuckets=typeof FluScoutGlossary==='object'&&FluScoutGlossary.MB?.buckets?FluScoutGlossary.MB.buckets:MB_BUCKET_LABELS;
+const fmtValNum=v=>{
+if(v===null||v===undefined||!Number.isFinite(v))return null;
+return Math.round(v*100)/100;
+};
+const fmtSalVal=(annualVal,sCur)=>{
+if(annualVal===null||annualVal===undefined||!Number.isFinite(annualVal))return null;
+const conv=SharedFinanceCodec.convertCurrency(annualVal,sCur||cur,cur,cfg.manualRate);
+const useAnn=conv.valid?conv.value:annualVal;
+return Math.round(SharedFinanceCodec.fromAnnual(useAnn,targetPer));
+};
+const classLabel=pm=>pm?.isTrifecta&&pm?.isElite?'Achado · Elite':pm?.isTrifecta?'Achado':pm?.isElite?'Elite':pm?.isFrontier?'Destaque':'—';
+const rankSheetName=`Ranking ${(activeSheet||'Mercado').slice(0,22)}`.slice(0,31);
 const sheets=[{
-name:`Ranking ${activeSheet||'MB'}`,
-headers:['#','ID','Atleta','Clube','Posição','Nac','Idade','Min','Score','TOPSIS','Euclidiana',`Salário Anual (${sourceCurActive||'origem'})`,'Valor Médio','G+A','Trifecta','Elite','Fronteira','Bucket Contrato','Cobertura %'],
-numStyles:[3,0,0,0,0,0,3,3,2,2,2,3,3,2,0,0,0,0,2],
+name:rankSheetName,
+headers:gXlsx?.mbRanking||['#','Nome','Clube','Posição','Idade','Minutos','Nota de Mercado','Percentil','Amostra','Classificação','Valor de Mercado','Salário','Contrato','Situação Contratual'],
+numStyles:[3,0,0,0,3,3,2,2,0,0,3,3,0,0],
 rows:filteredRows.map(r=>{
 const pm=paretoById.get(String(r.id));
 const cm=contractById.get(String(r.id));
 return[
-r.rank,r.id,r.name,r.club||'',r.pos||'',r.nat||'',r.age,r.mins,
-r.score,r.topsisScore,r.euclideanScore,r.salAnnual,r.valMid,r.ga,
-pm?.isTrifecta?'Sim':'Não',pm?.isElite?'Sim':'Não',pm?.isFrontier?'Sim':'Não',
-cm?.contractBucket||'',r.coveragePct
+r.rank,r.name,r.club||'',r.pos||'',r.age,r.mins,
+fmtValNum(r.score),r.scorePct??null,r.lowSample?'Poucos minutos':'Completa',
+classLabel(pm),fmtValNum(r.valMid),fmtSalVal(r.salAnnual,r.sourceCur),
+r.expIso||r.expRaw||'',gBuckets[cm?.contractBucket]||'Sem data'
 ];
 })
 }];
 if(shortlistPlayers.length>0){
 sheets.push({
-name:'Shortlist',
-headers:['ID','Atleta','Clube','Posição','Idade','Min','Score','Salário Anual','Valor Médio'],
-numStyles:[0,0,0,0,3,3,2,3,3],
-rows:shortlistPlayers.map(r=>[r.id,r.name,r.club||'',r.pos||'',r.age,r.mins,r.score,r.salAnnual,r.valMid])
+name:'Favoritos',
+headers:gXlsx?.mbFavorites||['Nome','Clube','Posição','Idade','Minutos','Nota de Mercado','Percentil','Valor de Mercado','Salário','Contrato','Situação Contratual'],
+numStyles:[0,0,0,3,3,2,2,3,3,0,0],
+rows:shortlistPlayers.map(r=>{
+const cm=contractById.get(String(r.id));
+return[r.name,r.club||'',r.pos||'',r.age,r.mins,fmtValNum(r.score),r.scorePct??null,fmtValNum(r.valMid),fmtSalVal(r.salAnnual,r.sourceCur),r.expIso||r.expRaw||'',gBuckets[cm?.contractBucket]||'Sem data'];
+})
 });
 }
 const preRows=(contracts?.rows||[]).filter(r=>r.contractBucket==='le6m'||r.contractBucket==='expired');
 if(preRows.length>0){
 sheets.push({
-name:'Pré-Contrato',
-headers:['ID','Atleta','Clube','Posição','Idade','Expira','Bucket','Score','Salário Anual'],
-numStyles:[0,0,0,0,3,0,0,2,3],
-rows:preRows.map(r=>[r.id,r.name,r.club||'',r.pos||'',r.age,r.expStr||r.contractEnd||'',r.contractBucket,r.score,r.salAnnual])
+name:'Contratos',
+headers:gXlsx?.mbContracts||['Nome','Clube','Posição','Idade','Minutos','Nota de Mercado','Contrato','Meses Restantes','Situação Contratual','Valor de Mercado','Salário'],
+numStyles:[0,0,0,3,3,2,0,2,0,3,3],
+rows:preRows.map(r=>[r.name,r.club||'',r.pos||'',r.age,r.mins,fmtValNum(r.score),r.expIso||r.expRaw||'',r.monthsLeft??null,gBuckets[r.contractBucket]||'Sem data',fmtValNum(r.valMid),fmtSalVal(r.salAnnual,r.sourceCur)])
 });
 }
 sheets.push({
-name:'Resumo & Auditoria',
-headers:['Campo','Valor'],
+name:'Resumo',
+headers:gXlsx?.mbSummary||['Indicador','Valor'],
 rows:[
-['Motor','[MB TOPSIS] · FLU SCOUT 7.5.1'],
-['Base Ativa',activeMeta?.label||dataset?.sourceFile||''],
-['Aba Ativa',activeSheet],
-['Método',cfg.method==='euclidean'?'Euclidiana':'TOPSIS'],
-['Winsorização',cfg.winsorEnabled?`Ativa (±${cfg.winsorZ}σ)`:'Desativada'],
+['Módulo','Análise de Mercado'],
+['Planilha Ativa',activeMeta?.label||dataset?.sourceFile||''],
+['Posição / Aba',activeSheet],
+['Critério',cfg.method==='euclidean'?'Proximidade ao Topo':'Equilíbrio Ideal'],
+['Suavização de Extremos',cfg.winsorEnabled?'Ativa':'Desativada'],
 ['Moeda Origem',sourceCurActive||'—'],
 ['Moeda Painel',cur],
-['Registros Totais (aba)',sheetResult.stats.count],
-['Registros Filtrados',filteredRows.length],
-['Score Médio',sheetResult.stats.meanScore],
-['Score Mediana',sheetResult.stats.medianScore],
-['Top Score',sheetResult.stats.topScore],
-['Trifecta',pareto?.counts.trifecta??0],
+['Atletas na Posição',sheetResult.stats.count],
+['Atletas Filtrados',filteredRows.length],
+['Nota Média',sheetResult.stats.meanScore],
+['Nota Mediana',sheetResult.stats.medianScore],
+['Maior Nota',sheetResult.stats.topScore],
+['Achados',pareto?.counts.trifecta??0],
 ['Elite',pareto?.counts.elite??0],
 ['Exportado em',new Date().toLocaleString('pt-BR')]
 ]
 });
+const safeSheet=String(activeSheet||'ranking').toLowerCase().replace(/[^a-z0-9_-]+/g,'-').replace(/^-|-$/g,'')||'ranking';
 const res=FluScoutOfflineXlsx.exportWorkbook({
-filename:`flu-scout-moneyball-${activeSheet||'ranking'}-${new Date().toISOString().slice(0,10)}.xlsx`,
+filename:`mercado-${safeSheet}-${new Date().toISOString().slice(0,10)}.xlsx`,
 sheets
 });
 if(res.ok){
-setMsg({kind:'ok',text:`Exportado "${res.filename}" (${res.sheetCount} aba(s), ${res.rowCount} linha(s), ${(res.byteLength/1024).toFixed(1)} KB · offline sem SheetJS).`});
+setMsg({kind:'ok',text:`Exportado "${res.filename}" (${res.sheetCount} aba(s), ${res.rowCount} linha(s), ${(res.byteLength/1024).toFixed(1)} KB).`});
 }else{
 setMsg({kind:'bad',text:'Falha ao exportar .xlsx: '+(res.error||'erro desconhecido')});
 }
@@ -494,7 +521,7 @@ setSubTab('comparador');
 const handleRename=async()=>{
 if(!activeDsId||!renameDraft.trim())return;
 await MBEngine.renameDataset(activeDsId,renameDraft.trim());
-setMsg({kind:'ok',text:`Base renomeada para "${renameDraft.trim()}".`});
+setMsg({kind:'ok',text:`Planilha renomeada para "${renameDraft.trim()}".`});
 await refreshDatasets(activeDsId);
 if(bumpHub)bumpHub();
 };
@@ -503,46 +530,47 @@ const handleDeleteDs=async id=>{
 if(deleteArmId!==id){setDeleteArmId(id);return;}
 setDeleteArmId('');
 await MBEngine.deleteDataset(id);
-setMsg({kind:'info',text:'Base Moneyball e caches derivados removidos do HubDB. Seu planejamento FM24 está intacto.'});
+setMsg({kind:'info',text:'Planilha e dados derivados removidos. Seu planejamento do elenco está intacto.'});
 await refreshDatasets('');
 if(bumpHub)bumpHub();
 };
 
 const activeMeta=datasetsMeta.find(m=>m.id===activeDsId);
+const gMb=typeof FluScoutGlossary==='object'&&FluScoutGlossary.MB?FluScoutGlossary.MB:null;
+const methodShortLabel=cfg.method==='euclidean'?(gMb?.methods?.euclidean?.label||'Proximidade ao Topo'):(gMb?.methods?.topsis?.label||'Equilíbrio Ideal');
+const methodHelp=cfg.method==='euclidean'?(gMb?.methods?.euclidean?.help||''):(gMb?.methods?.topsis?.help||'');
 
-/* Renderização da barra superior do Moneyball */
+/* Renderização da barra superior do módulo Mercado */
 const renderTopbar=()=>html`<div class="mb-topbar">
  <div class="mb-topbar-row">
   <div class="mb-brand">
-   <span class="mb-kicker"><${Icon} name="chart" sz=${13}/> FLU SCOUT 7.5.1 · [MB TOPSIS] · Moneyball V4.9</span>
+   <span class="mb-kicker"><${Icon} name="chart" sz=${13}/> ${gMb?.kicker||'Mercado · Scouting Inteligente'}</span>
    <h2 class="mb-title">
-    <span>Scouting Multicritério & Fronteira de Pareto</span>
-    <span class="mb-pill ok">${cfg.method==='euclidean'?'Euclidiana':'TOPSIS'}</span>
-    ${cfg.winsorEnabled&&html`<span class="mb-pill info">Winsor ±${cfg.winsorZ}σ</span>`}
+    <span>${gMb?.title||'Análise de Mercado'}</span>
+    <span class="mb-pill ok" title=${methodHelp}>${methodShortLabel}</span>
    </h2>
   </div>
   <div class="mb-controls">
    <label class="mb-file-lbl">
-    <span class="btn-primary btn-sm"><${Icon} name="upload" sz=${13}/> ${importing?'Importando…':'Importar .xlsx / .xlsm / .csv'}</span>
-    <input type="file" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.txt" disabled=${importing} onChange=${handleImportFile} aria-label="Importar planilha Moneyball V4.9"/>
+    <span class="btn-primary btn-sm"><${Icon} name="upload" sz=${13}/> ${importing?'Importando…':'Importar planilha'}</span>
+    <input type="file" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.txt" disabled=${importing} onChange=${handleImportFile} aria-label="Importar planilha de mercado"/>
    </label>
-   ${datasetsMeta.length>0&&html`<select class="mb-select" value=${activeDsId} onChange=${e=>setActiveDsId(e.target.value)} aria-label="Selecionar base Moneyball">
+   ${datasetsMeta.length>0&&html`<select class="mb-select" value=${activeDsId} onChange=${e=>setActiveDsId(e.target.value)} aria-label="Selecionar planilha de mercado">
     ${datasetsMeta.map(m=>html`<option key=${m.id} value=${m.id}>${m.label||m.sourceFile} (${m.meta?.totalRows??0})</option>`)}
    </select>`}
-   ${dataset&&sheetResult&&html`<button class="btn-secondary btn-sm" onClick=${handleExportXlsx} title="Exportar Ranking, Shortlist, Pré-Contrato e Resumo em .xlsx offline"><${Icon} name="download" sz=${13}/> Exportar .xlsx</button>`}
-   <button class="btn-ghost btn-sm" onClick=${onOpenSettings} title="Backup e stores do Hub"><${Icon} name="sliders" sz=${13}/> HubDB</button>
+   ${dataset&&sheetResult&&html`<button class="btn-secondary btn-sm" onClick=${handleExportXlsx} title="Exportar Ranking, Favoritos, Contratos e Resumo em .xlsx"><${Icon} name="download" sz=${13}/> Exportar .xlsx</button>`}
+   <button class="btn-ghost btn-sm" onClick=${onOpenSettings} title="Planilhas salvas e backups"><${Icon} name="sliders" sz=${13}/> Backups</button>
   </div>
  </div>
 
  <div class="mb-sync-row">
-  <span class="mb-pill">${myClubName?`Clube (somente leitura): ${myClubName}`:'Clube não definido'}</span>
+  <span class="mb-pill">${myClubName?`Clube ativo: ${myClubName}`:'Clube não definido'}</span>
   <span class="mb-pill">${cur} · ${SharedFinanceCodec.periodLabel(targetPer,'long')}</span>
-  <span class="mb-pill">${SheetJSLoader.isLoaded()?'SheetJS carregado sob demanda':'SheetJS: não baixado (lazy)'}</span>
-  ${activeMeta&&html`<span class="mb-pill">${activeMeta.meta?.sheetCount??0} ${(activeMeta.meta?.sheetCount??0)===1?'aba':'abas'} · ${activeMeta.meta?.totalRows??0} linhas</span>`}
-  ${currencyMismatch&&!hasValidFx&&html`<span class="mb-pill warn">Moeda fonte (${sourceCurActive}) ≠ ${cur}: informe câmbio em Configurações</span>`}
+  ${activeMeta&&html`<span class="mb-pill">${activeMeta.meta?.sheetCount??0} ${(activeMeta.meta?.sheetCount??0)===1?'aba':'abas'} · ${activeMeta.meta?.totalRows??0} atletas</span>`}
+  ${currencyMismatch&&!hasValidFx&&html`<span class="mb-pill warn">Moeda da planilha (${sourceCurActive}) ≠ ${cur}: informe o câmbio em Ajustes</span>`}
  </div>
 
- ${dataset&&html`<div class="mb-strip" role="tablist" aria-label="Abas da planilha Moneyball V4.9">
+ ${dataset&&html`<div class="mb-strip" role="tablist" aria-label="Posições da planilha de mercado">
   ${dataset.sheetNames.map(sName=>html`
    <button key=${sName} role="tab" aria-selected=${activeSheet===sName} class=${'mb-chip-tab'+(activeSheet===sName?' on':'')} onClick=${()=>{setActiveSheet(sName);setPage(1);setBucketFilter('all');}}>
     <span>${sName}</span>
@@ -551,7 +579,7 @@ const renderTopbar=()=>html`<div class="mb-topbar">
   `)}
  </div>`}
 
- <div class="mb-strip" role="tablist" aria-label="Sub-abas Moneyball V4.9">
+ <div class="mb-strip" role="tablist" aria-label="Seções de Análise de Mercado">
   ${MB_SUBTABS.map(st=>html`
    <button key=${st.id} role="tab" aria-selected=${subTab===st.id} class=${'mb-chip-tab sub'+(subTab===st.id?' on':'')} onClick=${()=>setSubTab(st.id)}>
     <span class="mb-chip-cnt">${st.num}</span>
@@ -561,19 +589,19 @@ const renderTopbar=()=>html`<div class="mb-topbar">
  </div>
 </div>`;
 
-/* Empty state honesto (zero dados fictícios) */
+/* Empty state sem dados fictícios */
 if(!loading&&!dataset){
 return html`<div class="mb-shell">
  ${renderTopbar()}
  ${msg&&html`<div class=${'mb-msg '+msg.kind}><${Icon} name=${msg.kind==='ok'?'check':msg.kind==='bad'?'alert':'info'} sz=${14}/><div>${msg.text}</div></div>`}
- <section class="mb-empty" aria-label="Moneyball V4.9 sem base importada">
-  <span class="mb-kicker"><${Icon} name="shield" sz=${13}/> Estado Vazio Honesto · Zero Dados Fictícios</span>
-  <h3>Nenhuma base Moneyball V4.9 importada no HubDB</h3>
-  <p>Importe sua planilha real <b>.xlsx</b> / <b>.xlsm</b> (as 9 abas são descobertas dinamicamente) ou um arquivo <b>.csv</b> / <b>.tsv</b> offline. Os dados brutos ficam isolados em <b>pe_hub_db_v1 → mb_raw_datasets</b>, sem gravar nada em <b>localStorage</b> e sem alterar <b>d.vT</b>, <b>d.vS</b> ou o motor <b>v6.0</b>.</p>
+ <section class="mb-empty" aria-label="Nenhuma planilha de mercado importada">
+  <span class="mb-kicker"><${Icon} name="chart" sz=${13}/> Mercado · Scouting Inteligente</span>
+  <h3>Importe sua planilha de mercado</h3>
+  <p>Carregue uma planilha Excel (<b>.xlsx</b> / <b>.xlsm</b>) ou <b>.csv</b> com os dados observados de jogadores. As posições são identificadas automaticamente para análise comparativa sem alterar os dados do seu elenco.</p>
   <div class="mb-empty-grid">
-   <div class="mb-empty-box"><b><${Icon} name="globe" sz=${13}/> SheetJS Lazy</b><span>Nenhuma biblioteca Excel é baixada no boot da página; o download só acontece quando você escolhe um arquivo .xlsx/.xlsm.</span></div>
-   <div class="mb-empty-box"><b><${Icon} name="chart" sz=${13}/> Cálculo 100% em JS</b><span>TOPSIS (0–100), distância Euclidiana, winsorização ±3σ e fronteira de Pareto recalculados localmente sem confiar em células Excel.</span></div>
-   <div class="mb-empty-box"><b><${Icon} name="sliders" sz=${13}/> Armadores Separados</b><span>Perfis posicionais independentes para Goleiros, Zagueiros, Laterais, Volantes, Box-To-Box, Armadores, Avançados e mais.</span></div>
+   <div class="mb-empty-box"><b><${Icon} name="chart" sz=${13}/> Nota de Mercado</b><span>Avalia cada jogador de 0 a 100 dentro da própria posição, equilibrando pontos fortes e fracos.</span></div>
+   <div class="mb-empty-box"><b><${Icon} name="compass" sz=${13}/> Custo-Benefício</b><span>Cruza desempenho com salário, valor de mercado ou idade para destacar achados e contratos próximos do fim.</span></div>
+   <div class="mb-empty-box"><b><${Icon} name="sliders" sz=${13}/> Perfis por Posição</b><span>Separa Goleiros, Zagueiros, Laterais, Volantes, Box-To-Box, Armadores e Avançados com pesos ajustáveis.</span></div>
   </div>
   <div class="mb-controls">
    <label class="mb-file-lbl">
@@ -586,24 +614,24 @@ return html`<div class="mb-shell">
 }
 
 if(loading||!sheetResult){
-return html`<div class="mb-shell">${renderTopbar()}<div class="mb-msg info">Carregando base Moneyball do IndexedDB…</div></div>`;
+return html`<div class="mb-shell">${renderTopbar()}<div class="mb-msg info">Carregando planilha de mercado…</div></div>`;
 }
 
-/* Sub-aba 1: Visão Geral / Ranking */
+/* Sub-aba 1: Ranking */
 const renderRanking=()=>html`<div class="mb-panel">
  <div class="mb-kpi-grid">
-  <div class="mb-kpi"><span class="mb-kpi-lbl">Registros</span><span class="mb-kpi-val">${sheetResult.stats.count}</span><span class="mb-kpi-sub">${sheetResult.stats.lowSampleCount} com amostra baixa (${'<'}${cfg.minMins} min)</span></div>
-  <div class="mb-kpi"><span class="mb-kpi-lbl">Score Médio / Mediana</span><span class="mb-kpi-val">${mbFmtVal(sheetResult.stats.meanScore,1)}</span><span class="mb-kpi-sub">Mediana: ${mbFmtVal(sheetResult.stats.medianScore,1)} · Top: ${mbFmtVal(sheetResult.stats.topScore,1)}</span></div>
-  <div class="mb-kpi"><span class="mb-kpi-lbl">Trifecta / Elite</span><span class="mb-kpi-val" style=${{color:'#34d399'}}>${pareto?.counts.trifecta??0} <span style=${{color:'#fbbf24',fontSize:14}}>/ ${pareto?.counts.elite??0}</span></span><span class="mb-kpi-sub">Fronteira: ${pareto?.counts.frontier??0} atletas</span></div>
+  <div class="mb-kpi"><span class="mb-kpi-lbl">Atletas</span><span class="mb-kpi-val">${sheetResult.stats.count}</span><span class="mb-kpi-sub">${sheetResult.stats.lowSampleCount} com poucos minutos (${'<'}${cfg.minMins} min)</span></div>
+  <div class="mb-kpi"><span class="mb-kpi-lbl">Nota Média</span><span class="mb-kpi-val">${mbFmtVal(sheetResult.stats.meanScore,1)}</span><span class="mb-kpi-sub">Mediana: ${mbFmtVal(sheetResult.stats.medianScore,1)} · Melhor: ${mbFmtVal(sheetResult.stats.topScore,1)}</span></div>
+  <div class="mb-kpi" title="Achados combinam desempenho acima da mediana, custo competitivo e idade ideal. Elite marca o topo da posição."><span class="mb-kpi-lbl">Achados / Elite</span><span class="mb-kpi-val" style=${{color:'#34d399'}}>${pareto?.counts.trifecta??0} <span style=${{color:'#fbbf24',fontSize:14}}>/ ${pareto?.counts.elite??0}</span></span><span class="mb-kpi-sub">Destaques da faixa: ${pareto?.counts.frontier??0} atletas</span></div>
   <div class="mb-kpi"><span class="mb-kpi-lbl">Pré-contrato (≤ 6m)</span><span class="mb-kpi-val" style=${{color:'#fbbf24'}}>${(contracts?.buckets.le6m.length||0)+(contracts?.buckets.expired.length||0)}</span><span class="mb-kpi-sub">${cfg.saveDate?`Ref.: ${cfg.saveDate}`:'Defina data do save'}</span></div>
  </div>
 
  <div class="mb-filters">
-  <input class="mb-input mb-input-search" type="search" placeholder="Buscar atleta, clube, posição…" value=${search} onChange=${e=>{setSearch(e.target.value);setPage(1);}} aria-label="Buscar na tabela Moneyball"/>
+  <input class="mb-input mb-input-search" type="search" placeholder="Buscar atleta, clube, posição…" value=${search} onChange=${e=>{setSearch(e.target.value);setPage(1);}} aria-label="Buscar na tabela de mercado"/>
   <input class="mb-input mb-input-sm" type="number" min="14" max="50" placeholder="Idade máx." value=${ageMax} onChange=${e=>{setAgeMax(e.target.value);setPage(1);}} aria-label="Idade máxima"/>
   <label class="mb-check"><input type="checkbox" checked=${onlyLowHide} onChange=${e=>{setOnlyLowHide(e.target.checked);setPage(1);}}/>Ocultar ${'<'}${cfg.minMins} min</label>
-  <label class="mb-check"><input type="checkbox" checked=${onlyTrifecta} onChange=${e=>{setOnlyTrifecta(e.target.checked);setPage(1);}}/>Trifecta</label>
-  <label class="mb-check"><input type="checkbox" checked=${onlyElite} onChange=${e=>{setOnlyElite(e.target.checked);setPage(1);}}/>Elite</label>
+  <label class="mb-check" title=${gMb?.badges?.trifecta?.help||''}><input type="checkbox" checked=${onlyTrifecta} onChange=${e=>{setOnlyTrifecta(e.target.checked);setPage(1);}}/>Achados</label>
+  <label class="mb-check" title=${gMb?.badges?.elite?.help||''}><input type="checkbox" checked=${onlyElite} onChange=${e=>{setOnlyElite(e.target.checked);setPage(1);}}/>Elite</label>
   <label class="mb-check"><input type="checkbox" checked=${onlyPre} onChange=${e=>{setOnlyPre(e.target.checked);setPage(1);}}/>Pré-contrato</label>
  </div>
 
@@ -616,10 +644,10 @@ const renderRanking=()=>html`<div class="mb-panel">
      <th class="sortable" onClick=${()=>toggleSort('club')}>Clube ${sortKey==='club'?(sortDir==='asc'?'▲':'▼'):''}</th>
      <th class="num sortable" onClick=${()=>toggleSort('age')}>Id. ${sortKey==='age'?(sortDir==='asc'?'▲':'▼'):''}</th>
      <th class="num sortable" onClick=${()=>toggleSort('mins')}>Min ${sortKey==='mins'?(sortDir==='asc'?'▲':'▼'):''}</th>
-     <th class="num sortable" onClick=${()=>toggleSort('score')}>${cfg.method==='euclidean'?'Euclidiana':'TOPSIS'} ${sortKey==='score'?(sortDir==='asc'?'▲':'▼'):''}</th>
+     <th class="num sortable" onClick=${()=>toggleSort('score')}>Nota ${sortKey==='score'?(sortDir==='asc'?'▲':'▼'):''}</th>
      <th class="num sortable" onClick=${()=>toggleSort('salAnnual')}>Salário (${SharedFinanceCodec.periodLabel(targetPer,'slash')}) ${sortKey==='salAnnual'?(sortDir==='asc'?'▲':'▼'):''}</th>
      <th class="num sortable" onClick=${()=>toggleSort('valMid')}>Valor ${sortKey==='valMid'?(sortDir==='asc'?'▲':'▼'):''}</th>
-     <th>Status</th>
+     <th>Destaques</th>
      <th>Ações</th>
     </tr>
    </thead>
@@ -633,8 +661,8 @@ const renderRanking=()=>html`<div class="mb-panel">
       <td class="num">${r.rank}</td>
       <td>
        <div class="mb-player-cell">
-        <span class="mb-player-name">${r.name} ${r.idSource==='fm'&&html`<span class="mb-pill" style=${{fontSize:9,padding:'1px 5px'}}>FM</span>`}</span>
-        <span class="mb-player-meta">${r.pos||'—'}${r.nat?' · '+r.nat:''} · cob. ${r.coveragePct}%</span>
+        <span class="mb-player-name">${r.name} ${r.idSource==='fm'&&html`<span class="mb-pill" title="Presente no cadastro do FM" style=${{fontSize:9,padding:'1px 5px'}}>FM</span>`}</span>
+        <span class="mb-player-meta">${r.pos||'—'}${r.nat?' · '+r.nat:''} · ${r.coveragePct}% dos dados</span>
        </div>
       </td>
       <td>${r.club||'—'}</td>
@@ -650,17 +678,17 @@ const renderRanking=()=>html`<div class="mb-panel">
       <td class="num">${r.valMid!==null?(()=>{const c=SharedFinanceCodec.convertCurrency(r.valMid,r.valCurrency||r.sourceCur||cur,cur,cfg.manualRate);return c.valid?SharedFinanceCodec.formatCompact(c.value,{cur}):SharedFinanceCodec.formatCompact(r.valMid,{cur:r.valCurrency||r.sourceCur||cur})+' *';})():'—'}</td>
       <td>
        <div style=${{display:'flex',gap:4,flexWrap:'wrap'}}>
-        ${pMeta?.isTrifecta&&html`<span class="mb-pill tri">Trifecta</span>`}
-        ${pMeta?.isElite&&html`<span class="mb-pill elite">Elite</span>`}
-        ${isPre&&html`<span class="mb-pill warn">Pré-cont.</span>`}
-        ${r.lowSample&&html`<span class="mb-pill bad">Baixa am.</span>`}
+        ${pMeta?.isTrifecta&&html`<span class="mb-pill tri" title=${gMb?.badges?.trifecta?.help||''}>Achado</span>`}
+        ${pMeta?.isElite&&html`<span class="mb-pill elite" title=${gMb?.badges?.elite?.help||''}>Elite</span>`}
+        ${isPre&&html`<span class="mb-pill warn">≤ 6m</span>`}
+        ${r.lowSample&&html`<span class="mb-pill bad" title=${gMb?.badges?.lowSample?.help||''}>Poucos min.</span>`}
        </div>
       </td>
       <td>
        <div class="mb-row-actions">
         <button class="mb-icon-btn" onClick=${()=>setDossierPlayerId(r.id)} aria-label=${`Dossiê de ${r.name}`}>Dossiê</button>
-        <button class="mb-icon-btn" onClick=${()=>setCompareSlot(cmpAId?'B':'A',r.id)} aria-label=${`Comparar ${r.name}`}>1v1</button>
-        <button class=${'mb-icon-btn'+(inSl?' on':'')} disabled=${!inSl&&currentShortlist.length>=5} onClick=${()=>toggleShortlist(r.id)} aria-label=${`${inSl?'Remover':'Adicionar'} ${r.name} na shortlist`}>${inSl?'★':'☆'}</button>
+        <button class="mb-icon-btn" onClick=${()=>setCompareSlot(cmpAId?'B':'A',r.id)} aria-label=${`Comparar ${r.name}`}>Comparar</button>
+        <button class=${'mb-icon-btn'+(inSl?' on':'')} disabled=${!inSl&&currentShortlist.length>=5} onClick=${()=>toggleShortlist(r.id)} aria-label=${`${inSl?'Remover':'Adicionar'} ${r.name} nos favoritos`}>${inSl?'★':'☆'}</button>
        </div>
       </td>
      </tr>`;
@@ -671,7 +699,7 @@ const renderRanking=()=>html`<div class="mb-panel">
  </div>
 
  <div class="mb-pager">
-  <span>Exibindo ${pagedRows.length} de ${filteredRows.length} registro(s) · Página ${safePage} de ${totalPages}</span>
+  <span>Exibindo ${pagedRows.length} de ${filteredRows.length} atleta(s) · Página ${safePage} de ${totalPages}</span>
   <div class="mb-pager-grp">
    <select class="mb-select" value=${pageSize} onChange=${e=>{setPageSize(Number(e.target.value));setPage(1);}} aria-label="Itens por página">
     <option value="25">25 / pág</option>
@@ -710,7 +738,7 @@ return html`<div class="mb-panel">
 
  <div class="mb-msg info">
   <${Icon} name="shield" sz=${14}/>
-  <div><b>Separação obrigatória:</b> <b>Armadores</b> possui perfil e pilares próprios, independentes de <b>Box-To-Box</b>, <b>Volantes</b> e <b>Avançados</b>. Alterações recalculam TOPSIS/Euclidiana em tempo real e ficam salvas no <b>HubDB</b>.</div>
+  <div><b>Separação posicional:</b> <b>Armadores</b> possui perfil e pilares próprios, independentes de <b>Box-To-Box</b>, <b>Volantes</b> e <b>Avançados</b>. Qualquer ajuste nos pesos recalcula o ranking automaticamente.</div>
  </div>
 
  <div style=${{display:'flex',flexDirection:'column',gap:8}}>
@@ -719,11 +747,11 @@ return html`<div class="mb-panel">
    return html`<div key=${pil.id} class="mb-weight-row">
     <div style=${{display:'flex',flexDirection:'column',gap:2}}>
      <b style=${{color:'#f8fafc'}}>${pil.label}</b>
-     <span style=${{fontSize:10,color:'#94a3b8'}}>${cols.length?`${cols.length} col(s): ${cols.slice(0,4).join(', ')}${cols.length>4?'…':''}`:'Nenhuma coluna correspondente nesta aba (peso renormalizado)'}</span>
+     <span style=${{fontSize:10,color:'#94a3b8'}}>${cols.length?`${cols.length} indicador(es): ${cols.slice(0,4).join(', ')}${cols.length>4?'…':''}`:'Nenhum indicador correspondente nesta posição (peso redistribuído)'}</span>
     </div>
     <select class="mb-select" style=${{fontSize:11,padding:'4px 6px'}} value=${pil.dir} onChange=${e=>setDir(idx,e.target.value)} aria-label=${`Direção de ${pil.label}`}>
-     <option value="benefit">↑ Maior</option>
-     <option value="cost">↓ Menor</option>
+     <option value="benefit">↑ Maior melhor</option>
+     <option value="cost">↓ Menor melhor</option>
     </select>
     <input type="range" min="0" max="60" step="1" value=${pil.weight} onChange=${e=>setWeight(idx,e.target.value)} aria-label=${`Peso de ${pil.label}`}/>
     <div style=${{display:'flex',alignItems:'center',gap:4,justifyContent:'flex-end'}}>
@@ -745,12 +773,12 @@ return html`<div class="mb-panel">
 </div>`;
 };
 
-/* Sub-aba 3: Fronteira de Pareto Trifecta / Elite */
+/* Sub-aba 3: Custo-Benefício */
 const renderPareto=()=>html`<div class="mb-panel">
  <div class="mb-filters">
-  <select class="mb-select" value=${cfg.paretoX} onChange=${e=>updateCfg({paretoX:e.target.value})} aria-label="Eixo X do Pareto">
+  <select class="mb-select" value=${cfg.paretoX} onChange=${e=>updateCfg({paretoX:e.target.value})} aria-label="Eixo horizontal do mapa">
    <option value="salAnnual">Eixo X: Salário</option>
-   <option value="valMid">Eixo X: Valor Estimado</option>
+   <option value="valMid">Eixo X: Valor de Mercado</option>
    <option value="age">Eixo X: Idade</option>
    <option value="costPerGA">Eixo X: Custo / G+A</option>
   </select>
@@ -760,7 +788,7 @@ const renderPareto=()=>html`<div class="mb-panel">
    <option value="manual">Corte: Percentil manual</option>
   </select>
   ${cfg.cutMode==='manual'&&html`<input class="mb-input mb-input-sm" type="number" min="10" max="90" value=${cfg.manualPct} onChange=${e=>updateCfg({manualPct:Number(e.target.value)||50})} aria-label="Percentil manual"/>`}
-  <label class="mb-check">Idade Trifecta ≤ <input class="mb-input" style=${{width:54,padding:'3px 6px'}} type="number" min="17" max="35" value=${cfg.trifectaMaxAge} onChange=${e=>updateCfg({trifectaMaxAge:Number(e.target.value)||25})}/></label>
+  <label class="mb-check" title="Idade máxima para destacar atletas como Achados">Idade máx. para Achado ≤ <input class="mb-input" style=${{width:54,padding:'3px 6px'}} type="number" min="17" max="35" value=${cfg.trifectaMaxAge} onChange=${e=>updateCfg({trifectaMaxAge:Number(e.target.value)||25})}/></label>
   <label class="mb-check"><input type="checkbox" checked=${cfg.excludeMyClub} onChange=${e=>updateCfg({excludeMyClub:e.target.checked})}/>Excluir meu clube</label>
  </div>
 
@@ -768,7 +796,7 @@ const renderPareto=()=>html`<div class="mb-panel">
 
  <div class="mb-tbl-wrap">
   <table class="mb-tbl">
-   <thead><tr><th>#</th><th>Atleta</th><th>Clube</th><th class="num">Id.</th><th class="num">Score</th><th class="num">${paretoXLabel}</th><th>Quadrante</th><th>Selos</th></tr></thead>
+   <thead><tr><th>#</th><th>Atleta</th><th>Clube</th><th class="num">Id.</th><th class="num">Nota</th><th class="num">${paretoXLabel}</th><th>Quadrante</th><th>Destaques</th></tr></thead>
    <tbody>
     ${(pareto?.frontier||[]).map((p,i)=>html`<tr key=${p.id}>
      <td>${i+1}</td>
@@ -777,10 +805,10 @@ const renderPareto=()=>html`<div class="mb-panel">
      <td class="num">${p.age??'—'}</td>
      <td class="num"><b style=${{color:mbScoreColor(p.score)}}>${mbFmtVal(p.score,1)}</b></td>
      <td class="num">${fmtXVal(p.xVal)}</td>
-     <td><span class="mb-pill info">${p.quadrant}</span></td>
-     <td>${p.isTrifecta&&html`<span class="mb-pill tri">Trifecta</span>`} ${p.isElite&&html`<span class="mb-pill elite">Elite</span>`}</td>
+     <td><span class="mb-pill info">${gMb?.quadrants?.[p.quadrant]?.label||p.quadrant}</span></td>
+     <td>${p.isTrifecta&&html`<span class="mb-pill tri">Achado</span>`} ${p.isElite&&html`<span class="mb-pill elite">Elite</span>`}</td>
     </tr>`)}
-    ${!(pareto?.frontier?.length)&&html`<tr><td colSpan="8" style=${{textAlign:'center',padding:16,color:'#94a3b8'}}>Sem atletas elegíveis na fronteira para este eixo.</td></tr>`}
+    ${!(pareto?.frontier?.length)&&html`<tr><td colSpan="8" style=${{textAlign:'center',padding:16,color:'#94a3b8'}}>Sem atletas elegíveis entre os destaques para este eixo.</td></tr>`}
    </tbody>
   </table>
  </div>
@@ -813,15 +841,15 @@ return html`<div class="mb-panel">
  </div>
 
  <div class="mb-grid-2">
-  <${MBMultiRadarSVG} pillars=${sheetResult.pillars} players=${[cmpA,cmpB].filter(Boolean)} smallSample=${sheetResult.smallSample} title="Radar 1v1 — Percentis"/>
-  <${MBPillarBarSVG} pillars=${sheetResult.pillars} playerA=${cmpA} playerB=${cmpB} mode="delta" title="Deltas por Pilar (A − B)"/>
+  <${MBMultiRadarSVG} pillars=${sheetResult.pillars} players=${[cmpA,cmpB].filter(Boolean)} smallSample=${sheetResult.smallSample} title="Radar Comparativo — Percentis"/>
+  <${MBPillarBarSVG} pillars=${sheetResult.pillars} playerA=${cmpA} playerB=${cmpB} mode="delta" title="Diferença por Pilar (A − B)"/>
  </div>
 
  ${cmpA&&cmpB&&html`<div class="mb-tbl-wrap">
   <table class="mb-tbl">
    <thead><tr><th>Pilar / Métrica</th><th class="num" style=${{color:'#38bdf8'}}>${cmpA.name}</th><th class="num" style=${{color:'#fbbf24'}}>${cmpB.name}</th><th class="num">Δ (A − B)</th></tr></thead>
    <tbody>
-    <tr><td><b>Score Final (${cfg.method==='euclidean'?'Euc.':'TOPSIS'})</b></td><td class="num"><b>${mbFmtVal(cmpA.score,1)}</b></td><td class="num"><b>${mbFmtVal(cmpB.score,1)}</b></td><td class="num">${cmpA.score===null||cmpB.score===null?'—':fmtChartDelta(cmpA.score-cmpB.score,1)}</td></tr>
+    <tr><td><b>Nota Final (${methodShortLabel})</b></td><td class="num"><b>${mbFmtVal(cmpA.score,1)}</b></td><td class="num"><b>${mbFmtVal(cmpB.score,1)}</b></td><td class="num">${cmpA.score===null||cmpB.score===null?'—':fmtChartDelta(cmpA.score-cmpB.score,1)}</td></tr>
     ${sheetResult.pillars.map(pil=>{
      const va=cmpA.pillarScores[pil.id],vb=cmpB.pillarScores[pil.id];
      const ok=typeof va==='number'&&typeof vb==='number';
@@ -833,7 +861,7 @@ return html`<div class="mb-panel">
 </div>`;
 };
 
-/* Sub-aba 5: Shortlist de Posição (máx. 5) */
+/* Sub-aba 5: Favoritos (máx. 5) */
 const renderShortlist=()=>{
 let omittedCount=0;
 const totalSalAnnual=shortlistPlayers.reduce((acc,p)=>{
@@ -845,20 +873,20 @@ return acc+c.value;
 return html`<div class="mb-panel">
  <div class="mb-panel-hd">
   <div>
-   <h3 class="mb-panel-title">Shortlist de ${activeSheet} (${shortlistPlayers.length}/5)</h3>
-   <div style=${{fontSize:11.5,color:'#94a3b8'}}>Persistida automaticamente no HubDB para esta base e aba. Máximo de 5 atletas sobrepostos no radar.</div>
+   <h3 class="mb-panel-title">Favoritos em ${activeSheet} (${shortlistPlayers.length}/5)</h3>
+   <div style=${{fontSize:11.5,color:'#94a3b8'}}>Salvo automaticamente para esta planilha e posição. Compare até 5 atletas no radar.</div>
   </div>
   <span class="mb-pill info">Folha somada: ${SharedFinanceCodec.formatCompact(SharedFinanceCodec.fromAnnual(totalSalAnnual,targetPer),{cur,period:targetPer})}${omittedCount>0?' *':''}</span>
  </div>
- ${omittedCount>0&&html`<div class="mb-msg warn"><${Icon} name="alert" sz=${14}/><div><b>${omittedCount} salário(s) omitido(s)</b> da soma por moeda incompatível sem câmbio manual em Configurações / Pesos.</div></div>`}
+ ${omittedCount>0&&html`<div class="mb-msg warn"><${Icon} name="alert" sz=${14}/><div><b>${omittedCount} salário(s) omitido(s)</b> da soma por moeda diferente sem câmbio manual definido em Ajustes.</div></div>`}
 
  ${!shortlistPlayers.length
-  ?html`<div class="mb-msg info">Nenhum atleta na shortlist desta aba. Use o botão <b>☆</b> no Ranking ou dentro do Dossiê para adicionar até 5 atletas.</div>`
+  ?html`<div class="mb-msg info">Nenhum atleta nos favoritos desta posição. Clique em <b>☆</b> no Ranking ou no Dossiê para adicionar até 5 jogadores.</div>`
   :html`
-   <${MBMultiRadarSVG} pillars=${sheetResult.pillars} players=${shortlistPlayers} smallSample=${sheetResult.smallSample} title="Comparativo Shortlist (até 5)"/>
+   <${MBMultiRadarSVG} pillars=${sheetResult.pillars} players=${shortlistPlayers} smallSample=${sheetResult.smallSample} title="Comparativo dos Favoritos (até 5)"/>
    <div class="mb-tbl-wrap">
     <table class="mb-tbl">
-     <thead><tr><th>Atleta</th><th>Clube</th><th class="num">Id.</th><th class="num">Min</th><th class="num">Score</th><th class="num">Salário</th><th>Ações</th></tr></thead>
+     <thead><tr><th>Atleta</th><th>Clube</th><th class="num">Id.</th><th class="num">Min</th><th class="num">Nota</th><th class="num">Salário</th><th>Ações</th></tr></thead>
      <tbody>
       ${shortlistPlayers.map(p=>html`<tr key=${p.id}>
        <td><b>${p.name}</b></td>
@@ -879,7 +907,7 @@ return html`<div class="mb-panel">
 </div>`;
 };
 
-/* Sub-aba 6: Pré-Contrato (< 6m vs. data do save) */
+/* Sub-aba 6: Contratos */
 const renderPreContrato=()=>{
 const list=bucketFilter==='all'
 ?[...(contracts?.buckets.expired||[]),...(contracts?.buckets.le6m||[]),...(contracts?.buckets.m6_12||[]),...(contracts?.buckets.m12_24||[]),...(contracts?.buckets.gt24m||[]),...(contracts?.buckets.nodate||[])]
@@ -888,18 +916,18 @@ return html`<div class="mb-panel">
  <div class="mb-filters">
   <label class="mb-check">Data do Save: <input class="mb-input" type="date" value=${cfg.saveDate||''} onChange=${e=>updateCfg({saveDate:e.target.value})} aria-label="Data de referência do save"/></label>
   <select class="mb-select" value=${bucketFilter} onChange=${e=>setBucketFilter(e.target.value)} aria-label="Filtrar janela contratual">
-   <option value="all">Todas as janelas</option>
+   <option value="all">Todas as janelas contratuais</option>
    ${Object.entries(MB_BUCKET_LABELS).map(([k,l])=>html`<option key=${k} value=${k}>${l} (${contracts?.buckets[k]?.length??0})</option>`)}
   </select>
  </div>
 
- ${contracts?.missingSaveDate&&html`<div class="mb-msg warn"><${Icon} name="alert" sz=${14}/><div>Defina a <b>Data do Save</b> acima para calcular com precisão os atletas elegíveis a pré-contrato (<b>≤ 6 meses</b>) e vencidos.</div></div>`}
+ ${contracts?.missingSaveDate&&html`<div class="mb-msg warn"><${Icon} name="alert" sz=${14}/><div>Defina a <b>Data do Save</b> acima para identificar os atletas elegíveis a pré-contrato (<b>≤ 6 meses</b>) e vencidos.</div></div>`}
 
  <${MBContractTimelineSVG} buckets=${contracts?.buckets} activeBucket=${bucketFilter} onSelectBucket=${setBucketFilter}/>
 
  <div class="mb-tbl-wrap">
   <table class="mb-tbl">
-   <thead><tr><th>Atleta</th><th>Clube</th><th class="num">Id.</th><th class="num">Score</th><th>Vencimento</th><th class="num">Meses</th><th>Janela</th></tr></thead>
+   <thead><tr><th>Atleta</th><th>Clube</th><th class="num">Id.</th><th class="num">Nota</th><th>Vencimento</th><th class="num">Meses</th><th>Situação</th></tr></thead>
    <tbody>
     ${list.slice(0,100).map(r=>html`<tr key=${r.id}>
      <td><button class="mb-icon-btn" onClick=${()=>setDossierPlayerId(r.id)}>${r.name}</button></td>
@@ -916,7 +944,7 @@ return html`<div class="mb-panel">
 </div>`;
 };
 
-/* Sub-aba 7: Projeção Financeira / Salário */
+/* Sub-aba 7: Financeiro */
 const renderFinanceiro=()=>{
 const items=sheetResult.rows
 .map(r=>{
@@ -943,13 +971,13 @@ return html`<div class="mb-panel">
   <span class="mb-pill">Amostra válida: ${items.length}/${sheetResult.rows.length}</span>
  </div>
 
- ${currencyMismatch&&!hasValidFx&&html`<div class="mb-msg warn"><${Icon} name="alert" sz=${14}/><div>Moeda da planilha (<b>${sourceCurActive}</b>) difere da moeda do clube (<b>${cur}</b>). Valores exibidos na moeda original até você informar o câmbio manual em <b>Configurações / Pesos</b>.</div></div>`}
+ ${currencyMismatch&&!hasValidFx&&html`<div class="mb-msg warn"><${Icon} name="alert" sz=${14}/><div>Moeda da planilha (<b>${sourceCurActive}</b>) difere da moeda do clube (<b>${cur}</b>). Valores exibidos na moeda original até você informar o câmbio manual em <b>Ajustes</b>.</div></div>`}
 
  <${MBFinanceBarSVG} items=${items} valueLabel=${label} formatVal=${fmtFin} title=${`Top 12 — ${label}`}/>
 
  <div class="mb-tbl-wrap">
   <table class="mb-tbl">
-   <thead><tr><th>Atleta</th><th class="num">Score</th><th class="num">${label}</th><th class="num">Moeda</th></tr></thead>
+   <thead><tr><th>Atleta</th><th class="num">Nota</th><th class="num">${label}</th><th class="num">Moeda</th></tr></thead>
    <tbody>
     ${items.slice(0,50).map(it=>{
      const rowFmt=SharedFinanceCodec.formatCompact(it.val,{cur:it.converted?cur:it.origCur,period:finMetric==='salAnnual'?targetPer:null});
@@ -966,41 +994,37 @@ return html`<div class="mb-panel">
 </div>`;
 };
 
-/* Sub-aba 8: Auditoria de Dados / Outliers */
+/* Sub-aba 8: Qualidade dos Dados */
 const renderAuditoria=()=>html`<div class="mb-panel">
  <div class="mb-kpi-grid">
-  <div class="mb-kpi"><span class="mb-kpi-lbl">Colunas usadas</span><span class="mb-kpi-val">${sheetResult.usedCols.length}</span><span class="mb-kpi-sub">${sheetResult.allNullCols.length} coluna(s) 100% vazia(s)</span></div>
-  <div class="mb-kpi"><span class="mb-kpi-lbl">Linhas ignoradas</span><span class="mb-kpi-val">${sheetRaw.skipLog.length}</span><span class="mb-kpi-sub">Duplicatas/placeholders</span></div>
-  <div class="mb-kpi"><span class="mb-kpi-lbl">Clippings Winsor</span><span class="mb-kpi-val">${sheetResult.winsorLog.length}</span><span class="mb-kpi-sub">${cfg.winsorEnabled?`Limite ±${cfg.winsorZ}σ ativo`:'Desativado'}</span></div>
-  <div class="mb-kpi"><span class="mb-kpi-lbl">Fórmulas Excel</span><span class="mb-kpi-val">${sheetRaw.topsisModel?.formulaCount??0}</span><span class="mb-kpi-sub">Cálculo 100% JS</span></div>
+  <div class="mb-kpi"><span class="mb-kpi-lbl">Indicadores usados</span><span class="mb-kpi-val">${sheetResult.usedCols.length}</span><span class="mb-kpi-sub">${sheetResult.allNullCols.length} sem preenchimento</span></div>
+  <div class="mb-kpi"><span class="mb-kpi-lbl">Linhas ignoradas</span><span class="mb-kpi-val">${sheetRaw.skipLog.length}</span><span class="mb-kpi-sub">Duplicatas ou linhas vazias</span></div>
+  <div class="mb-kpi"><span class="mb-kpi-lbl">Ajustes Aplicados</span><span class="mb-kpi-val">${sheetResult.winsorLog.length}</span><span class="mb-kpi-sub">${cfg.winsorEnabled?'Suavização de extremos ativa':'Suavização desativada'}</span></div>
+  <div class="mb-kpi"><span class="mb-kpi-lbl">Regras da planilha</span><span class="mb-kpi-val">${sheetRaw.topsisModel?.formulaCount??0}</span><span class="mb-kpi-sub">Cálculo direto no navegador</span></div>
  </div>
 
- <div class="mb-msg info">
-  <${Icon} name="info" sz=${14}/>
-  <div><b>Auditoria DE / DF / DG:</b> ${sheetRaw.minColsAudit?.note} (${sheetRaw.minColsAudit?.columns?.map(c=>`${c.col}: ${c.present?(c.header||'presente'):'ausente'}`).join(' · ')})</div>
- </div>
  ${sheetResult.rows.length<11&&cfg.winsorEnabled&&html`<div class="mb-msg warn">
   <${Icon} name="alert" sz=${14}/>
-  <div><b>Nota estatística (N = ${sheetResult.rows.length}):</b> em amostras com menos de 11 registros, nenhum valor isolado ultrapassa ±3σ (desigualdade de Samuelson). Em planilhas reais maiores, a winsorização ±${cfg.winsorZ}σ atua normalmente.</div>
+  <div><b>Amostra reduzida (${sheetResult.rows.length} atletas):</b> com menos de 11 jogadores na posição, valores muito acima ou abaixo da média não são suavizados automaticamente.</div>
  </div>`}
 
  <div class="mb-grid-2">
   <div class="mb-panel" style=${{padding:12}}>
-   <h4 class="mb-panel-title">Outliers Winsorizados (${sheetResult.winsorLog.length})</h4>
+   <h4 class="mb-panel-title">Valores Extremos Suavizados (${sheetResult.winsorLog.length})</h4>
    <div class="mb-tbl-wrap">
     <table class="mb-tbl" style=${{minWidth:420}}>
-     <thead><tr><th>Atleta</th><th>Coluna</th><th class="num">Original</th><th class="num">Ajustado</th><th>Limite</th></tr></thead>
+     <thead><tr><th>Atleta</th><th>Indicador</th><th class="num">Original</th><th class="num">Suavizado</th><th>Extremo</th></tr></thead>
      <tbody>
       ${sheetResult.winsorLog.slice(0,40).map((w,i)=>html`<tr key=${i}>
-       <td>${w.name}</td><td>${w.col}</td><td class="num">${mbFmtVal(w.raw,2)}</td><td class="num">${mbFmtVal(w.capped,2)}</td><td><span class="mb-pill warn">${w.bound}</span></td>
+       <td>${w.name}</td><td>${w.col}</td><td class="num">${mbFmtVal(w.raw,2)}</td><td class="num">${mbFmtVal(w.capped,2)}</td><td><span class="mb-pill warn">${w.bound==='upper'?'Superior':w.bound==='lower'?'Inferior':w.bound}</span></td>
       </tr>`)}
-      ${!sheetResult.winsorLog.length&&html`<tr><td colSpan="5" style=${{textAlign:'center',padding:14,color:'#94a3b8'}}>Nenhum outlier cortado nesta aba.</td></tr>`}
+      ${!sheetResult.winsorLog.length&&html`<tr><td colSpan="5" style=${{textAlign:'center',padding:14,color:'#94a3b8'}}>Nenhum valor extremo precisou ser suavizado nesta posição.</td></tr>`}
      </tbody>
     </table>
    </div>
   </div>
   <div class="mb-panel" style=${{padding:12}}>
-   <h4 class="mb-panel-title">Linhas Descartadas na Importação (${sheetRaw.skipLog.length})</h4>
+   <h4 class="mb-panel-title">Linhas Ignoradas na Importação (${sheetRaw.skipLog.length})</h4>
    <div class="mb-tbl-wrap">
     <table class="mb-tbl" style=${{minWidth:360}}>
      <thead><tr><th class="num">Linha</th><th>Nome</th><th>Motivo</th></tr></thead>
@@ -1008,50 +1032,60 @@ const renderAuditoria=()=>html`<div class="mb-panel">
       ${sheetRaw.skipLog.slice(0,40).map((s,i)=>html`<tr key=${i}>
        <td class="num">${s.row}</td><td>${s.name}</td><td>${s.reason}</td>
       </tr>`)}
-      ${!sheetRaw.skipLog.length&&html`<tr><td colSpan="3" style=${{textAlign:'center',padding:14,color:'#94a3b8'}}>Nenhuma linha descartada.</td></tr>`}
+      ${!sheetRaw.skipLog.length&&html`<tr><td colSpan="3" style=${{textAlign:'center',padding:14,color:'#94a3b8'}}>Nenhuma linha ignorada.</td></tr>`}
      </tbody>
     </table>
    </div>
   </div>
  </div>
 
- <div class="mb-panel" style=${{padding:12}}>
-  <h4 class="mb-panel-title">Cobertura por Coluna (${sheetRaw.colCoverage.length})</h4>
-  <div class="mb-tbl-wrap">
-   <table class="mb-tbl">
-    <thead><tr><th>Col</th><th>Cabeçalho</th><th>Papel</th><th class="num">Preenchidas</th><th class="num">%</th></tr></thead>
-    <tbody>
-     ${sheetRaw.colCoverage.slice(0,80).map(c=>html`<tr key=${c.idx}>
-      <td><b>${c.letter}</b></td><td>${c.header}</td><td>${c.role||'métrica'}</td><td class="num">${c.nonNull}/${c.total}</td>
-      <td class="num"><span class=${'mb-pill '+(c.allNull?'bad':c.pct<50?'warn':'ok')}>${c.pct}%</span></td>
-     </tr>`)}
-    </tbody>
-   </table>
-  </div>
- </div>
+ <details class="mb-details">
+  <summary>Ver detalhes técnicos das colunas e fórmulas</summary>
+  <div style=${{display:'flex',flexDirection:'column',gap:12,marginTop:12}}>
+   <div class="mb-msg info">
+    <${Icon} name="info" sz=${14}/>
+    <div>${sheetRaw.minColsAudit?.note} (${sheetRaw.minColsAudit?.columns?.map(c=>`${c.col}: ${c.present?(c.header||'presente'):'ausente'}`).join(' · ')})</div>
+   </div>
 
- ${sheetRaw.topsisModel?.sampleFormulas?.length>0&&html`<div class="mb-panel" style=${{padding:12}}>
-  <h4 class="mb-panel-title">Fórmulas Excel Inspecionadas (somente leitura)</h4>
-  <div class="mb-code">${sheetRaw.topsisModel.sampleFormulas.map(f=>`${f.addr}: =${f.formula}`).join('\n')}</div>
- </div>`}
+   <div class="mb-panel" style=${{padding:12}}>
+    <h4 class="mb-panel-title">Preenchimento por Coluna (${sheetRaw.colCoverage.length})</h4>
+    <div class="mb-tbl-wrap">
+     <table class="mb-tbl">
+      <thead><tr><th>Col</th><th>Cabeçalho</th><th>Papel</th><th class="num">Preenchidas</th><th class="num">%</th></tr></thead>
+      <tbody>
+       ${sheetRaw.colCoverage.slice(0,80).map(c=>html`<tr key=${c.idx}>
+        <td><b>${c.letter}</b></td><td>${c.header}</td><td>${c.role||'métrica'}</td><td class="num">${c.nonNull}/${c.total}</td>
+        <td class="num"><span class=${'mb-pill '+(c.allNull?'bad':c.pct<50?'warn':'ok')}>${c.pct}%</span></td>
+       </tr>`)}
+      </tbody>
+     </table>
+    </div>
+   </div>
+
+   ${sheetRaw.topsisModel?.sampleFormulas?.length>0&&html`<div class="mb-panel" style=${{padding:12}}>
+    <h4 class="mb-panel-title">Fórmulas da planilha inspecionadas</h4>
+    <div class="mb-code">${sheetRaw.topsisModel.sampleFormulas.map(f=>`${f.addr}: =${f.formula}`).join('\n')}</div>
+   </div>`}
+  </div>
+ </details>
 </div>`;
 
-/* Sub-aba 9: Configurações / Pesos & Gestão de Bases */
+/* Sub-aba 9: Ajustes & Gestão de Planilhas */
 const renderConfig=()=>html`<div class="mb-panel">
  <div class="mb-grid-2">
   <div class="mb-panel" style=${{padding:12}}>
-   <h4 class="mb-panel-title">Motor Matemático [MB TOPSIS]</h4>
-   <label style=${{fontSize:12,display:'flex',flexDirection:'column',gap:4}}>Método de ranking
+   <h4 class="mb-panel-title">Critérios de Avaliação</h4>
+   <label style=${{fontSize:12,display:'flex',flexDirection:'column',gap:4}}>Método de classificação
     <select class="mb-select" value=${cfg.method} onChange=${e=>updateCfg({method:e.target.value})}>
-     <option value="topsis">TOPSIS (0–100 · proximidade ao ideal)</option>
-     <option value="euclidean">Distância Euclidiana invertida (0–100)</option>
+     <option value="topsis">${gMb?.methods?.topsis?.longLabel||'Equilíbrio em relação ao ideal'} (TOPSIS)</option>
+     <option value="euclidean">${gMb?.methods?.euclidean?.longLabel||'Proximidade ao topo'} (Euclidiana)</option>
     </select>
    </label>
-   <label class="mb-check"><input type="checkbox" checked=${cfg.winsorEnabled} onChange=${e=>updateCfg({winsorEnabled:e.target.checked})}/>Ativar Winsorização simétrica</label>
-   <label style=${{fontSize:12,display:'flex',flexDirection:'column',gap:4}}>Limite Winsor (σ)
+   <label class="mb-check" title="Suaviza valores estatísticos muito fora da curva para não distorcer a nota da posição"><input type="checkbox" checked=${cfg.winsorEnabled} onChange=${e=>updateCfg({winsorEnabled:e.target.checked})}/>Ajustar valores extremos automaticamente</label>
+   <label style=${{fontSize:12,display:'flex',flexDirection:'column',gap:4}} title="Quantos desvios-padrão até limitar um valor extremo">Tolerância para extremos (σ)
     <input class="mb-input" type="number" step="0.5" min="1.5" max="5" value=${cfg.winsorZ} onChange=${e=>updateCfg({winsorZ:Number(e.target.value)||3})}/>
    </label>
-   <label style=${{fontSize:12,display:'flex',flexDirection:'column',gap:4}}>Minutagem mínima (amostra confiável)
+   <label style=${{fontSize:12,display:'flex',flexDirection:'column',gap:4}}>Minutos mínimos para avaliação completa
     <input class="mb-input" type="number" min="0" max="3000" value=${cfg.minMins} onChange=${e=>updateCfg({minMins:Number(e.target.value)||0})}/>
    </label>
   </div>
@@ -1084,10 +1118,10 @@ const renderConfig=()=>html`<div class="mb-panel">
  </div>
 
  <div class="mb-panel" style=${{padding:12}}>
-  <h4 class="mb-panel-title">Bases Moneyball armazenadas no HubDB (${datasetsMeta.length})</h4>
+  <h4 class="mb-panel-title">Planilhas Salvas (${datasetsMeta.length})</h4>
   <div class="mb-controls">
-   <input class="mb-input" style=${{flex:'1 1 200px'}} value=${renameDraft} onChange=${e=>setRenameDraft(e.target.value)} placeholder="Novo rótulo da base ativa"/>
-   <button class="btn-secondary btn-sm" onClick=${handleRename}>Renomear Base Ativa</button>
+   <input class="mb-input" style=${{flex:'1 1 200px'}} value=${renameDraft} onChange=${e=>setRenameDraft(e.target.value)} placeholder="Novo nome da planilha ativa"/>
+   <button class="btn-secondary btn-sm" onClick=${handleRename}>Renomear Planilha Ativa</button>
   </div>
   <div class="mb-ds-list">
    ${datasetsMeta.map(m=>html`<div key=${m.id} class=${'mb-ds-item'+(m.id===activeDsId?' on':'')}>

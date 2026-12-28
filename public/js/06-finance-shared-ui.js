@@ -88,7 +88,7 @@ mktValRef:p.valStr||'',
 note:det?`OVR ${det.ovr??'—'} · Liga ${det.idxLiga??'—'} · Ger ${det.idxGeral??'—'}`:''
 };};const addPlayerToBuy=(p,det,x)=>{
 if(!p||!x)return false;x.buy=Array.isArray(x.buy)?x.buy:[];if(isInBuy(x.buy,p))return false;const rowObj=buildBuyRowFromPlayer(p,det,x);if(!rowObj)return false;const empty=x.buy.findIndex(r=>!String(r?.n||'').trim()&&!String(r?.id||'').trim());if(empty>=0)x.buy[empty]=rowObj;else x.buy.push(rowObj);return true;};const idxPosSourceLabel=src=>{
-if(src==='club')return'Clube';if(src==='league-fallback-n1')return'N=1 → Liga';if(src==='market-league')return'Mercado';return'Sem dados';};
+if(src==='club')return'Clube';if(src==='league-fallback-n1')return'Setor reduzido';if(src==='market-league')return'Mercado';return'Sem dados';};
 const computeBudgetSummary=(d,scoresObj)=>{
  const cur=d.cur||'€',mult=d.salMult||12;
  const act=getSquadPool(d.imp,d.myClub,d.impMode,d.club);

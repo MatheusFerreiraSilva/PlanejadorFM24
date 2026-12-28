@@ -1,21 +1,21 @@
-/* Componentes de Shell do Hub Unificado (Planejador FM 2024 + FLU SCOUT 7.5.1) — R2 / E0.2 */
+/* Componentes de Shell da Central de Planilhas & Análises (R7 / E5) */
 const HUB_STORE_META=Object.freeze([
-{id:'mb_raw_datasets',short:'Moneyball',label:'Bases Moneyball V4.9',motor:'[MB TOPSIS]'},
-{id:'dev_raw_datasets',short:'Desenvolvimento',label:'Bases Desenvolvimento',motor:'[DEV IOA]'},
-{id:'hub_snapshots',short:'Snapshots',label:'Snapshots Históricos',motor:'Hub'},
-{id:'hub_caches',short:'Cache',label:'Caches Deriváveis',motor:'Cache'}
+{id:'mb_raw_datasets',short:'Mercado',label:'Planilhas de Mercado',motor:'Mercado'},
+{id:'dev_raw_datasets',short:'Desenvolvimento',label:'Planilhas de Desenvolvimento',motor:'Desenvolvimento'},
+{id:'hub_snapshots',short:'Histórico',label:'Registros Históricos',motor:'Histórico'},
+{id:'hub_caches',short:'Temporários',label:'Dados Temporários',motor:'Cache'}
 ]);
 
 const MB_PLANNED_SUBTABS=Object.freeze([
-['1','Visão Geral / Ranking','Ranking TOPSIS / Euclidiana com filtros, busca e paginação'],
-['2','Pilares & Pesos por Perfil / Posição','Perfis por posição com Armadores separados e pesos editáveis'],
-['3','Fronteira de Pareto Trifecta / Elite','Dispersão eficiência × custo com quadrantes e Trifecta / Elite'],
-['4','Comparador 1v1 Dossiê','Duelo lado a lado com radar de percentis e deltas por pilar'],
-['5','Shortlist de Posição (máx. 5)','Lista curta persistida no HubDB com radar até 5 atletas'],
-['6','Pré-Contrato (< 6m vs. data do save)','Janelas de expiração calculadas contra a data do save'],
-['7','Projeção Financeira / Salário','Salários anualizados e conversão segura via SharedFinanceCodec'],
-['8','Auditoria de Dados / Outliers','Cobertura, linhas descartadas, winsorização +3 e auditoria DE/DF/DG'],
-['9','Configurações / Pesos','Gestão de bases, método TOPSIS/Euclidiana, câmbio manual e minutagem']
+['1','Ranking','Ranking comparativo com filtros, busca e paginação'],
+['2','Perfis & Pesos','Perfis por posição com Armadores separados e pesos editáveis'],
+['3','Custo-Benefício','Dispersão nota × custo com destaques de Achado e Elite'],
+['4','Comparar','Duelo lado a lado com radar comparativo e diferenças por pilar'],
+['5','Favoritos (máx. 5)','Lista salva localmente com radar de até 5 alvos'],
+['6','Contratos','Janelas de término contratual em relação à data do save'],
+['7','Financeiro','Salários anualizados na moeda e período escolhidos'],
+['8','Qualidade dos Dados','Cobertura de colunas, amostras e ajustes de extremos'],
+['9','Ajustes','Critérios de cálculo, câmbio manual e minutagem mínima']
 ]);
 
 function useHubStatus(hubRev=0){
@@ -25,14 +25,14 @@ const refresh=()=>setTick(v=>v+1);
 useEffect(()=>{
 let cancelled=false;
 if(typeof HubDB!=='object'||!HubDB){
-setState({summary:null,loading:false,error:'Módulo HubDB não carregado.'});
+setState({summary:null,loading:false,error:'Módulo de armazenamento local não carregado.'});
 return;
 }
 setState(prev=>({...prev,loading:!prev.summary,error:''}));
 HubDB.getSummary().then(sum=>{
 if(!cancelled)setState({summary:sum,loading:false,error:''});
 }).catch(err=>{
-if(!cancelled)setState({summary:null,loading:false,error:err?.message||'Falha ao consultar o banco local.'});
+if(!cancelled)setState({summary:null,loading:false,error:err?.message||'Falha ao consultar o armazenamento local.'});
 });
 return()=>{cancelled=true};
 },[hubRev,tick]);
@@ -46,28 +46,27 @@ const total=summary?.totalRecords??0;
 const cur=d?.cur||'€';
 const per=SharedFinanceCodec.periodFromSalMult(d?.salMult||12);
 const perLabel=SharedFinanceCodec.periodLabel(per,'slash');
-const modeLabel=mode==='indexeddb'?'IndexedDB Ativo':mode==='memory'?'Memória (Fallback)':loading?'Verificando…':'Indisponível';
+const modeLabel=mode==='indexeddb'?'Banco Local Ativo':mode==='memory'?'Modo Temporário':loading?'Verificando…':'Indisponível';
 const modeCls=mode==='indexeddb'?'ok':mode==='memory'?'warn':'info';
 const quota=summary?.quota;
 const quotaTxt=quota?.supported&&quota.usage!=null&&quota.quota!=null
 ?`${SharedFinanceCodec.formatBytes(quota.usage)} / ${SharedFinanceCodec.formatBytes(quota.quota)}`
 :'Estimativa indisponível neste navegador';
 
-return html`<section class="hub-card elev-1" aria-label="Status do Hub Unificado">
+return html`<section class="hub-card elev-1" aria-label="Central de Planilhas e Análises">
  <div class="hub-hd">
   <div class="hub-title-grp">
    <h3 class="hub-title">
     <${Icon} name="globe" sz=${16}/>
-    <span>Hub Unificado · FLU SCOUT 7.5.1</span>
+    <span>Central de Planilhas & Análises</span>
     <span class=${'hub-badge '+modeCls}>${modeLabel}</span>
    </h3>
    <div class="hub-sub">
-    Camada persistente separada (${HubDB.DB_NAME}) com codec financeiro único (${cur} · ${perLabel}). Nenhuma base Excel entra no <b>localStorage</b> e o motor <b>v6.0</b> permanece intacto.
+    Planilhas de mercado e evolução são salvas separadamente do save do seu clube (${cur} · ${perLabel}), sem alterar elencos ou finanças configuradas.
    </div>
   </div>
   <div class="hub-badges">
-   <span class="hub-badge strat">R5 · E3 Ativo</span>
-   <span class="hub-badge info">${(d?.imp||[]).length} FM · ${total} Hub</span>
+   <span class="hub-badge info">${(d?.imp||[]).length} Elenco · ${total} Bases</span>
   </div>
  </div>
 
@@ -86,22 +85,22 @@ return html`<section class="hub-card elev-1" aria-label="Status do Hub Unificado
  </div>
 
  <div class="hub-meta-row">
-  <span>${total===0?'Nenhuma base importada ainda — zero dados fictícios carregados.':'Dados locais persistidos fora de pe_plans_fm24.'}</span>
-  <span class="tnum">Cota: ${quotaTxt}</span>
+  <span>${total===0?'Nenhuma planilha importada ainda.':'Planilhas salvas separadamente do save do clube.'}</span>
+  <span class="tnum">Espaço utilizado: ${quotaTxt}</span>
  </div>
 
  <div class="hub-actions">
   ${onOpenCmd&&html`<button class="btn-primary btn-sm" onClick=${onOpenCmd}>
-   <${Icon} name="search" sz=${13}/> CommandPortal (Ctrl+K)
+   <${Icon} name="search" sz=${13}/> Busca Rápida (Ctrl+K)
   </button>`}
   <button class="btn-secondary btn-sm" onClick=${()=>goTab('mercado','moneyball')}>
-   <${Icon} name="chart" sz=${13}/> Moneyball V4.9
+   <${Icon} name="chart" sz=${13}/> Mercado
   </button>
   <button class="btn-secondary btn-sm" onClick=${()=>goTab('formacao','desenvolvimento')}>
    <${Icon} name="dna" sz=${13}/> Desenvolvimento
   </button>
   <button class="btn-ghost btn-sm" onClick=${onOpenSettings}>
-   <${Icon} name="sliders" sz=${13}/> Gerenciar Bases & Backup
+   <${Icon} name="sliders" sz=${13}/> Gerenciar Planilhas & Backup
   </button>
  </div>
 </section>`;
@@ -116,26 +115,26 @@ const bytes=summary?.approxJsonBytesByStore?.[storeId]??0;
 const cur=d?.cur||'€';
 const per=SharedFinanceCodec.periodFromSalMult(d?.salMult||12);
 const perLabel=SharedFinanceCodec.periodLabel(per,'long');
-const modeLabel=summary?.mode==='indexeddb'?'IndexedDB Ativo':summary?.mode==='memory'?'Memória (Fallback)':'Verificando…';
+const modeLabel=summary?.mode==='indexeddb'?'Banco Local Ativo':summary?.mode==='memory'?'Modo Temporário':'Verificando…';
 
-return html`<section class="hub-stage elev-1" aria-label=${isMb?'Moneyball V4.9':'Desenvolvimento IOA/AB'}>
+return html`<section class="hub-stage elev-1" aria-label=${isMb?'Análise de Mercado':'Desenvolvimento de Jogadores'}>
  <div class="hub-stage-hero">
   <div style=${{display:'flex',flexDirection:'column',gap:4,minWidth:0}}>
    <span class="hub-stage-kicker">
     <${Icon} name=${isMb?'chart':'dna'} sz=${13}/>
-    <span>FLU SCOUT 7.5.1 · ${isMb?'[MB TOPSIS] · Etapa R3 (E1)':'[DEV IOA] · Etapa R4 (E2)'}</span>
+    <span>${isMb?'Mercado · Scouting Inteligente':'Desenvolvimento de Jogadores'}</span>
    </span>
-   <h2 class="hub-stage-title">${isMb?'Moneyball V4.9 — Scouting Multicritério':'Desenvolvimento de Jogadores — IOA & AB'}</h2>
+   <h2 class="hub-stage-title">${isMb?'Análise de Mercado — Scouting Multicritério':'Desenvolvimento de Jogadores — Evolução & Potencial'}</h2>
    <p class="hub-stage-lead">
     ${isMb
-     ?'Shell oficial preparado sobre o IndexedDB (pe_hub_db_v1) e o SharedFinanceCodec. Na Rodada 3 (E1), o SheetJS será carregado sob demanda apenas no clique de importar planilha (.xlsx/.xlsm), ativando as 9 sub-abas analíticas sem alterar o motor FM v6.0.'
-     :'Shell oficial preparado sobre o IndexedDB (pe_hub_db_v1) e o SharedFinanceCodec. Na Rodada 4 (E2), esta sub-aba processará planilhas de evolução de atributos e minutagem usando exclusivamente a matemática oficial travada do FLU SCOUT 7.5.1.'}
+     ?'Importe sua planilha de scouting para ativar as 9 visões comparativas, ranking por posição e custo-benefício sem alterar o save do clube.'
+     :'Importe sua planilha de acompanhamento para visualizar Base Atual, Oportunidade, Teto Realizável e a evolução dos atletas entre temporadas.'}
    </p>
   </div>
   <div class="hub-badges">
    <span class=${'hub-badge '+(summary?.mode==='indexeddb'?'ok':summary?.mode==='memory'?'warn':'info')}>${modeLabel}</span>
    <span class="hub-badge club">${cur} · ${perLabel}</span>
-   <span class="hub-badge info">${loading?'—':count} base${count===1?'':'s'} · ${SharedFinanceCodec.formatBytes(bytes)}</span>
+   <span class="hub-badge info">${loading?'—':count} planilha${count===1?'':'s'} · ${SharedFinanceCodec.formatBytes(bytes)}</span>
   </div>
  </div>
 
@@ -143,19 +142,19 @@ return html`<section class="hub-stage elev-1" aria-label=${isMb?'Moneyball V4.9'
   <div class="hub-info-grid">
    <div class="hub-info-box">
     <h4><${Icon} name="shield" sz=${14}/> Isolamento Total</h4>
-    <p>As bases Moneyball ficam em <b>mb_raw_datasets</b>. Elas nunca mutam <b>pe_plans_fm24</b>, <b>d._impRev</b>, <b>d.vT</b>, <b>d.vS</b> nem as constantes de <b>calcScores</b> v6.0.</p>
+    <p>As planilhas de Mercado ficam salvas em área própria no navegador e nunca alteram o orçamento nem o elenco do clube.</p>
    </div>
    <div class="hub-info-box">
-    <h4><${Icon} name="globe" sz=${14}/> SheetJS Lazy (E1)</h4>
-    <p>Nenhuma biblioteca Excel é baixada no boot. O parser <b>xlsx</b> será carregado exclusivamente quando você clicar para importar uma planilha.</p>
+    <h4><${Icon} name="globe" sz=${14}/> Leitura sob Demanda</h4>
+    <p>O leitor de planilhas só é carregado quando você escolhe um arquivo Excel ou CSV para importar.</p>
    </div>
    <div class="hub-info-box">
-    <h4><${Icon} name="sliders" sz=${14}/> Codec Financeiro Único</h4>
-    <p>Conversão segura entre períodos (<b>p/s</b>, <b>p/m</b>, <b>p/a</b>) e moedas dinâmicas (<b>${cur}</b>), diferenciando sufixo numérico <b>m</b> (mil) de <b>p/m</b> (mensal).</p>
+    <h4><${Icon} name="sliders" sz=${14}/> Moeda & Período Unificados</h4>
+    <p>Conversão consistente entre salários semanais, mensais e anuais na moeda configurada para o clube (<b>${cur}</b>).</p>
    </div>
   </div>
   <div style=${{display:'flex',flexDirection:'column',gap:8}}>
-   <span class="micro-lbl">Arquitetura das 9 sub-abas planejadas (R3 / E1)</span>
+   <span class="micro-lbl">Visões disponíveis na Análise de Mercado</span>
    <div class="hub-subtab-preview">
     ${MB_PLANNED_SUBTABS.map(([n,title,desc])=>html`
      <div key=${n} class="hub-subtab-item">
@@ -168,31 +167,27 @@ return html`<section class="hub-stage elev-1" aria-label=${isMb?'Moneyball V4.9'
  `:html`
   <div class="hub-info-grid">
    <div class="hub-info-box">
-    <h4><${Icon} name="dna" sz=${14}/> Índice Base (J) & Evolução (IOA)</h4>
-    <p>As colunas <b>J</b> (índice base de desenvolvimento) e <b>IOA</b> (índice de evolução/aproveitamento) permanecem fiéis ao modelo original do <b>FLU SCOUT 7.5.1</b>, sem pesos inventados.</p>
-    <div class="hub-code">J (base) + IOA (aproveitamento) · preservados em R4 (E2)</div>
+    <h4><${Icon} name="dna" sz=${14}/> Base Atual & Oportunidade</h4>
+    <p>Acompanhe a pontuação atual de desenvolvimento combinada à relação entre retorno esportivo e risco operacional.</p>
    </div>
    <div class="hub-info-box">
-    <h4><${Icon} name="chart" sz=${14}/> Fórmula AB Travada</h4>
-    <p><b>AB</b> é a irmã-gêmea de <b>J</b> aplicada sobre <b>C.P.</b> (coluna <b>R</b>), ponderada pelo fator de consistência (<b>Cons</b>) e somada a <b>0,15 × AA</b>, sem arredondamentos prematuros.</p>
-    <div class="hub-code">AB = J_sobre_CP(col R) × fatorCons + 0.15 × AA · fatorCons = 0.97 + 0.03 × (min(20, Cons) / 20)</div>
+    <h4><${Icon} name="chart" sz=${14}/> Teto Realizável</h4>
+    <p>Projeção máxima alcançável considerando potencial, consistência e curva etária de cada atleta.</p>
    </div>
    <div class="hub-info-box">
-    <h4><${Icon} name="check" sz=${14}/> Indicador AE & Golden Test</h4>
-    <p>O indicador complementar <b>AE</b> acompanha projeção/monitoramento. A Rodada 4 só fecha com validação automática contra o caso-ouro real da planilha:</p>
-    <div class="hub-code">Sutton-Bangura · J = 61,24 · AB = 101,88 (±0,01)</div>
+    <h4><${Icon} name="check" sz=${14}/> Evolução por Temporada</h4>
+    <p>Salve registros de cada temporada para comparar ganhos reais de Base Atual, Oportunidade e Teto Realizável.</p>
    </div>
   </div>
   <div class="hub-meta-row">
-   <span>Store dedicada: <b>dev_raw_datasets</b> (${loading?'—':count} dataset(s) armazenado(s), zero dados fictícios).</span>
-   <span>Ponte de 3 Motores prevista para R5 (E3).</span>
+   <span>Planilhas armazenadas localmente: ${loading?'—':count} arquivo(s).</span>
   </div>
  `}
 
  <div class="hub-meta-row">
-  <span><b>Garantias ativas (R3 / E1):</b> zero dados fake · SheetJS lazy sob demanda · zero Chart.js · backup Hub separado do save de planejamento.</span>
+  <span>Seus dados externos ficam isolados do save principal de planejamento do clube.</span>
   <button class="btn-secondary btn-sm" onClick=${onOpenSettings}>
-   <${Icon} name="sliders" sz=${13}/> Abrir Backup & Bases do Hub
+   <${Icon} name="sliders" sz=${13}/> Abrir Planilhas & Backups
   </button>
  </div>
 </section>`;
@@ -230,9 +225,9 @@ a.download=`pe-hub-backup-v1-${dateTag}.json`;
 a.click();
 setTimeout(()=>URL.revokeObjectURL(url),1500);
 const total=Object.values(data.stores||{}).reduce((acc,arr)=>acc+(Array.isArray(arr)?arr.length:0),0);
-setMsg({kind:'ok',text:`Backup do Hub exportado (${total} registro(s), caches: ${includeCaches?'incluídos':'omitidos'}).`});
+setMsg({kind:'ok',text:`Backup das planilhas exportado (${total} registro(s), dados temporários: ${includeCaches?'incluídos':'omitidos'}).`});
 }catch(err){
-setMsg({kind:'bad',text:err?.message||'Falha ao exportar backup do Hub.'});
+setMsg({kind:'bad',text:err?.message||'Falha ao exportar backup das planilhas.'});
 }finally{setBusy(false);}
 };
 
@@ -245,7 +240,7 @@ try{
 const rawText=await file.text();
 let parsed;
 try{parsed=JSON.parse(rawText);}catch(parseErr){
-setMsg({kind:'bad',text:'Arquivo JSON inválido ou corrompido. Nenhuma base foi alterada.'});
+setMsg({kind:'bad',text:'Arquivo JSON inválido ou corrompido. Nenhuma planilha foi alterada.'});
 return;
 }
 const res=await HubDB.importBackup(parsed,{mode:importMode});
@@ -257,7 +252,7 @@ const warnTxt=res.warnings?.length?` Aviso: ${res.warnings.join(' ')}`:'';
 setMsg({kind:'ok',text:`Backup restaurado (${res.mode==='replace'?'substituição':'mesclagem'}): ${res.totalImported} registro(s) importado(s).${warnTxt}`});
 refresh();notify();
 }catch(err){
-setMsg({kind:'bad',text:err?.message||'Erro inesperado ao importar backup do Hub.'});
+setMsg({kind:'bad',text:err?.message||'Erro inesperado ao importar backup.'});
 }finally{setBusy(false);}
 };
 
@@ -265,10 +260,10 @@ const handleClearCache=async()=>{
 setBusy(true);setMsg(null);
 try{
 await HubDB.clearStore('hub_caches');
-setMsg({kind:'ok',text:'Store hub_caches limpa com sucesso. As bases brutas e o planejamento FM24 não foram afetados.'});
+setMsg({kind:'ok',text:'Dados temporários limpos com sucesso. Suas planilhas importadas e o save do clube não foram afetados.'});
 refresh();notify();
 }catch(err){
-setMsg({kind:'bad',text:err?.message||'Falha ao limpar o cache.'});
+setMsg({kind:'bad',text:err?.message||'Falha ao limpar dados temporários.'});
 }finally{setBusy(false);}
 };
 
@@ -283,15 +278,15 @@ disarm();
 setBusy(true);setMsg(null);
 try{
 await HubDB.clearAll();
-setMsg({kind:'info',text:'Todas as 4 stores do Hub (pe_hub_db_v1) foram limpas. Seu save pe_plans_fm24 permanece intacto.'});
+setMsg({kind:'info',text:'Todas as planilhas importadas e históricos foram removidos. O save do seu clube permanece intacto.'});
 refresh();notify();
 }catch(err){
-setMsg({kind:'bad',text:err?.message||'Falha ao limpar as bases do Hub.'});
+setMsg({kind:'bad',text:err?.message||'Falha ao limpar as planilhas salvas.'});
 }finally{setBusy(false);}
 };
 
 const mode=summary?.mode||'idle';
-const modeLabel=mode==='indexeddb'?'IndexedDB · pe_hub_db_v1':mode==='memory'?'Memória (Fallback)':loading?'Verificando…':'Indisponível';
+const modeLabel=mode==='indexeddb'?'Banco Local Ativo':mode==='memory'?'Modo Temporário':loading?'Verificando…':'Indisponível';
 const modeCls=mode==='indexeddb'?'ok':mode==='memory'?'warn':'info';
 const quota=summary?.quota;
 const quotaPct=quota?.supported&&quota.usage!=null&&quota.quota>0?Math.min(100,(quota.usage/quota.quota)*100):null;
@@ -300,12 +295,12 @@ const per=SharedFinanceCodec.periodFromSalMult(d?.salMult||12);
 
 return html`<div class="cfg-sec hub-settings-sec">
  <h4>
-  <span>Bases do Hub & Backup (${HubDB.DB_NAME})</span>
+  <span>Planilhas Salvas & Backups</span>
   <span class=${'hub-badge '+modeCls}>${modeLabel}</span>
  </h4>
 
  <div style=${{fontSize:11,color:'var(--tx2)',lineHeight:1.42}}>
-  Armazenamento isolado de <b>pe_plans_fm24</b> para bases FLU SCOUT 7.5.1 (Moneyball & Desenvolvimento). Codec ativo: <b>${cur}</b> · <b>${SharedFinanceCodec.periodLabel(per,'long')}</b>.
+  Armazenamento separado do save do clube para planilhas de Mercado e Desenvolvimento. Moeda e período ativos: <b>${cur}</b> · <b>${SharedFinanceCodec.periodLabel(per,'long')}</b>.
  </div>
 
  ${summary?.lastError&&html`<div class="hub-msg info"><${Icon} name="info" sz=${14}/><div class="hub-msg-txt">${summary.lastError}</div></div>`}
@@ -326,11 +321,11 @@ return html`<div class="cfg-sec hub-settings-sec">
 
  <div class="hub-quota-wrap">
   <div style=${{display:'flex',justifyContent:'space-between',gap:8,fontSize:11,color:'var(--tx2)'}}>
-   <span>Cota do navegador</span>
+   <span>Espaço do navegador</span>
    <span class="tnum">
     ${quota?.supported&&quota.usage!=null&&quota.quota!=null
      ?`${SharedFinanceCodec.formatBytes(quota.usage)} / ${SharedFinanceCodec.formatBytes(quota.quota)}`
-     :'Não reportada neste ambiente'}
+     :'Não reportado neste ambiente'}
    </span>
   </div>
   ${quotaPct!=null&&html`<div class="hub-quota-bar"><div class="hub-quota-fill" style=${{width:quotaPct.toFixed(2)+'%'}}></div></div>`}
@@ -339,9 +334,9 @@ return html`<div class="cfg-sec hub-settings-sec">
  <div class="hub-actions">
   <label class="hub-check">
    <input type="checkbox" checked=${includeCaches} onChange=${e=>setIncludeCaches(e.target.checked)}/>
-   <span>Incluir caches na exportação</span>
+   <span>Incluir dados temporários no backup</span>
   </label>
-  <select value=${importMode} onChange=${e=>setImportMode(e.target.value)} aria-label="Modo de importação do backup do Hub" style=${{fontSize:11,padding:'4px 7px'}}>
+  <select value=${importMode} onChange=${e=>setImportMode(e.target.value)} aria-label="Modo de importação do backup das planilhas" style=${{fontSize:11,padding:'4px 7px'}}>
    <option value="replace">Importar: Substituir</option>
    <option value="merge">Importar: Mesclar</option>
   </select>
@@ -349,22 +344,22 @@ return html`<div class="cfg-sec hub-settings-sec">
 
  <div class="hub-actions">
   <button class="btn-secondary btn-sm" disabled=${busy} onClick=${handleExport}>
-   <${Icon} name="download" sz=${13}/> Exportar Backup Hub (JSON)
+   <${Icon} name="download" sz=${13}/> Exportar Backup (JSON)
   </button>
   <label class="hub-file-lbl">
-   <span class="btn-secondary btn-sm"><${Icon} name="upload" sz=${13}/> Importar Backup Hub (JSON)</span>
+   <span class="btn-secondary btn-sm"><${Icon} name="upload" sz=${13}/> Importar Backup (JSON)</span>
    <input type="file" accept=".json" disabled=${busy} onChange=${handleImport}/>
   </label>
   <button class="btn-ghost btn-sm" disabled=${busy} onClick=${handleClearCache}>
-   <${Icon} name="broom" sz=${13}/> Limpar Cache
+   <${Icon} name="broom" sz=${13}/> Limpar Temporários
   </button>
   ${!confirmArm&&html`<button class="btn-danger btn-sm" disabled=${busy} onClick=${handleArmOrClearAll}>
-   <${Icon} name="trash" sz=${13}/> Limpar Bases do Hub
+   <${Icon} name="trash" sz=${13}/> Limpar Planilhas
   </button>`}
  </div>
 
  ${confirmArm&&html`<div class="hub-confirm-box">
-  <span>Confirmar limpeza das 4 stores do Hub? (<b>pe_plans_fm24</b> fica intacto)</span>
+  <span>Confirmar remoção de todas as planilhas e históricos? (O save do clube fica intacto)</span>
   <div style=${{display:'flex',gap:6}}>
    <button class="btn-danger btn-sm" disabled=${busy} onClick=${handleArmOrClearAll}>Confirmar Limpeza</button>
    <button class="btn-ghost btn-sm" onClick=${disarm}>Cancelar</button>

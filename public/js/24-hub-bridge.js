@@ -161,7 +161,7 @@ return{hit:null,method:null,ambiguous:true,candidates:byAge};
 return{hit:null,method:null,ambiguous:true,candidates:exactNameHits};
 };
 
-/* Índice unificado somente-leitura para CommandPortal e telas de cruzamento */
+/* Índice unificado somente-leitura para busca rápida e painéis integrados */
 const buildUnifiedIndex=({fmPlayers=[],mbDataset=null,devDataset=null,mbFlat=null,devFlat=null,scoresObj=null}={})=>{
 const out=[];
 const fmArr=Array.isArray(fmPlayers)?fmPlayers:[];
@@ -173,15 +173,15 @@ const ovr=isFin(det?.ovr)?det.ovr:null;
 const geral=isFin(det?.idxGeral)?det.idxGeral:null;
 out.push({
 motor:'fm',
-badge:'[FM v6]',
+badge:'Elenco',
 id:getRowId(p)||name,
 name,
 club:getRowClub(p),
 pos:getRowPos(p),
 age:getRowAge(p),
-metricLabel:det?.isMarket?'OVR/Merc':'OVR',
+metricLabel:det?.isMarket?'OVR (Merc.)':'OVR',
 metricVal:ovr,
-subMetric:geral!==null?`Ger ${geral}`:'',
+subMetric:geral!==null?`Geral ${geral}`:'',
 rawRef:p
 });
 }
@@ -189,16 +189,16 @@ const mbArr=Array.isArray(mbFlat)?mbFlat:flattenMbDataset(mbDataset);
 for(const m of mbArr){
 out.push({
 motor:'mb',
-badge:'[MB TOPSIS]',
+badge:'Mercado',
 id:m.id||m.name,
 name:m.name,
 club:m.club,
 pos:m.pos,
 age:m.age,
 sheetName:m.sheetName||'',
-metricLabel:'TOPSIS',
+metricLabel:'Nota',
 metricVal:m.score,
-subMetric:m.trifecta?'Trifecta':(m.elite?'Elite':m.sheetName||''),
+subMetric:m.trifecta?'Achado':(m.elite?'Elite':m.sheetName||''),
 rawRef:m.rawRef
 });
 }
@@ -206,16 +206,16 @@ const devArr=Array.isArray(devFlat)?devFlat:flattenDevDataset(devDataset);
 for(const dv of devArr){
 out.push({
 motor:'dev',
-badge:'[DEV IOA]',
+badge:'Desenvolvimento',
 id:dv.id||dv.name,
 name:dv.name,
 club:dv.club,
 pos:dv.pos,
 age:dv.age,
 sheetName:dv.sheetName||'',
-metricLabel:'AB',
+metricLabel:'Teto',
 metricVal:dv.ab,
-subMetric:dv.ioa!==null?`IOA ${dv.ioa.toFixed(1)}`:(dv.j!==null?`J ${dv.j.toFixed(1)}`:''),
+subMetric:dv.ioa!==null?`Oportun. ${dv.ioa.toFixed(1)}`:(dv.j!==null?`Base ${dv.j.toFixed(1)}`:''),
 rawRef:dv.rawRef
 });
 }

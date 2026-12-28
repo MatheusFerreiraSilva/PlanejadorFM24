@@ -5,7 +5,7 @@ const MB_RADAR_COLORS=Object.freeze(['#38bdf8','#fbbf24','#34d399','#fb7185','#c
 
 const mbFmtVal=(v,dec=1)=>v===null||v===undefined||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec});
 
-function MBParetoScatterSVG({pareto,xLabel,cur='€',formatX,onPickPlayer,selectedId,clubTheme,title='Fronteira de Pareto — Eficiência × Custo'}){
+function MBParetoScatterSVG({pareto,xLabel,cur='€',formatX,onPickPlayer,selectedId,clubTheme,title='Mapa Custo-Benefício — Desempenho × Custo'}){
 const pal=useMemo(()=>deriveChartPalette(clubTheme),[clubTheme]);
 const svgId=safeSvgId('mb-par');
 const pts=pareto?.points||[];
@@ -15,8 +15,8 @@ const W=760,H=390,ml=64,mr=26,mt=28,mb=48;
 const pw=W-ml-mr,ph=H-mt-mb;
 
 if(!pts.length){
-return html`<${ChartCard} title=${title} exportMeta=${{title,sub:'Sem pontos válidos para o eixo selecionado'}}>
- <div class="mb-msg info">Nenhum atleta/equipe possui score válido e valor numérico no eixo X selecionado (<b>${xLabel}</b>).</div>
+return html`<${ChartCard} title=${title} exportMeta=${{title,sub:'Sem dados válidos para o eixo selecionado'}}>
+ <div class="mb-msg info">Nenhum atleta ou equipe possui nota e valor numérico para o eixo selecionado (<b>${xLabel}</b>).</div>
 </${ChartCard}>`;
 }
 
@@ -42,13 +42,15 @@ const fLine=frontier.length>=2
 const xTicks=5,yTicks=5;
 const fmtX=v=>formatX?formatX(v):mbFmtVal(v,0);
 
+const qLbl=q=>(typeof FluScoutGlossary==='object'&&FluScoutGlossary.MB?.quadrants?.[q]?.label)||q;
+
 return html`<${ChartCard}
  title=${title}
- badge=${html`<span class="mb-pill info">${pts.length} pts · ${frontier.length} fronteira</span>`}
- exportMeta=${{title,sub:`${xLabel} · Trifecta: ${pareto.counts.trifecta} · Elite: ${pareto.counts.elite}`,badge:'[MB TOPSIS]'}}
+ badge=${html`<span class="mb-pill info">${pts.length} atletas · ${frontier.length} destaques</span>`}
+ exportMeta=${{title,sub:`${xLabel} · Achados: ${pareto.counts.trifecta} · Elite: ${pareto.counts.elite}`,badge:'Mercado'}}
 >
  <div class="mb-svg-wrap">
-  <svg class="mb-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`${title}: ${pts.length} pontos, ${frontier.length} na fronteira não-dominada`}>
+  <svg class="mb-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`${title}: ${pts.length} atletas, ${frontier.length} destaques da faixa`}>
    <defs>
     <clipPath id=${svgId+'-clip'}><rect x=${ml} y=${mt} width=${pw} height=${ph}/></clipPath>
    </defs>
@@ -59,10 +61,10 @@ return html`<${ChartCard}
     <rect x=${xCutPx} y=${mt} width=${Math.max(0,ml+pw-xCutPx)} height=${Math.max(0,yCutPx-mt)} fill="rgba(251,191,36,0.05)"/>
     <rect x=${ml} y=${yCutPx} width=${Math.max(0,xCutPx-ml)} height=${Math.max(0,mt+ph-yCutPx)} fill="rgba(148,163,184,0.035)"/>
     <rect x=${xCutPx} y=${yCutPx} width=${Math.max(0,ml+pw-xCutPx)} height=${Math.max(0,mt+ph-yCutPx)} fill="rgba(251,113,133,0.045)"/>
-    <text x=${ml+8} y=${mt+16} fill="rgba(110,231,183,0.75)" font-size="10" font-weight="700">Q1 · Eficiência</text>
-    <text x=${ml+pw-8} y=${mt+16} text-anchor="end" fill="rgba(253,230,138,0.68)" font-size="10" font-weight="700">Q2 · Alto Custo</text>
-    <text x=${ml+8} y=${mt+ph-8} fill="rgba(148,163,184,0.62)" font-size="10" font-weight="600">Q3 · Aposta Baixo Custo</text>
-    <text x=${ml+pw-8} y=${mt+ph-8} text-anchor="end" fill="rgba(254,205,211,0.62)" font-size="10" font-weight="600">Q4 · Risco Custo</text>
+    <text x=${ml+8} y=${mt+16} fill="rgba(110,231,183,0.75)" font-size="10" font-weight="700">${qLbl('Q1')}</text>
+    <text x=${ml+pw-8} y=${mt+16} text-anchor="end" fill="rgba(253,230,138,0.68)" font-size="10" font-weight="700">${qLbl('Q2')}</text>
+    <text x=${ml+8} y=${mt+ph-8} fill="rgba(148,163,184,0.62)" font-size="10" font-weight="600">${qLbl('Q3')}</text>
+    <text x=${ml+pw-8} y=${mt+ph-8} text-anchor="end" fill="rgba(254,205,211,0.62)" font-size="10" font-weight="600">${qLbl('Q4')}</text>
    </g>`}
 
    ${Array.from({length:yTicks+1},(_,i)=>{
@@ -109,14 +111,14 @@ return html`<${ChartCard}
        hlController.hover(p.id);
        chartTooltip.show('mb-p-'+p.id,{
         title:p.name,
-        badge:p.quadrant+(p.isTrifecta?' · Trifecta':p.isElite?' · Elite':''),
+        badge:qLbl(p.quadrant)+(p.isTrifecta?' · Achado':p.isElite?' · Elite':''),
         sub:`${p.club||'—'} · ${p.age??'—'}a · ${p.mins} min`,
         rows:[
-         {label:'Score',value:mbFmtVal(p.score,1),color:fill},
+         {label:'Nota',value:mbFmtVal(p.score,1),color:fill},
          {label:xLabel,value:fmtX(p.xVal),color:'#cbd5e1'},
-         {label:'Fronteira',value:p.isFrontier?'Sim':'Não',color:p.isFrontier?'#34d399':'#64748b'}
+         {label:'Melhor da Faixa',value:p.isFrontier?'Sim':'Não',color:p.isFrontier?'#34d399':'#64748b'}
         ],
-        note:p.lowSample?'Amostra baixa (< minMins) · clique para dossiê':'Clique para abrir dossiê'
+        note:p.lowSample?'Poucos minutos · clique para ver detalhes':'Clique para abrir o dossiê'
        },e.clientX,e.clientY);
       }}
       onMouseMove=${e=>chartTooltip.move(e.clientX,e.clientY)}
@@ -127,15 +129,15 @@ return html`<${ChartCard}
    </g>
 
    <text x=${ml+pw/2} y=${H-10} text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700">${xLabel} (menor à esquerda)</text>
-   <text x="16" y=${mt+ph/2} text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700" transform=${`rotate(-90 16 ${mt+ph/2})`}>Score [MB TOPSIS] (0–100)</text>
+   <text x="16" y=${mt+ph/2} text-anchor="middle" fill="#cbd5e1" font-size="11" font-weight="700" transform=${`rotate(-90 16 ${mt+ph/2})`}>Nota de Mercado (0–100)</text>
   </svg>
  </div>
  <div class="mb-legend">
-  <span class="mb-leg-item"><span class="mb-leg-sw" style=${{background:'#34d399'}}></span>Trifecta (Q1 + idade)</span>
-  <span class="mb-leg-item"><span class="mb-leg-sw" style=${{background:'#fbbf24'}}></span>Elite (percentil alto)</span>
-  <span class="mb-leg-item"><span class="mb-leg-sw" style=${{background:'#38bdf8'}}></span>Fronteira não-dominada</span>
+  <span class="mb-leg-item"><span class="mb-leg-sw" style=${{background:'#34d399'}}></span>Achado (bom custo + idade)</span>
+  <span class="mb-leg-item"><span class="mb-leg-sw" style=${{background:'#fbbf24'}}></span>Elite (topo da posição)</span>
+  <span class="mb-leg-item"><span class="mb-leg-sw" style=${{background:'#38bdf8'}}></span>Melhores da Faixa</span>
   <span class="mb-leg-item"><span class="mb-leg-sw" style=${{background:pal.c1Data}}></span>Meu Clube</span>
-  <span class="mb-leg-item"><span class="mb-leg-sw" style=${{background:'#64748b',opacity:.5}}></span>Amostra baixa</span>
+  <span class="mb-leg-item"><span class="mb-leg-sw" style=${{background:'#64748b',opacity:.5}}></span>Poucos minutos</span>
  </div>
 </${ChartCard}>`;
 }
@@ -152,8 +154,8 @@ const midX=labelW+plotW/2;
 
 return html`<${ChartCard}
  title=${title}
- badge=${html`<span class="mb-pill info">${isDelta?'Δ A − B':'Escala 0–100'}</span>`}
- exportMeta=${{title,sub:isDelta?`${playerA.name} vs ${playerB.name}`:playerA.name,badge:'[MB TOPSIS]'}}
+ badge=${html`<span class="mb-pill info">${isDelta?'Diferença A − B':'Escala 0–100'}</span>`}
+ exportMeta=${{title,sub:isDelta?`${playerA.name} vs ${playerB.name}`:playerA.name,badge:'Mercado'}}
 >
  <div class="mb-svg-wrap">
   <svg class="mb-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${title}>
@@ -190,11 +192,11 @@ return html`<${ChartCard}
 </${ChartCard}>`;
 }
 
-function MBMultiRadarSVG({pillars=[],players=[],smallSample=false,title='Radar de Percentis (até 5 atletas)'}){
+function MBMultiRadarSVG({pillars=[],players=[],smallSample=false,title='Radar Comparativo (até 5 atletas)'}){
 const list=(players||[]).filter(Boolean).slice(0,5);
 const svgId=safeSvgId('mb-rad');
 if(!pillars.length||!list.length){
-return html`<${ChartCard} title=${title}><div class="mb-msg info">Adicione ao menos 1 atleta para renderizar o radar posicional.</div></${ChartCard}>`;
+return html`<${ChartCard} title=${title}><div class="mb-msg info">Adicione ao menos 1 atleta para visualizar o radar comparativo.</div></${ChartCard}>`;
 }
 const W=460,H=350,cx=W/2,cy=H/2+6,R=118;
 const n=pillars.length;
@@ -207,10 +209,10 @@ return`${i===0?'M':'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
 
 return html`<${ChartCard}
  title=${title}
- badge=${html`<span class=${'mb-pill '+(smallSample?'warn':'info')}>${list.length} atleta${list.length===1?'':'s'}${smallSample?' · Amostra N < 8':''}</span>`}
- exportMeta=${{title,sub:list.map(p=>p.name).join(' × '),badge:'Percentis reais da aba'}}
+ badge=${html`<span class=${'mb-pill '+(smallSample?'warn':'info')}>${list.length} atleta${list.length===1?'':'s'}${smallSample?' · Amostra reduzida':''}</span>`}
+ exportMeta=${{title,sub:list.map(p=>p.name).join(' × '),badge:'Percentis da posição'}}
 >
- ${smallSample&&html`<div class="mb-msg warn">Amostra reduzida (<b>N ${'<'} 8</b> nesta aba): interprete os percentis posicionais com cautela.</div>`}
+ ${smallSample&&html`<div class="mb-msg warn">Poucos atletas nesta categoria — interprete os percentis com cautela.</div>`}
  <div class="mb-svg-wrap">
   <svg class="mb-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${`${title}: ${list.map(p=>p.name).join(', ')}`} style=${{maxWidth:460,margin:'0 auto'}}>
    <defs>
@@ -268,18 +270,18 @@ return html`<${ChartCard}
 function MBContractTimelineSVG({buckets,activeBucket,onSelectBucket,title='Janelas de Vencimento Contratual'}){
 const defs=[
 {k:'expired',l:'Vencido',c:'#fb7185'},
-{k:'le6m',l:'Pré-contrato (≤ 6m)',c:'#f59e0b'},
+{k:'le6m',l:'≤ 6 meses',c:'#f59e0b'},
 {k:'m6_12',l:'6–12 meses',c:'#fbbf24'},
 {k:'m12_24',l:'12–24 meses',c:'#38bdf8'},
 {k:'gt24m',l:'> 24 meses',c:'#34d399'},
-{k:'nodate',l:'Sem data / Sem ref.',c:'#64748b'}
+{k:'nodate',l:'Sem data',c:'#64748b'}
 ];
 const maxCnt=Math.max(1,...defs.map(d=>buckets?.[d.k]?.length||0));
 const W=640,rowH=32,padTop=14,padBot=14,labelW=165,rightW=54;
 const H=padTop+defs.length*rowH+padBot;
 const plotW=W-labelW-rightW-10;
 
-return html`<${ChartCard} title=${title} exportMeta=${{title,sub:'Distribuição por janela vs. data do save',badge:'[MB TOPSIS]'}}>
+return html`<${ChartCard} title=${title} exportMeta=${{title,sub:'Distribuição por tempo restante de contrato',badge:'Mercado'}}>
  <div class="mb-svg-wrap">
   <svg class="mb-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${title}>
    ${defs.map((d,i)=>{
@@ -310,7 +312,7 @@ const W=680,rowH=28,padTop=14,padBot=16,labelW=185,valW=112;
 const H=padTop+list.length*rowH+padBot;
 const plotW=W-labelW-valW-12;
 
-return html`<${ChartCard} title=${title} badge=${html`<span class="mb-pill info">${valueLabel}</span>`} exportMeta=${{title,sub:valueLabel,badge:'SharedFinanceCodec'}}>
+return html`<${ChartCard} title=${title} badge=${html`<span class="mb-pill info">${valueLabel}</span>`} exportMeta=${{title,sub:valueLabel,badge:'Mercado'}}>
  <div class="mb-svg-wrap">
   <svg class="mb-svg" viewBox=${`0 0 ${W} ${H}`} role="img" aria-label=${title}>
    ${list.map((it,i)=>{

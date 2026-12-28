@@ -1,16 +1,16 @@
 # 02 — Arquitetura e Fluxo de Dados
 
-## Formato do Projeto Neste Workspace (Atualizado na Rodada 6 / E4)
-- **Modo adotado:** **HTML/CSS/JS estáticos modulares sem bundler** (`/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa,hub-bridge}.css` + `public/js/01..26`), evoluído sobre o split literal byte-exato (`463.064 B` extraídos na R1) do monolito `v7.0` (`464.595 B`, `3.478` linhas).
-- **Runtime no navegador:** React `18.3.1`, ReactDOM `18.3.1` e `htm` `3.1.1` carregados via jsDelivr (`https://cdn.jsdelivr.net/...`, `crossorigin="anonymous"`), executando `html = htm.bind(React.createElement)` sem transpilação, seguido por **26 scripts clássicos síncronos** (sem `type="module"`, sem `async`/`defer`), na ordem `01..12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 13` (`14..26` carregam **antes** de `13-app-bootstrap.js` para garantir zero TDZ no `App`).
-- **Execução local / AI Studio:** o servidor Vite (`npm run dev` / `npm run build` / `npm run preview`) usa `publicDir: 'public'` e `base: '/'` padrão, copiando `public/styles/` e `public/js/` para `dist/styles/` e `dist/js/` automaticamente sem tocar em `vite.config.ts`. Mesmo que o Vite 8 emita aviso informativo sobre scripts clássicos sem `type="module"`, o `dist/index.html` preserva literalmente todas as 26 tags `<script src="./js/...">` e as 5 `<link href="./styles/...">`.
+## Formato do Projeto Neste Workspace (Atualizado na Rodada 7 / E5)
+- **Modo adotado:** **HTML/CSS/JS estáticos modulares sem bundler** (`/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa,hub-bridge}.css` + `public/js/01..27`), evoluído sobre o split literal byte-exato (`463.064 B` extraídos na R1) do monolito `v7.0` (`464.595 B`, `3.478` linhas).
+- **Runtime no navegador:** React `18.3.1`, ReactDOM `18.3.1` e `htm` `3.1.1` carregados via jsDelivr (`https://cdn.jsdelivr.net/...`, `crossorigin="anonymous"`), executando `html = htm.bind(React.createElement)` sem transpilação, seguido por **27 scripts clássicos síncronos** (sem `type="module"`, sem `async`/`defer`), na ordem `01..12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 13` (`14..27` carregam **antes** de `13-app-bootstrap.js` para garantir zero TDZ no `App` e disponibilidade imediata do `FluScoutGlossary`).
+- **Execução local / AI Studio:** o servidor Vite (`npm run dev` / `npm run build` / `npm run preview`) usa `publicDir: 'public'` e `base: '/'` padrão, copiando `public/styles/` e `public/js/` para `dist/styles/` e `dist/js/` automaticamente sem tocar em `vite.config.ts`. Mesmo que o Vite 8 emita aviso informativo sobre scripts clássicos sem `type="module"`, o `dist/index.html` preserva literalmente todas as 27 tags `<script src="./js/...">` e as 5 `<link href="./styles/...">`.
 - **Observação sobre `file://`:** abrir `/index.html` direto da raiz do repositório por `file://` **não resolve `./js/`** porque os arquivos ficam em `public/js/`; para abrir offline sem servidor, usa-se **`dist/index.html`** (pós-build) ou um servidor estático local (`vite preview` / `npx serve dist`).
 
 
 ### Árvore Real de Arquivos Gerada
 ```text
 /
-├── index.html                                                  # 4.490 B — Shell HTML leve + SVG defs + 3 CDNs (CORS) + 5 CSS + 26 scripts + pe_boot_retry
+├── index.html                                                  # 4.570 B — Shell HTML leve + SVG defs + 3 CDNs (CORS) + 5 CSS + 27 scripts + pe_boot_retry
 ├── metadata.json                                               # Metadados do applet no AI Studio
 ├── package.json                                                # Template Vite/React (scripts dev/build/lint)
 ├── tsconfig.json                                               # Config TypeScript (lint via tsc --noEmit)
@@ -21,41 +21,42 @@
 │   └── main.tsx
 ├── public/
 │   ├── styles/
-│   │   ├── obsidian-v2.css                                     # 47.743 B — CSS Obsidian Club OS v2 (+Motion Flagship E4B)
+│   │   ├── obsidian-v2.css                                     # 47.768 B — CSS Obsidian Club OS v2 (+Motion Flagship E4B + .cmd-modal-bg z-index 80)
 │   │   ├── hub-shell.css                                       #  7.367 B — CSS do Shell do Hub Unificado (.hub-*, intocado 0 B)
-│   │   ├── moneyball.css                                       # 12.955 B — CSS Moneyball V4.9 (.mb-*, Zero-Blur Guard, z-index 55 + modal anim)
-│   │   ├── dev-ioa.css                                         # 11.683 B — CSS Desenvolvimento [DEV IOA] (.dev-*, Zero-Blur Guard, z-index 55 + modal anim)
+│   │   ├── moneyball.css                                       # 13.433 B — CSS Moneyball (.mb-*, Zero-Blur Guard, z-index 58 + .mb-details)
+│   │   ├── dev-ioa.css                                         # 12.165 B — CSS Desenvolvimento (.dev-*, Zero-Blur Guard, z-index 58 + .dev-details)
 │   │   └── hub-bridge.css                                      #  4.113 B — CSS Ponte de 3 Motores & Gráficos E3 (.br-*, Zero-Blur Guard, intocado 0 B)
 │   ├── js/
 │   │   ├── 01-core-utils-parsers.js                            #  8.785 B — htm, formatadores, parsers, pools, identidade
-│   │   ├── 02-theme-nav-icons.js                               # 18.140 B — tema 60-30-10, Liquid Glass, rotas (+Motion Flagship timers 280/880ms)
+│   │   ├── 02-theme-nav-icons.js                               # 18.145 B — tema 60-30-10, Liquid Glass, rotas (+Motion Flagship timers 280/880ms)
 │   │   ├── 03-storage-norm-helpers.js                          # 17.045 B — norm, findIdx/Player, Face, localStorage, HAL/DRES, posCat
 │   │   ├── 04-engine-v6.js                                     # 39.284 B — SERIE_A_REF, distribuição, setores, OVR, calcScores v6 (intocado 0 B)
 │   │   ├── 05-telemetry-charts-core.js                         # 47.506 B — CHART_SEM, tooltip, hlController, PNG, percentis, SVGs A
-│   │   ├── 06-finance-shared-ui.js                             # 17.277 B — Money/Sec/Tbl/Escudo, fmtMoney, computeBudgetSummary
+│   │   ├── 06-finance-shared-ui.js                             # 17.279 B — Money/Sec/Tbl/Escudo, fmtMoney, computeBudgetSummary
 │   │   ├── 07-engine-v66-dna.js                                # 19.245 B — depth, autoFillFormDepth, computeTacticalDNA, advice (intocado 0 B)
-│   │   ├── 08-views-overview-depth.js                          # 67.098 B — OverviewBento, SimDivergingBars, DepthBoard, CommandPortal (keys únicas + 280ms)
-│   │   ├── 09-views-perf-modals.js                             # 54.342 B — Pareto, Beeswarm, Aging, Hub, Methodology, PlayerModal (+CrossEngine)
+│   │   ├── 08-views-overview-depth.js                          # 67.382 B — OverviewBento, SimDivergingBars, DepthBoard, Busca Rápida (Ctrl+K)
+│   │   ├── 09-views-perf-modals.js                             # 54.247 B — Pareto, Beeswarm, Aging, Hub, Guia Estatístico (<details>), PlayerModal
 │   │   ├── 10-views-market-dados.js                            # 46.190 B — MarketUpgradeStrip, Imp, CompareModal, Dados (intocado 0 B)
 │   │   ├── 11-views-tactics-campo.js                           # 28.655 B — FORMS, PRE, Campo Tático, Dicas (intocado 0 B)
-│   │   ├── 12-views-club-salarios-rank.js                      # 38.504 B — ClubTheme*, ClubSettingsDrawer, Salarios/Rank (+Exportar .xlsx)
-│   │   ├── 14-hub-storage-idb.js                               # 12.779 B — HubDB (IndexedDB pe_hub_db_v1 + fix cache órfão em replace)
-│   │   ├── 15-shared-finance-codec.js                          #  8.879 B — SharedFinanceCodec (+fix negativos em parseRangeDetailed)
-│   │   ├── 16-hub-shell-views.js                               # 17.655 B — HubHomeStatusCard, HubPlaceholderStage, HubSettingsSection
-│   │   ├── 17-sheetjs-lazy-loader.js                           #  7.493 B — SheetJSLoader lazy (bbox real + CSV UTF-8/windows-1252)
-│   │   ├── 18-mb-engine-topsis.js                              # 44.929 B — MBEngine puro ([MB TOPSIS])
-│   │   ├── 19-mb-charts-svg.js                                 # 17.665 B — Primitivos SVG offline Moneyball (radar null-safe)
-│   │   ├── 20-mb-views.js                                      # 60.437 B — MoneyballWorkspace (9 sub-abas + focusTarget + Exportar .xlsx)
-│   │   ├── 21-dev-engine-ioa.js                                # 31.838 B — DevEngine sigmóide real (+fix sufixos preço m/M/k + tierExcel)
-│   │   ├── 22-dev-charts-svg.js                                # 14.230 B — TrajectoryLineSVG canônico (clipPath/hlController) + DevGapBar + DevScatter
-│   │   ├── 23-dev-views.js                                     # 35.089 B — DevWorkspace (5 seções + focusTarget + Exportar .xlsx)
-│   │   ├── 24-hub-bridge.js                                    # 10.295 B — HubBridge puro somente-leitura (+reuso mbFlat/devFlat + label Vendas %)
-│   │   ├── 25-hub-charts-svg.js                                # 16.898 B — WaterfallBridgeSVG + RingDonutSVG + PlayerCrossEnginePanel (fix Hooks #310)
-│   │   ├── 26-offline-xlsx-export.js                           # 18.689 B — FluScoutOfflineXlsx (ZIP STORE + CRC-32 IEEE 802.3 + OOXML offline)
-│   │   └── 13-app-bootstrap.js                                 # 25.529 B — App + lazy HubDB + mbFlat/devFlat memo + focusTarget (após 14..26)
+│   │   ├── 12-views-club-salarios-rank.js                      # 38.894 B — ClubTheme*, ClubSettingsDrawer, Salarios/Rank (+Exportar .xlsx Flagship)
+│   │   ├── 14-hub-storage-idb.js                               # 12.779 B — HubDB (IndexedDB pe_hub_db_v1, intocado 0 B em R7)
+│   │   ├── 15-shared-finance-codec.js                          #  8.879 B — SharedFinanceCodec (intocado 0 B em R7)
+│   │   ├── 16-hub-shell-views.js                               # 16.331 B — HubHomeStatusCard, HubPlaceholderStage, HubSettingsSection (copy Flagship)
+│   │   ├── 17-sheetjs-lazy-loader.js                           #  7.493 B — SheetJSLoader lazy (intocado 0 B em R7)
+│   │   ├── 18-mb-engine-topsis.js                              # 44.916 B — MBEngine puro
+│   │   ├── 19-mb-charts-svg.js                                 # 17.685 B — Primitivos SVG offline Mercado
+│   │   ├── 20-mb-views.js                                      # 63.115 B — MoneyballWorkspace (9 sub-abas Flagship + Exportar .xlsx limpo)
+│   │   ├── 21-dev-engine-ioa.js                                # 31.753 B — DevEngine sigmóide real
+│   │   ├── 22-dev-charts-svg.js                                # 14.092 B — TrajectoryLineSVG + DevGapBar + DevScatter
+│   │   ├── 23-dev-views.js                                     # 37.834 B — DevWorkspace (5 seções Flagship, fix Hooks #310 + Exportar .xlsx)
+│   │   ├── 24-hub-bridge.js                                    # 10.307 B — HubBridge puro somente-leitura
+│   │   ├── 25-hub-charts-svg.js                                # 17.187 B — WaterfallBridgeSVG + RingDonutSVG + PlayerCrossEnginePanel
+│   │   ├── 26-offline-xlsx-export.js                           # 18.689 B — FluScoutOfflineXlsx (intocado 0 B em R7)
+│   │   ├── 27-ui-glossary.js                                   # 10.179 B — FluScoutGlossary (fonte única pt-BR e cabeçalhos .xlsx)
+│   │   └── 13-app-bootstrap.js                                 # 25.431 B — App + lazy HubDB + mbFlat/devFlat memo + focusTarget (após 14..27)
 │   └── assets/aistudio/
 │       └── Planejador_de_Elenco_FM24_v5__1__ff0fe906.html      # Backup congelado SOMENTE-LEITURA do anexo v5 (nunca editar)
-└── .ai-docs/                                                   # Fonte Única da Verdade (governança v5 → v7.0 → FLU SCOUT)
+└── .ai-docs/                                                   # Fonte Única da Verdade (governança v5 → v7.0 → FLU SCOUT → R7)
     ├── 01-filosofia-e-regras.md
     ├── 02-arquitetura-e-fluxo.md
     ├── 03-design-system-congelado.md                           # Design System Obsidian Club OS v2
@@ -66,7 +67,8 @@
     ├── 08-protocolo-depth-motion-dna-v66.md                    # Depth, Motion & Tactical DNA v6.6
     ├── 09-protocolo-hub-unificado.md                           # Hub Unificado FM24 + FLU SCOUT 7.5.1 (Leis #1 v2–#7)
     ├── 10-protocolo-moneyball-dev.md                           # Moneyball V4.9 (9 sub-abas) + DEV IOA/AB travado
-    └── 11-protocolo-motion-flagship.md                         # Tokens Motion Flagship (ativados na R6 / E4B)
+    ├── 11-protocolo-motion-flagship.md                         # Tokens Motion Flagship
+    └── 12-protocolo-refino-nomenclatura.md                     # Protocolo Refino Flagship & Revelação Progressiva (3 camadas)
 ```
 
 ### Resultado do Passo 0 (Auditoria Pós-Rodada 0/1)
@@ -329,3 +331,10 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
 - **Ordem estrita de carregamento:** `01..12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 13` (scripts clássicos síncronos, zero `type="module"`).
 - **E4A — Exportação OOXML `.xlsx` offline (`26-offline-xlsx-export.js`):** ZIP STORE (método 0), CRC-32 IEEE 802.3 (`Uint32Array`), UTF-8, `inlineStr` escapado + remoção de caracteres de controle XML 1.0 + guard contra formula injection (`sanitizeFormulas = true`), omissão estrita de `null`/`undefined`/`NaN`/`Infinity`, `<cols>`, freeze header linha 1 e `<autoFilter>`. Botões `Exportar .xlsx` em `MoneyballWorkspace` (`20`), `DevWorkspace` (`23`), `SalariosVisao` (`12`) e `RankingView` (`12`).
 - **E4B — Motion Flagship (`.ai-docs/11`):** tokens atualizados em `obsidian-v2.css` (`--dur-route-out: 280ms`, `--dur-route-in: 860ms`, `--dur-modal-in: 480ms`, `--dur-modal-out: 280ms`, `--dur-hover: 300ms`, `--dur-sidebar: 420ms`, `--dur-theme: 680ms`), `.stagger-1..6` (`45ms` por passo, máx. 6 itens), `prefers-reduced-motion` estendido para `.stagger-1..6`, `usePresence` padrão `280ms` e `useDeferredRoute` sincronizado (`280ms` out / `880ms` in) em `02-theme-nav-icons.js`, e animações GPU-only (`opacity`/`transform`, zero blur) em `.mb-modal-bg`/`.mb-modal` e `.dev-modal-bg`/`.dev-modal`.
+
+## Atualizações da Rodada 7 / Etapa E5 (`2026-12-27`) — Protocolo Refino Flagship + Saneamento pós-R6
+- **Passo 0 — Correções estruturais:**
+  - `DevDossierModal` (`23-dev-views.js`): `useMemo` movido para antes do retorno condicional (`if(!player)return null;`), eliminando violação de Rules of Hooks (React `#310`).
+  - Hierarquia `z-index` unificada: base `0/1`, header/sidebar/dock `19/20/35`, `.hint` `42`, `.modal-bg` `55`, `.mb-modal-bg` e `.dev-modal-bg` `58`, `.color-popover` `60`, `.drawer-bg` `65`, `.cmd-modal-bg` (`Ctrl+K`) `80`, `.chart-tooltip` `95`.
+- **Ordem estrita de carregamento (`01, 27, 02..12, 14..26, 13`):** `27-ui-glossary.js` (`FluScoutGlossary`) carregado logo após `01-core-utils-parsers.js` para estar disponível no escopo global de todos os módulos (`02..26` e `13`) e validado na guarda `pe_boot_retry`.
+- **Revelação progressiva em 3 camadas (`.ai-docs/12`):** Camada 1 exclusivamente em Português esportivo humano, Camada 2 em tooltips/subtítulos claros e Camada 3 colapsada em `<details class="mb-details">` / `<details class="dev-details">` (fórmulas matemáticas, colunas da planilha, ajustes winsorizados e diagnóstico técnico). Exportações `.xlsx` padronizadas via `FluScoutGlossary.XLSX_HEADERS` e abas `<= 31` chars.

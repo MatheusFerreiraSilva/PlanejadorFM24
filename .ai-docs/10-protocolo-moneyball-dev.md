@@ -1,8 +1,8 @@
 # 10 — Protocolo Moneyball & Desenvolvimento (FLU SCOUT `7.5.1`)
 
-> **STATUS: IMPLEMENTADO E TRAVADO (Rodada 5 / E3 — 9/9 primitivos SVG concluídos; Golden Test `PENDENTE DE FIXTURE REAL`)**
+> **STATUS: IMPLEMENTADO E TRAVADO (R5/E3 matemático · R7/E5 nomenclatura Flagship via `.ai-docs/12`; Golden Test `PENDENTE DE FIXTURE REAL`)**
 >
-> Este documento especifica a matemática, os contratos de dados e a substituição integral de Chart.js por **SVG puro offline** para os motores **`[MB TOPSIS]`** e **`[DEV IOA]`** do **FLU SCOUT `7.5.1`** *(nomenclatura oficial; nunca usar "Flow Scout")*.
+> Este documento especifica a matemática, os contratos de dados e a substituição integral de Chart.js por **SVG puro offline** para os motores **`[MB TOPSIS]`** e **`[DEV IOA]`** do **FLU SCOUT `7.5.1`** *(nomenclatura oficial; nunca usar "Flow Scout")*. Os rótulos visíveis ao usuário na UI e os cabeçalhos de `.xlsx` seguem o mapeamento canônico de `.ai-docs/12-protocolo-refino-nomenclatura.md` (`FluScoutGlossary` em `public/js/27-ui-glossary.js`), mantendo as fórmulas e chaves internas abaixo 100% preservadas.
 
 ---
 
