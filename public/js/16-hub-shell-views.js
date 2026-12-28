@@ -39,7 +39,7 @@ return()=>{cancelled=true};
 return{...state,refresh};
 }
 
-function HubHomeStatusCard({hubRev=0,d,goTab,onOpenSettings}){
+function HubHomeStatusCard({hubRev=0,d,goTab,onOpenSettings,onOpenCmd}){
 const{summary,loading,error}=useHubStatus(hubRev);
 const mode=summary?.mode||'idle';
 const total=summary?.totalRecords??0;
@@ -66,8 +66,8 @@ return html`<section class="hub-card elev-1" aria-label="Status do Hub Unificado
    </div>
   </div>
   <div class="hub-badges">
-   <span class="hub-badge strat">R4 · E2 Ativo</span>
-   <span class="hub-badge info">${total} registro${total===1?'':'s'}</span>
+   <span class="hub-badge strat">R5 · E3 Ativo</span>
+   <span class="hub-badge info">${(d?.imp||[]).length} FM · ${total} Hub</span>
   </div>
  </div>
 
@@ -91,6 +91,9 @@ return html`<section class="hub-card elev-1" aria-label="Status do Hub Unificado
  </div>
 
  <div class="hub-actions">
+  ${onOpenCmd&&html`<button class="btn-primary btn-sm" onClick=${onOpenCmd}>
+   <${Icon} name="search" sz=${13}/> CommandPortal (Ctrl+K)
+  </button>`}
   <button class="btn-secondary btn-sm" onClick=${()=>goTab('mercado','moneyball')}>
    <${Icon} name="chart" sz=${13}/> Moneyball V4.9
   </button>

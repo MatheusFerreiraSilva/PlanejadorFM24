@@ -101,17 +101,17 @@ return html`<${ChartCard}
     </g>`;
    })}
 
-   ${(Array.isArray(refLines)?refLines:[]).map((rl,ri)=>{
-    if(!rl||typeof rl.value!=='number'||!Number.isFinite(rl.value))return null;
-    const ry=sy(rl.value);
-    const col=rl.color||'rgba(251,191,36,0.75)';
-    return html`<g key=${'rf'+ri}>
-     <line x1=${ml} y1=${ry.toFixed(1)} x2=${ml+pw} y2=${ry.toFixed(1)} stroke=${col} stroke-width="1.4" stroke-dasharray="5,4"/>
-     <text x=${ml+pw-4} y=${(ry-4).toFixed(1)} text-anchor="end" fill=${col} font-size="9.5" font-weight="700">${rl.label||devFmt(rl.value,2)}</text>
-    </g>`;
-   })}
-
    <g clip-path=${`url(#${svgId}-clip)`}>
+    ${(Array.isArray(refLines)?refLines:[]).map((rl,ri)=>{
+     if(!rl||typeof rl.value!=='number'||!Number.isFinite(rl.value))return null;
+     if(rl.value<y0||rl.value>y1)return null;
+     const ry=sy(rl.value);
+     const col=rl.color||'rgba(251,191,36,0.75)';
+     return html`<g key=${'rf'+ri}>
+      <line x1=${ml} y1=${ry.toFixed(1)} x2=${ml+pw} y2=${ry.toFixed(1)} stroke=${col} stroke-width="1.4" stroke-dasharray="5,4"/>
+      <text x=${ml+pw-4} y=${(ry-4).toFixed(1)} text-anchor="end" fill=${col} font-size="9.5" font-weight="700">${rl.label||devFmt(rl.value,2)}</text>
+     </g>`;
+    })}
     ${cleanSeries.map(s=>{
      const segs=buildTrajectorySegments(s.points);
      const col=s.color||'#38bdf8';
@@ -184,10 +184,10 @@ return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill eng"
     const xMin=Math.min(xJ,xAB),xMax=Math.max(xJ,xAB);
     const gap=r.ab-r.j;
     const short=r.name.length>20?r.name.slice(0,19)+'…':r.name;
-    return html`<g key=${r.id} style=${{cursor:'pointer'}} onClick=${()=>onPickPlayer&&onPickPlayer(r.id)}
-     onMouseEnter=${e=>chartTooltip.show('gap-'+r.id,{title:r.name,badge:'[DEV IOA]',sub:r.club||r.pos||'',rows:[{label:'Índice J',value:devFmt(r.j,2),color:'#38bdf8'},{label:'AB (ajust.)',value:devFmt(r.ab,2),color:'#34d399'},{label:'Gap (AB − J)',value:`${gap>=0?'+':''}${devFmt(gap,2)}`,color:'#fbbf24'}]},e.clientX,e.clientY)}
+    return html`<g key=${r.id} data-hl-id=${r.id} style=${{cursor:'pointer'}} onClick=${()=>onPickPlayer&&onPickPlayer(r.id)}
+     onMouseEnter=${e=>{hlController.hover(r.id);chartTooltip.show('gap-'+r.id,{title:r.name,badge:'[DEV IOA]',sub:r.club||r.pos||'',rows:[{label:'Índice J',value:devFmt(r.j,2),color:'#38bdf8'},{label:'AB (ajust.)',value:devFmt(r.ab,2),color:'#34d399'},{label:'Gap (AB − J)',value:`${gap>=0?'+':''}${devFmt(gap,2)}`,color:'#fbbf24'}]},e.clientX,e.clientY);}}
      onMouseMove=${e=>chartTooltip.move(e.clientX,e.clientY)}
-     onMouseLeave=${()=>chartTooltip.hide()}>
+     onMouseLeave=${()=>{hlController.clear();chartTooltip.hide();}}>
      <rect x="4" y=${y+2} width=${W-8} height=${rowH-4} rx="6" fill="transparent"/>
      <text x=${lblW-8} y=${y+rowH/2+4} text-anchor="end" fill="#e2e8f0" font-size="11" font-weight="600">${short}</text>
      <line x1=${lblW} y1=${y+rowH/2} x2=${lblW+pw} y2=${y+rowH/2} stroke="rgba(255,255,255,0.06)"/>
@@ -200,8 +200,8 @@ return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill eng"
   </svg>
  </div>
  <div class="dev-legend">
-  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#38bdf8'}}></span>Índice J (base)</span>
-  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#34d399'}}></span>AB (sobre C.P. × fatorCons + 0,15×AA)</span>
+  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#38bdf8'}}></span>Índice J (sigmoide H = G×fatorCons)</span>
+  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#34d399'}}></span>AB (sigmoide C.P.×fatorCons + 0,15×I)</span>
  </div>
 </${ChartCard}>`;
 }
@@ -259,9 +259,9 @@ return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill info
       stroke=${isSel?'#fff':'#0f172a'}
       stroke-width=${isSel?1.8:1}
       onClick=${()=>onPickPlayer&&onPickPlayer(r.id)}
-      onMouseEnter=${e=>chartTooltip.show(svgId+'-'+r.id,{title:r.name,badge:'[DEV IOA]',sub:`${r.pos||'—'} · ${r.club||'—'}`,rows:[{label:xLabel,value:devFmt(r[xKey],2),color:'#38bdf8'},{label:yLabel,value:devFmt(r[yKey],2),color:col},{label:'IOA',value:devFmt(r.ioa,2),color:'#fbbf24'}]},e.clientX,e.clientY)}
+      onMouseEnter=${e=>{hlController.hover(r.id);chartTooltip.show(svgId+'-'+r.id,{title:r.name,badge:'[DEV IOA]',sub:`${r.pos||'—'} · ${r.club||'—'}`,rows:[{label:xLabel,value:devFmt(r[xKey],2),color:'#38bdf8'},{label:yLabel,value:devFmt(r[yKey],2),color:col},{label:'IOA',value:devFmt(r.ioa,2),color:'#fbbf24'}]},e.clientX,e.clientY);}}
       onMouseMove=${e=>chartTooltip.move(e.clientX,e.clientY)}
-      onMouseLeave=${()=>chartTooltip.hide()}
+      onMouseLeave=${()=>{hlController.clear();chartTooltip.hide();}}
      />`;
     })}
    </g>
@@ -269,8 +269,8 @@ return html`<${ChartCard} title=${title} badge=${html`<span class="dev-pill info
   </svg>
  </div>
  <div class="dev-legend">
-  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#34d399'}}></span>AB calculado (fórmula JS)</span>
-  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#fbbf24'}}></span>AB lido do Excel (sem J_CP)</span>
+  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#34d399'}}></span>AB recalculado (sigmoide JS)</span>
+  <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#fbbf24'}}></span>AB cacheado do Excel (insumos incompletos)</span>
   <span class="dev-leg-item"><span class="dev-leg-sw" style=${{background:'#38bdf8'}}></span>Apenas base / IOA</span>
  </div>
 </${ChartCard}>`;

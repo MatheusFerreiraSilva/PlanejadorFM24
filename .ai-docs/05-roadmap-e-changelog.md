@@ -1,9 +1,9 @@
 # 05 — Roadmap e Changelog (`v5 → v6+`)
 
 ## Status Atual
-- **Versão em execução:** **`v7.0` Telemetry Studio + Hub Unificado Moneyball V4.9 (`E1`) + Desenvolvimento `[DEV IOA]` (`E2`)** em `/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa}.css` + `public/js/01..23` (React `18.3.1` + `htm 3.1.1`, zero bundler).
-- **Rodada concluída:** **Rodada 4 / E2 (`2026-12-27`) — Saneamento R3 + Motor **`[DEV IOA]`** + **`TrajectoryLineSVG`** + `DevWorkspace` (5 seções)** *(Golden Test `Sutton-Bangura` reportado honestamente como **`PENDENTE DE FIXTURE REAL`** — `Desenvolvimento de Jogadores.xlsx` ausente no workspace)*.
-- **PRÓXIMA ETAPA:** **R5 (`E3`) — Ponte de 3 Motores + `CommandPortal` (`Ctrl+K`) + `WaterfallBridgeSVG` / `RingDonutSVG`**. *(Não iniciada.)*
+- **Versão em execução:** **`v7.0` Telemetry Studio + Hub Unificado Moneyball V4.9 (`E1`) + Desenvolvimento `[DEV IOA]` (`E2`) + Ponte de 3 Motores (`E3`)** em `/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa,hub-bridge}.css` + `public/js/01..25` (React `18.3.1` + `htm 3.1.1`, zero bundler).
+- **Rodada concluída:** **Rodada 5 / E3 (`2026-12-27`) — Saneamento R4 (`[DEV IOA]` Sigmóide Real) + Ponte de 3 Motores (`HubBridge`) + `CommandPortal` (`Ctrl+K`) + `WaterfallBridgeSVG` / `RingDonutSVG` (9/9 SVG)** *(Golden Test `William Sutton-Bangura` reportado honestamente como **`PENDENTE DE FIXTURE REAL`** — `Desenvolvimento de Jogadores.xlsx` ausente no workspace; matemática validada via fixture sintética em Node `vm`)*.
+- **PRÓXIMA ETAPA:** **R6 (`E4`) — Exportação `.xlsx` offline (`FluScoutOfflineXlsx`) + Motion Flagship (`.ai-docs/11`)**. *(Não iniciada.)*
 
 ---
 
@@ -172,4 +172,14 @@
 - **Wiring:** `/index.html` (`3.799 B → 4.118 B`, `dev-ioa.css`, scripts `21..23`, `pe_boot_retry`), `public/js/13-app-bootstrap.js` (`21.912 B → 21.908 B`, monta `DevWorkspace` em `formacao/desenvolvimento`).
 - **Verificações:** `node --check 23/23 OK` · Node `vm` **`12/12 PASS`** · `0 B` diff em `obsidian-v2.css`, `hub-shell.css`, `01..12`, `.ai-docs/01, 03, 04, 06, 07, 08, 11`.
 - **Golden Test (`Sutton-Bangura`):** **`PENDENTE DE FIXTURE REAL`** — `Desenvolvimento de Jogadores.xlsx` não está presente no workspace; nenhum resultado foi forjado.
-- **PRÓXIMA ETAPA:** **R5 (`E3`) — Ponte de 3 Motores + `CommandPortal` (`Ctrl+K`) + `WaterfallBridgeSVG` / `RingDonutSVG`**. *(Não iniciada.)*
+- **PRÓXIMA ETAPA:** **R5 (`E3`) — Ponte de 3 Motores + `CommandPortal` (`Ctrl+K`) + `WaterfallBridgeSVG` / `RingDonutSVG`**. *(Concluída abaixo.)*
+
+### Rodada 5 / Etapa E3 (`2026-12-27`) — Saneamento R4 (`[DEV IOA]` Sigmóide Real) + Ponte de 3 Motores + `CommandPortal` + `WaterfallBridgeSVG` / `RingDonutSVG`
+- **Passo 0 — Saneamento R4:** `21-dev-engine-ioa.js` (`20.988 B → 31.085 B`, equações sigmóide reais `E`, `F`, `G`, `H`, `AA`, `ageMult`, `J`, `K`, `IOA`, `AB`, `parseDevNum`, `parseEstimatedPriceMid`, `parseMinutes` anulável, `Id.` bruto → `age`, `checkGoldenTest` sem fallback `abExcel`, snapshots por `meta.date`/`payload.date` com desambiguação de data repetida), `22-dev-charts-svg.js` (`14.015 B → 14.230 B`, `clipPath` em `refLines` + `hlController`), `23-dev-views.js` (`30.649 B → 31.686 B`, calculadora sigmóide manual + nota honesta sobre `AE` ausente em `Planilha1` e bug Excel `AB2→AA2`), `dev-ioa.css` (`11.361 B → 11.359 B`, `.dev-modal-bg` `z-index: 55`), `moneyball.css` (`12.637 B → 12.635 B`, `.mb-modal-bg` `z-index: 55`).
+- **Arquivos criados:**
+  - `public/styles/hub-bridge.css` (`4.113 B`) — CSS `.br-*` Obsidian com **Zero-Blur Guard**, `color-scheme: dark`, `prefers-reduced-motion` e mobile `390×844`.
+  - `public/js/24-hub-bridge.js` (`10.075 B`) — `HubBridge` puro e somente-leitura (`flattenMbDataset`, `flattenDevDataset`, `matchOnePool`, `buildUnifiedIndex`, `findCrossMatches`, `buildBudgetBridgeSteps`, `buildCompositionSegments`).
+  - `public/js/25-hub-charts-svg.js` (`15.584 B`) — `computeWaterfallLayout`, `WaterfallBridgeSVG`, `RingDonutSVG` (**9/9 SVG** completos) e `PlayerCrossEnginePanel`.
+- **Integrações cirúrgicas:** `08-views-overview-depth.js` (`65.390 B → 67.002 B`, `CommandPortal` com `[FM v6]`/`[MB TOPSIS]`/`[DEV IOA]`), `09-views-perf-modals.js` (`54.066 B → 54.342 B`, `PlayerCrossEnginePanel` no `PlayerModal`), `12-views-club-salarios-rank.js` (`33.177 B → 34.180 B`, `RingDonutSVG` em `SalariosVisao`), `16-hub-shell-views.js` (`17.489 B → 17.655 B`, badge `R5 · E3 Ativo` + botão `CommandPortal (Ctrl+K)`), `13-app-bootstrap.js` (`21.908 B → 24.301 B`, leitura lazy `HubDB`, `unifiedIndex`, `WaterfallBridgeSVG` em `salarios/orcamento`, card somente-leitura em `desempenho/comparar` preservando `10-views-market-dados.js` em **`0 B`** diff) e `index.html` (`4.118 B → 4.390 B`, `hub-bridge.css`, scripts `24..25` antes de `13`, `pe_boot_retry`).
+- **Golden Test (`William Sutton-Bangura`):** **`PENDENTE DE FIXTURE REAL`** — `Desenvolvimento de Jogadores.xlsx` ausente no workspace; validação matemática executada apenas em fixture sintética via Node `vm` (`J = 61,24`, `IOA = 100,39`, `AB = 101,88` vs. bug Excel `0,03`).
+- **PRÓXIMA ETAPA:** **R6 (`E4`) — Exportação `.xlsx` offline (`FluScoutOfflineXlsx`) + Motion Flagship (`.ai-docs/11`)**. *(Não iniciada.)*

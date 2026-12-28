@@ -1,15 +1,15 @@
 # 09 — Protocolo Hub Unificado: Planejador FM 2024 + FLU SCOUT `7.5.1`
 
-> **STATUS: CONTRATO ARQUITETURAL ATIVO (Rodada 1 / Etapa E0.1 — base para R2–R7)**
+> **STATUS: CONTRATO ARQUITETURAL ATIVO (Rodada 5 / Etapa E3 concluída — base para R6–R7)**
 >
-> Este documento define o contrato arquitetural do **Hub Unificado** que integrará o **Planejador de Elenco FM 2024 (`v7.0`)** e o **FLU SCOUT `7.5.1`** *(sempre usar a grafia oficial `FLU SCOUT`, nunca "Flow Scout")* dentro do design system **Obsidian Club OS**.
+> Este documento define o contrato arquitetural do **Hub Unificado** que integra o **Planejador de Elenco FM 2024 (`v7.0`)** e o **FLU SCOUT `7.5.1`** *(sempre usar a grafia oficial `FLU SCOUT`, nunca "Flow Scout")* dentro do design system **Obsidian Club OS**.
 
 ---
 
 ## 1. Objetivo & Pergunta Central
 > **Como integrar a inteligência de scouting (`Moneyball V4.9`) e evolução de plantel (`Desenvolvimento IOA/AB`) dentro do Obsidian Club OS sem quebrar o Planejador FM 2024, sua matemática `v6.0`, seu design ou seu `localStorage`?**
 
-- **Runtime imutável:** `React 18.3.1` + `ReactDOM 18.3.1` + `htm 3.1.1` com **23 scripts clássicos síncronos** (`public/js/01..12, 14..23, 13`) + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa}.css`. Zero bundler na app real, zero transpilação, zero `type="module"`, zero TSX/Tailwind/Bootstrap/Chart.js/D3/Lucide React.
+- **Runtime imutável:** `React 18.3.1` + `ReactDOM 18.3.1` + `htm 3.1.1` com **25 scripts clássicos síncronos** (`public/js/01..12, 14..25, 13`) + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa,hub-bridge}.css`. Zero bundler na app real, zero transpilação, zero `type="module"`, zero TSX/Tailwind/Bootstrap/Chart.js/D3/Lucide React.
 - **Localização & Segurança:** `pt-BR` (vírgula decimal, ponto de milhar, `cur` dinâmico — nunca hardcoded `€` ou `R$`), zero `innerHTML` com dados do usuário (tudo via `htm`) e `safeSvgId` via `React.useId()` em `<defs>` de SVG.
 
 ---
@@ -57,7 +57,7 @@ Contrato único de parse, normalização e formatação financeira compartilhado
 
 ---
 
-## 5. `CommandPortal` (R3+)
+## 5. `CommandPortal` (**implementado na R5 / E3** em `08-views-overview-depth.js`)
 Extensão do `CommandPalette` (`Ctrl+K` / `Cmd+K`) existente para pesquisar atletas e ações nos 3 motores:
 - **`[FM v6]`** (HTML do jogo — `squadPool` + `marketPool`).
 - **`[MB TOPSIS]`** (base Moneyball no `IndexedDB`).
@@ -87,7 +87,7 @@ A única ligação entre `[FM v6]`, `[MB TOPSIS]` e `[DEV IOA]` é a **Ponte de 
 | **R2** | `E0.2` | Camada `IndexedDB` (`pe_hub_db_v1`), `SharedFinanceCodec` e shell de integração do Hub *(concluída)* |
 | **R3** | `E1` | Loader *lazy* `SheetJS` + importação e motor `[MB TOPSIS]` (Moneyball V4.9 — 9 sub-abas + SVG) *(concluída + saneada na R4)* |
 | **R4** | `E2` | Motor `[DEV IOA]` (`J`, `IOA`, `AB`, `AE`, Golden Test Sutton-Bangura `61,24 / 101,88`) + `TrajectoryLineSVG` *(implementada; Golden Test **PENDENTE DE FIXTURE REAL**)* |
-| **R5** | `E3` | Ponte de 3 Motores (leitura cruzada + `CommandPortal` `Ctrl+K` unificado + `WaterfallBridgeSVG`/`RingDonutSVG`) |
+| **R5** | `E3` | Ponte de 3 Motores (`HubBridge` leitura cruzada + `CommandPortal` `Ctrl+K` unificado + `WaterfallBridgeSVG`/`RingDonutSVG`) *(concluída)* |
 | **R6** | `E4` | Exportação `.xlsx` offline (`FluScoutOfflineXlsx`) + Motion Flagship (`.ai-docs/11`) |
 | **R7** | `E5` | Auditoria final ponta a ponta, regressão zero, performance 60 fps e trava de versão |
 

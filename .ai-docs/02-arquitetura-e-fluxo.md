@@ -1,16 +1,16 @@
 # 02 — Arquitetura e Fluxo de Dados
 
-## Formato do Projeto Neste Workspace (Atualizado na Rodada 4 / E2)
-- **Modo adotado:** **HTML/CSS/JS estáticos modulares sem bundler** (`/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa}.css` + `public/js/01..23`), evoluído sobre o split literal byte-exato (`463.064 B` extraídos na R1) do monolito `v7.0` (`464.595 B`, `3.478` linhas).
-- **Runtime no navegador:** React `18.3.1`, ReactDOM `18.3.1` e `htm` `3.1.1` carregados via jsDelivr (`https://cdn.jsdelivr.net/...`, `crossorigin="anonymous"`), executando `html = htm.bind(React.createElement)` sem transpilação, seguido por **23 scripts clássicos síncronos** (sem `type="module"`, sem `async`/`defer`), na ordem `01..12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 13` (`14..23` carregam **antes** de `13-app-bootstrap.js` para garantir zero TDZ no `App`).
-- **Execução local / AI Studio:** o servidor Vite (`npm run dev` / `npm run build` / `npm run preview`) usa `publicDir: 'public'` e `base: '/'` padrão, copiando `public/styles/` e `public/js/` para `dist/styles/` e `dist/js/` automaticamente sem tocar em `vite.config.ts`. Mesmo que o Vite 8 emita aviso informativo sobre scripts clássicos sem `type="module"`, o `dist/index.html` preserva literalmente todas as 23 tags `<script src="./js/...">` e as 4 `<link href="./styles/...">`.
+## Formato do Projeto Neste Workspace (Atualizado na Rodada 5 / E3)
+- **Modo adotado:** **HTML/CSS/JS estáticos modulares sem bundler** (`/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa,hub-bridge}.css` + `public/js/01..25`), evoluído sobre o split literal byte-exato (`463.064 B` extraídos na R1) do monolito `v7.0` (`464.595 B`, `3.478` linhas).
+- **Runtime no navegador:** React `18.3.1`, ReactDOM `18.3.1` e `htm` `3.1.1` carregados via jsDelivr (`https://cdn.jsdelivr.net/...`, `crossorigin="anonymous"`), executando `html = htm.bind(React.createElement)` sem transpilação, seguido por **25 scripts clássicos síncronos** (sem `type="module"`, sem `async`/`defer`), na ordem `01..12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 13` (`14..25` carregam **antes** de `13-app-bootstrap.js` para garantir zero TDZ no `App`).
+- **Execução local / AI Studio:** o servidor Vite (`npm run dev` / `npm run build` / `npm run preview`) usa `publicDir: 'public'` e `base: '/'` padrão, copiando `public/styles/` e `public/js/` para `dist/styles/` e `dist/js/` automaticamente sem tocar em `vite.config.ts`. Mesmo que o Vite 8 emita aviso informativo sobre scripts clássicos sem `type="module"`, o `dist/index.html` preserva literalmente todas as 25 tags `<script src="./js/...">` e as 5 `<link href="./styles/...">`.
 - **Observação sobre `file://`:** abrir `/index.html` direto da raiz do repositório por `file://` **não resolve `./js/`** porque os arquivos ficam em `public/js/`; para abrir offline sem servidor, usa-se **`dist/index.html`** (pós-build) ou um servidor estático local (`vite preview` / `npx serve dist`).
 
 
 ### Árvore Real de Arquivos Gerada
 ```text
 /
-├── index.html                                                  # 4.118 B — Shell HTML leve + SVG defs + 3 CDNs (CORS) + 4 CSS + 23 scripts + pe_boot_retry
+├── index.html                                                  # 4.390 B — Shell HTML leve + SVG defs + 3 CDNs (CORS) + 5 CSS + 25 scripts + pe_boot_retry
 ├── metadata.json                                               # Metadados do applet no AI Studio
 ├── package.json                                                # Template Vite/React (scripts dev/build/lint)
 ├── tsconfig.json                                               # Config TypeScript (lint via tsc --noEmit)
@@ -23,8 +23,9 @@
 │   ├── styles/
 │   │   ├── obsidian-v2.css                                     # 47.341 B — CSS Obsidian Club OS v2 (intocado)
 │   │   ├── hub-shell.css                                       #  7.367 B — CSS do Shell do Hub Unificado (.hub-*, intocado)
-│   │   ├── moneyball.css                                       # 12.637 B — CSS Moneyball V4.9 (.mb-*, Zero-Blur Guard)
-│   │   └── dev-ioa.css                                         # 11.361 B — CSS Desenvolvimento [DEV IOA] (.dev-*, Zero-Blur Guard)
+│   │   ├── moneyball.css                                       # 12.635 B — CSS Moneyball V4.9 (.mb-*, Zero-Blur Guard, z-index 55)
+│   │   ├── dev-ioa.css                                         # 11.359 B — CSS Desenvolvimento [DEV IOA] (.dev-*, Zero-Blur Guard, z-index 55)
+│   │   └── hub-bridge.css                                      #  4.113 B — CSS Ponte de 3 Motores & Gráficos E3 (.br-*, Zero-Blur Guard)
 │   ├── js/
 │   │   ├── 01-core-utils-parsers.js                            #  8.785 B — htm, formatadores, parsers, pools, identidade
 │   │   ├── 02-theme-nav-icons.js                               # 18.140 B — tema 60-30-10, Liquid Glass, rotas (+2 sub-abas Hub), ícones
@@ -33,22 +34,24 @@
 │   │   ├── 05-telemetry-charts-core.js                         # 47.506 B — CHART_SEM, tooltip, hlController, PNG, percentis, SVGs A
 │   │   ├── 06-finance-shared-ui.js                             # 17.277 B — Money/Sec/Tbl/Escudo, fmtMoney, computeBudgetSummary
 │   │   ├── 07-engine-v66-dna.js                                # 19.245 B — depth, autoFillFormDepth, computeTacticalDNA, advice
-│   │   ├── 08-views-overview-depth.js                          # 65.390 B — OverviewBento, SimDivergingBars, DepthBoard, CmdPalette
-│   │   ├── 09-views-perf-modals.js                             # 54.066 B — Pareto, Beeswarm, Aging, Hub, Methodology, PlayerModal
-│   │   ├── 10-views-market-dados.js                            # 46.190 B — MarketUpgradeStrip, Imp, CompareModal, Dados
+│   │   ├── 08-views-overview-depth.js                          # 67.002 B — OverviewBento, SimDivergingBars, DepthBoard, CommandPortal (Ctrl+K)
+│   │   ├── 09-views-perf-modals.js                             # 54.342 B — Pareto, Beeswarm, Aging, Hub, Methodology, PlayerModal (+CrossEngine)
+│   │   ├── 10-views-market-dados.js                            # 46.190 B — MarketUpgradeStrip, Imp, CompareModal, Dados (intocado 0 B)
 │   │   ├── 11-views-tactics-campo.js                           # 28.655 B — FORMS, PRE, Campo Tático, Dicas
-│   │   ├── 12-views-club-salarios-rank.js                      # 33.177 B — ClubTheme*, ClubSettingsDrawer (+HubSettingsSection), Salarios, Rank
+│   │   ├── 12-views-club-salarios-rank.js                      # 34.180 B — ClubTheme*, ClubSettingsDrawer, Salarios (+RingDonutSVG), Rank
 │   │   ├── 14-hub-storage-idb.js                               # 12.779 B — HubDB (IndexedDB pe_hub_db_v1 + fix cache órfão em replace)
 │   │   ├── 15-shared-finance-codec.js                          #  8.879 B — SharedFinanceCodec (+fix negativos em parseRangeDetailed)
-│   │   ├── 16-hub-shell-views.js                               # 17.489 B — HubHomeStatusCard, HubPlaceholderStage (AB corrigido), HubSettingsSection
+│   │   ├── 16-hub-shell-views.js                               # 17.655 B — HubHomeStatusCard (R5·E3), HubPlaceholderStage, HubSettingsSection
 │   │   ├── 17-sheetjs-lazy-loader.js                           #  7.493 B — SheetJSLoader lazy (bbox real + CSV UTF-8/windows-1252)
 │   │   ├── 18-mb-engine-topsis.js                              # 44.929 B — MBEngine puro ([MB TOPSIS], saneado R4 Passo 0)
 │   │   ├── 19-mb-charts-svg.js                                 # 17.665 B — Primitivos SVG offline Moneyball (radar null-safe)
 │   │   ├── 20-mb-views.js                                      # 56.261 B — MoneyballWorkspace (9 sub-abas canônicas, saneado R4 Passo 0)
-│   │   ├── 21-dev-engine-ioa.js                                # 20.988 B — DevEngine puro ([DEV IOA], AB travado, Golden Test, hub_snapshots)
-│   │   ├── 22-dev-charts-svg.js                                # 14.015 B — TrajectoryLineSVG canônico + DevGapBarSVG + DevScatterSVG
-│   │   ├── 23-dev-views.js                                     # 30.649 B — DevWorkspace (5 seções + dossiê + empty state honesto)
-│   │   └── 13-app-bootstrap.js                                 # 21.908 B — App + ReactDOM.createRoot (carregado após 14..23)
+│   │   ├── 21-dev-engine-ioa.js                                # 31.085 B — DevEngine sigmóide real ([DEV IOA], AB sem fallback Excel, Golden Test)
+│   │   ├── 22-dev-charts-svg.js                                # 14.230 B — TrajectoryLineSVG canônico (clipPath/hlController) + DevGapBar + DevScatter
+│   │   ├── 23-dev-views.js                                     # 31.686 B — DevWorkspace (5 seções + calc sigmóide + dossiê honesto)
+│   │   ├── 24-hub-bridge.js                                    # 10.075 B — HubBridge puro somente-leitura (matching FM/MB/DEV + ponte/segmentos)
+│   │   ├── 25-hub-charts-svg.js                                # 15.584 B — WaterfallBridgeSVG + RingDonutSVG + PlayerCrossEnginePanel
+│   │   └── 13-app-bootstrap.js                                 # 24.301 B — App + lazy HubDB + unifiedIndex + ReactDOM.createRoot (após 14..25)
 │   └── assets/aistudio/
 │       └── Planejador_de_Elenco_FM24_v5__1__ff0fe906.html      # Backup congelado SOMENTE-LEITURA do anexo v5 (nunca editar)
 └── .ai-docs/                                                   # Fonte Única da Verdade (governança v5 → v7.0 → FLU SCOUT)
@@ -314,3 +317,8 @@ Definido por `TN = ['Planejamento & Analytics', 'Campo Tático']`:
 - **Ordem estrita de carregamento:** `01..12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 13` (scripts clássicos síncronos, zero `type="module"`).
 - **Novos módulos E2 (`dev-ioa.css`, `21..23`):** `DevEngine` (fórmula `AB` travada sobre `C.P.` col `R`, propagação estrita de `null` com `missingInputs`, Golden Test honesto `Sutton-Bangura`, alertas acionáveis, `dev_raw_datasets` + `hub_snapshots` via `HubDB.list`/`put`/`remove`), `TrajectoryLineSVG` (contrato canônico com quebra de linha em `null` e aviso para 1 snapshot) + `DevGapBarSVG` + `DevScatterSVG`, e `DevWorkspace` (5 seções + dossiê + empty state honesto + confirmação 2 cliques inline) montado em `formacao/desenvolvimento`.
 
+## Atualizações da Rodada 5 / Etapa E3 (`2026-12-27`) — Saneamento R4 (`[DEV IOA]` Sigmóide Real) + Ponte de 3 Motores + `CommandPortal` + `WaterfallBridgeSVG` / `RingDonutSVG`
+- **Passo 0 (saneamento da auditoria R4):** motor sigmóide real em `21-dev-engine-ioa.js` (`fatorCons`, `E`, `F`, `G`, `H`, `AA`, `ageMult`, `J`, `K`, `IOA`, `AB`), preservação de `jExcel`/`ioaExcel`/`abExcel` vs JS + diffs, `parseDevNum` seguro para decimais EN e milhares `pt-BR`, `parseEstimatedPriceMid`, `parseMinutes` retornando `null` quando ausente (`minsAvailable`), mapeamento de `Id.` bruto → `age`, `checkGoldenTest` recusando fallback `abExcel`, desambiguação de snapshots na mesma data em `buildTrajectorySeries` (`meta.date`/`payload.date`); `clipPath` + `hlController` em `22-dev-charts-svg.js`; calculadora sigmóide manual + nota honesta sobre `AE` ausente em `Planilha1` e bug Excel `AB2→AA2` em `23-dev-views.js`; `z-index` de `.dev-modal-bg` e `.mb-modal-bg` reduzido `1200 → 55` (abaixo de `.drawer-bg` `65` e `.chart-tooltip` `95`).
+- **Ordem estrita de carregamento:** `01..12, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 13` (scripts clássicos síncronos, zero `type="module"`).
+- **Novos módulos E3 (`hub-bridge.css`, `24..25`):** `HubBridge` puro e somente-leitura (matching Prioridade 1 `isRealFmId` e Prioridade 2 `nz(nome)` completo `>= 2` tokens + `|ageDiff|<=1`, sem match por sobrenome isolado, sinalizando `ambiguous: true` em empates; `buildBudgetBridgeSteps` e `buildCompositionSegments`), `WaterfallBridgeSVG`, `RingDonutSVG` e `PlayerCrossEnginePanel` (fechando **9/9** gráficos SVG de `.ai-docs/10`).
+- **Integrações cirúrgicas:** `CommandPalette` estendido em `CommandPortal` (`08-views-overview-depth.js`) com badges `[FM v6]`, `[MB TOPSIS]`, `[DEV IOA]`; `PlayerCrossEnginePanel` no `PlayerModal` (`09-views-perf-modals.js`); `RingDonutSVG` em `SalariosVisao` (`12-views-club-salarios-rank.js`); `HubHomeStatusCard` `R5 · E3 Ativo` + atalho `CommandPortal (Ctrl+K)` (`16-hub-shell-views.js`); carga *lazy* do `HubDB`, `unifiedIndex`, `WaterfallBridgeSVG` em `salarios/orcamento` e card somente-leitura de cruzamento em `desempenho/comparar` (`13-app-bootstrap.js`, preservando `10-views-market-dados.js` em **`0 B`** diff).

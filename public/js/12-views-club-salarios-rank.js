@@ -276,12 +276,24 @@ const dx=bx+8+(di%4)*Math.max(7,(bw-16)/3.5),dy=H-PB-8-Math.floor(di/4)*8,hk=Str
 </div>`}`}
 </${ChartCard}>`;}
 function SalariosVisao({d,u,budget,onInspect,goSub}){
-const cur=d.cur||'€',mult=d.salMult||12,perShort=mult===52?'sem':'mês',fm=x=>fmtMoney(x,cur,0);const pct=budget.pctCap;const topList=(budget.salList||[]).slice(0,10);const tot=budget.payrollAct||0;return html`<div style=${{display:'flex',flexDirection:'column',gap:16}}>
+const cur=d.cur||'€',mult=d.salMult||12,perShort=mult===52?'sem':'mês',fm=x=>fmtMoney(x,cur,0);const pct=budget.pctCap;const topList=(budget.salList||[]).slice(0,10);const tot=budget.payrollAct||0;
+const sectorSegments=useMemo(()=>{
+const map=new Map();
+const labelOf={g:'Goleiros',zag:'Zagueiros',lat:'Laterais',vol:'Volantes',mei:'Meias',pon:'Pontas',ata:'Atacantes',d:'Defensores',m:'Meias',a:'Atacantes'};
+(budget.salList||[]).forEach(it=>{
+const c=posCat(it.pos)?.r||ptype(it.pos)||'m';
+const lbl=labelOf[c]||'Outros';
+map.set(lbl,(map.get(lbl)||0)+Math.max(0,Number(it.v)||0));
+});
+const raw=Array.from(map.entries()).map(([label,value])=>({key:label.toLowerCase(),label,value}));
+return typeof HubBridge==='object'&&HubBridge?HubBridge.buildCompositionSegments(raw,{maxSlices:6}):raw;
+},[budget.salList]);
+return html`<div style=${{display:'flex',flexDirection:'column',gap:16}}>
 <div class="kpi-grid"><div class="kpi-tile elev-1"><span class="kpi-lbl">Folha Atual (${perShort})</span><span class="kpi-val">${fm(budget.payrollAct)}</span><span class="kpi-sub">${fm(budget.payrollAct*mult)} / ano · ${budget.salList.length} com salário</span>
 </div><div class="kpi-tile elev-1"><span class="kpi-lbl">Teto Salarial (${perShort})</span><span class="kpi-val" style=${{color:pct!=null&&pct>100?'var(--sem-bad)':'var(--club-3-ink)'}}>${budget.payrollCap>0?fm(budget.payrollCap):'Não definido'}</span>
 <span class="kpi-sub">${pct!=null?`${f1(pct)}% utilizado`:'Configure em Orçamento & Caixa'}</span></div><div class="kpi-tile elev-1"><span class="kpi-lbl">Folha Projetada (${perShort})</span><span class="kpi-val" style=${{color:budget.saldoFolha!=null&&budget.saldoFolha<0?'var(--sem-bad)':'var(--sem-ok)'}}>${fm(budget.folhaProjetada)}</span>
 <span class="kpi-sub">${budget.saldoFolha!=null?`Saldo: ${fm(budget.saldoFolha)}`:'Com saídas e compras'}</span></div><div class="kpi-tile elev-1"><span class="kpi-lbl">Economia Simulada (${perShort})</span><span class="kpi-val" style=${{color:'var(--sem-ok)'}}>${fm(budget.totEcoPeriod)}</span>
-<span class="kpi-sub">${fm(budget.totEcoAnnual)} / ano</span></div></div><${ContractWallSVG} d=${d} u=${u} budget=${budget} onInspect=${onInspect}/><div class="card elev-1"><div class="card-hd"><h4 class="card-title">Maiores Salários do Elenco</h4><div style=${{display:'flex',gap:6}}><button class="btn-secondary btn-sm" onClick=${()=>goSub('orcamento')}>Abrir Orçamento & Caixa</button><button class="btn-primary btn-sm" onClick=${()=>goSub('compras')}>Plano de Compras</button></div></div>${!topList.length?html`<div class="empty-state">Nenhum salário detectado no elenco ativo. Importe a vista do FM contendo a coluna <b>Salário</b> ou preencha na aba <b>Mercado</b>.</div>`:html`
+<span class="kpi-sub">${fm(budget.totEcoAnnual)} / ano</span></div></div><${ContractWallSVG} d=${d} u=${u} budget=${budget} onInspect=${onInspect}/>${typeof RingDonutSVG==='function'&&html`<${RingDonutSVG} segments=${sectorSegments} centerValue=${fmtMoneyCompact(tot,cur)} centerSub=${`Folha /${perShort}`} cur=${cur} title="Distribuição Salarial por Setor" badge=${html`<span class="br-badge fm">[FM v6]</span>`} exportMeta=${{title:'Distribuição Salarial por Setor',sub:`Folha atual: ${fm(tot)}/${perShort}`,badge:'[FM v6]'}}/>`}<div class="card elev-1"><div class="card-hd"><h4 class="card-title">Maiores Salários do Elenco</h4><div style=${{display:'flex',gap:6}}><button class="btn-secondary btn-sm" onClick=${()=>goSub('orcamento')}>Abrir Orçamento & Caixa</button><button class="btn-primary btn-sm" onClick=${()=>goSub('compras')}>Plano de Compras</button></div></div>${!topList.length?html`<div class="empty-state">Nenhum salário detectado no elenco ativo. Importe a vista do FM contendo a coluna <b>Salário</b> ou preencha na aba <b>Mercado</b>.</div>`:html`
 <div style=${{overflowX:'auto'}}><table class="rank-tbl">
 <thead><tr><th class="c" style=${{width:40}}>#</th><th style=${{textAlign:'left'}}>Atleta</th><th style=${{textAlign:'left'}}>Posição</th><th class="c">Salário/${perShort}</th><th class="c">Anualizado</th><th class="c">% da Folha</th></tr></thead><tbody>${topList.map((it,i)=>{
 const share=tot>0?(it.v/tot)*100:0;return html`<tr key=${it.r?.id||i} onClick=${()=>it.r&&onInspect(it.r)}><td class="c tnum" style=${{color:'var(--tx2)'}}>${i+1}</td><td style=${{fontWeight:700}}>${it.n}</td><td style=${{color:'var(--tx2)'}}>${it.pos||'—'}</td><td class="c tnum" style=${{fontWeight:700}}>${fm(it.v)}</td><td class="c tnum" style=${{color:'var(--tx2)'}}>${fm(it.v*mult)}</td><td class="c tnum"><span class="bdg bdg-sc-lo">${f1(share)}%</span></td></tr>`;})}</tbody></table></div>`}

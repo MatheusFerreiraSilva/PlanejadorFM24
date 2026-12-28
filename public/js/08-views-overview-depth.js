@@ -295,7 +295,7 @@ const r=rw.row,catCol=cc(d,ptype(r.pos));const resList=rw.reserves.map((m,idx)=>
 </div></div><div class="depth-col"><div class="depth-col-lbl"><span>Jovens / Subs (${rw.youth.length})</span><button class="btn-ghost btn-sm" style=${{padding:'1px 6px',fontSize:10}} onClick=${()=>setPicker({ri:rw.ri,bucket:'yth',slotIdx:r.s[2]?.n?r.s.length:2})}>+ Adicionar</button></div><div class="depth-cards">${ythList.length?ythList.map(x=>renderSlotCard(x.m,rw.ri,'yth',x.si,false)):renderSlotCard(null,rw.ri,'yth',2,false)}
 </div></div></div></div>`;})}
 </div><${TacticalDNAPanel} d=${d} scoresObj=${scoresObj} chartPalette=${chartPalette} onExploreMarket=${onExploreMarket}/><${SlotPickerModal} target=${picker} d=${d} u=${u} scoresObj=${scoresObj} onClose=${()=>setPicker(null)}/></div>`;}
-function CommandPalette({open,onClose,d,scoresObj,goTab,onInspect,onOpenSettings,onOpenGuide,onAutoFill,toggleSidebar,onExport}){
+function CommandPalette({open,onClose,d,scoresObj,goTab,onInspect,onOpenSettings,onOpenGuide,onAutoFill,toggleSidebar,onExport,unifiedIndex=null,onSelectExternal=null}){
 const{mounted,closing}=usePresence(open,260);const[q,setQ]=useState('');const[activeIdx,setActiveIdx]=useState(0);const inputRef=React.useRef(null);useEffect(()=>{
 if(open){setQ('');setActiveIdx(0);setTimeout(()=>inputRef.current?.focus(),30)}
 },[open]);const items=useMemo(()=>{
@@ -303,28 +303,58 @@ if(!open)return[];const qn=nz(q);const out=[];const act=getSquadPool(d.imp,d.myC
 .sort((a,b)=>((getDet(scoresObj,b.p)?.idxGeral??0)-(getDet(scoresObj,a.p)?.idxGeral??0)))
 .slice(0,qn?10:6);matchedP.forEach(({p,isMkt})=>{
 const det=getDet(scoresObj,p);out.push({
-group:'Atletas',
+group:'Atletas · [FM v6]',
 id:'p-'+(p.id||p.n),
 label:p.n,
 sub:`${p.pos||'—'} · ${p.club||'—'} · OVR ${det?.ovr??'—'} · Ger ${det?.idxGeral??'—'}${isMkt?' · Mercado':''}`,
+motor:'fm',
+motorBadge:'[FM v6]',
 badge:isMkt?'Mercado':'Elenco',
 run:()=>onInspect(p)
-});});const navs=[];SUPER_TABS.forEach(t=>{
+});});
+if(Array.isArray(unifiedIndex)&&unifiedIndex.length){
+const extItems=unifiedIndex.filter(it=>it&&(it.motor==='mb'||it.motor==='dev')&&(!qn||nz(it.name).includes(qn)||nz(it.pos).includes(qn)||nz(it.club).includes(qn)||nz(it.badge).includes(qn)));
+extItems.filter(it=>it.motor==='mb').slice(0,qn?6:3).forEach(it=>{
+const mv=typeof it.metricVal==='number'&&Number.isFinite(it.metricVal)?it.metricVal.toLocaleString('pt-BR',{maximumFractionDigits:1}):'—';
+out.push({
+group:'Hub Unificado · [MB TOPSIS]',
+id:`ext-mb-${it.id}-${it.name}`,
+label:it.name,
+sub:`${it.pos||'—'} · ${it.club||'—'} · ${it.metricLabel||'TOPSIS'} ${mv}${it.subMetric?' · '+it.subMetric:''}`,
+motor:'mb',
+motorBadge:'[MB TOPSIS]',
+badge:'Moneyball',
+run:()=>onSelectExternal?onSelectExternal(it):goTab('mercado','moneyball')
+});});
+extItems.filter(it=>it.motor==='dev').slice(0,qn?6:3).forEach(it=>{
+const mv=typeof it.metricVal==='number'&&Number.isFinite(it.metricVal)?it.metricVal.toLocaleString('pt-BR',{maximumFractionDigits:1}):'—';
+out.push({
+group:'Hub Unificado · [DEV IOA]',
+id:`ext-dev-${it.id}-${it.name}`,
+label:it.name,
+sub:`${it.pos||'—'} · ${it.club||'—'} · ${it.metricLabel||'AB'} ${mv}${it.subMetric?' · '+it.subMetric:''}`,
+motor:'dev',
+motorBadge:'[DEV IOA]',
+badge:'Desenv.',
+run:()=>onSelectExternal?onSelectExternal(it):goTab('formacao','desenvolvimento')
+});});
+}
+const navs=[];SUPER_TABS.forEach(t=>{
 navs.push({id:'nav-'+t.id,label:t.label,sub:'Ir para seção',run:()=>goTab(t.id)});(t.subs||[]).forEach(s=>navs.push({id:'nav-'+t.id+'-'+s.id,label:`${t.label} · ${s.label}`,sub:'Sub-aba',run:()=>goTab(t.id,s.id)}));});navs.filter(n=>!qn||nz(n.label).includes(qn)).slice(0,6).forEach(n=>out.push({group:'Navegação',badge:'Ir', ...n}));const actions=[
 {id:'act-autofill',label:'Auto-Preencher Elenco na Formação',sub:'Distribuir titulares, reservas e jovens',run:()=>{goTab('formacao','profundidade');onAutoFill&&onAutoFill()}},
 {id:'act-settings',label:'Abrir Clube & Regras',sub:'Cores 60-30-10, moeda e parâmetros v6.0',run:onOpenSettings},
 {id:'act-guide',label:'Abrir Guia Estatístico v6.0',sub:'Fórmulas e diagnóstico metaV6 ao vivo',run:onOpenGuide},
 {id:'act-sidebar',label:'Recolher ou Expandir Barra Lateral',sub:'Atalho: [',run:toggleSidebar},
 {id:'act-export',label:'Exportar Planejamento em JSON',sub:'Backup completo local',run:onExport}
-];actions.filter(a=>!qn||nz(a.label).includes(qn)||nz(a.sub).includes(qn)).forEach(a=>out.push({group:'Ações Rápidas',badge:'Ação',...a}));return out;},[open,q,d.imp,d.myClub,d.impMode,d.club,scoresObj]);useEffect(()=>{if(activeIdx>=items.length)setActiveIdx(0)},[items.length]);if(!mounted)return null;const runItem=it=>{if(!it)return;onClose();it.run()};const onKeyDown=e=>{
+];actions.filter(a=>!qn||nz(a.label).includes(qn)||nz(a.sub).includes(qn)).forEach(a=>out.push({group:'Ações Rápidas',badge:'Ação',...a}));return out;},[open,q,d.imp,d.myClub,d.impMode,d.club,scoresObj,unifiedIndex]);useEffect(()=>{if(activeIdx>=items.length)setActiveIdx(0)},[items.length]);if(!mounted)return null;const runItem=it=>{if(!it)return;onClose();it.run()};const onKeyDown=e=>{
 if(e.key==='Escape'){e.preventDefault();onClose()}
 else if(e.key==='ArrowDown'){e.preventDefault();setActiveIdx(i=>items.length?(i+1)%items.length:0)}
 else if(e.key==='ArrowUp'){e.preventDefault();setActiveIdx(i=>items.length?(i-1+items.length)%items.length:0)}
 else if(e.key==='Enter'){e.preventDefault();runItem(items[activeIdx])}
-};return html`<div class=${'modal-bg'+(closing?' is-closing':'')} onClick=${onClose}><div class=${'cmd-modal liquid-glass lg-refractive'+(closing?' is-closing':'')} role="dialog" aria-label="Busca rápida Command Palette" onClick=${e=>e.stopPropagation()} onKeyDown=${onKeyDown}><div class="cmd-input-row"><${Icon} name="search" sz=${17}/><input ref=${inputRef} placeholder="Buscar jogador, seção ou ação rápida (Enter para abrir)..." value=${q} onChange=${e=>{setQ(e.target.value);setActiveIdx(0)}}/><span class="kbd-pill">ESC</span></div><div class="cmd-results">${!items.length&&html`<div class="empty-state" style=${{padding:18}}>Nenhum resultado para "${q}".</div>`}
+};return html`<div class=${'modal-bg'+(closing?' is-closing':'')} onClick=${onClose}><div class=${'cmd-modal liquid-glass lg-refractive'+(closing?' is-closing':'')} role="dialog" aria-label="CommandPortal — Busca Unificada" onClick=${e=>e.stopPropagation()} onKeyDown=${onKeyDown}><div class="cmd-input-row"><${Icon} name="search" sz=${17}/><input ref=${inputRef} placeholder="CommandPortal: buscar em [FM v6], [MB TOPSIS], [DEV IOA] ou ações..." value=${q} onChange=${e=>{setQ(e.target.value);setActiveIdx(0)}}/><span class="kbd-pill">ESC</span></div><div class="cmd-results">${!items.length&&html`<div class="empty-state" style=${{padding:18}}>Nenhum resultado para "${q}".</div>`}
 ${items.map((it,idx)=>{
 const prevG=idx>0?items[idx-1].group:null;return html`<React.Fragment key=${it.id}>${it.group!==prevG&&html`<div class="cmd-group-lbl">${it.group}</div>`}
-<button class=${'cmd-item'+(idx===activeIdx?' active':'')} onMouseEnter=${()=>setActiveIdx(idx)} onClick=${()=>runItem(it)}><div style=${{minWidth:0,flex:1}}><div class="trunc" style=${{fontWeight:700,fontSize:13,color:'var(--tx)'}}>${it.label}</div><div class="trunc" style=${{fontSize:11,color:'var(--tx2)'}}>${it.sub}</div></div><span class="bdg bdg-ln">${it.badge}</span></button></React.Fragment>`;})}
+<button class=${'cmd-item'+(idx===activeIdx?' active':'')} onMouseEnter=${()=>setActiveIdx(idx)} onClick=${()=>runItem(it)}><div style=${{minWidth:0,flex:1}}><div class="trunc" style=${{fontWeight:700,fontSize:13,color:'var(--tx)'}}>${it.label}</div><div class="trunc" style=${{fontSize:11,color:'var(--tx2)'}}>${it.sub}</div></div><span class="cmd-item-badges">${it.motorBadge&&html`<span class=${'br-badge '+(it.motor||'')}>${it.motorBadge}</span>`}<span class="bdg bdg-ln">${it.badge}</span></span></button></React.Fragment>`;})}
 </div></div></div>`;}
 function MovementSection({d,u,scoresObj,budget:budgetProp,onInspect}){
 const budget=budgetProp||computeBudgetSummary(d,scoresObj);const cur=budget.cur,mult=budget.mult,perShort=mult===52?'sem':'mês';const act=budget.act;const baseYear=getBaseYear(d);const mRef=scoresObj?.mRef||390;const u23LowMin=useMemo(()=>{

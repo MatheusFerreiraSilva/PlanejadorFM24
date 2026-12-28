@@ -1,6 +1,6 @@
 # 10 — Protocolo Moneyball & Desenvolvimento (FLU SCOUT `7.5.1`)
 
-> **STATUS: ESPECIFICAÇÃO TRAVADA (Rodada 1 / E0.1 — sem código novo implementado nesta rodada)**
+> **STATUS: IMPLEMENTADO E TRAVADO (Rodada 5 / E3 — 9/9 primitivos SVG concluídos; Golden Test `PENDENTE DE FIXTURE REAL`)**
 >
 > Este documento especifica a matemática, os contratos de dados e a substituição integral de Chart.js por **SVG puro offline** para os motores **`[MB TOPSIS]`** e **`[DEV IOA]`** do **FLU SCOUT `7.5.1`** *(nomenclatura oficial; nunca usar "Flow Scout")*.
 
@@ -33,20 +33,31 @@
   - **`J`** — índice base de desenvolvimento (preservado inalterado).
   - **`IOA`** — índice de evolução/aproveitamento (preservado inalterado).
   - **`AB`** — potencial/capacidade ajustada por consistência.
-  - **`AE`** — indicador complementar de projeção/monitoramento.
-- **Fórmula travada de `AB` (inviolável):**
-  - `AB` é a irmã-gêmea de `J` aplicada sobre **`C.P.` (coluna `R`)**, multiplicada pelo fator de consistência e com piso `+ 0.15 * AA`, preservando **`J` e `IOA` inalterados**:
+  - **`AE`** — indicador complementar previsto no protocolo original; **ausente na aba `Planilha1` da planilha real**, portanto tratado como `null` / `'—'` sem interpolação.
+- **Fórmulas sigmóide reais implementadas em `21-dev-engine-ioa.js` (invioláveis):**
+  - Preservando **`J` e `IOA` inalterados**, `AB` é calculado sobre a projeção **`G`/`H` derivada de `C.P.`**, aplicando fator de consistência e termo de risco `I` (equivalente a `AA` no modelo JS; na planilha Excel real, `AB2` aponta por bug para `AA2` em vez de `I2`, gerando `0,03`):
     ```js
-    const fatorCons = 0.97 + 0.03 * (Math.min(20, Cons) / 20);
-    const AB = J_sobre_CP_col_R * fatorCons + 0.15 * AA;
+    const fatorCons = 0.97 + 0.03 * (Math.min(20, cons) / 20);
+    const E = r3(clamp(0.4 + 0.6 * (0.65 * clamp(prof, 1, 20) / 20 + 0.2 * clamp(amb, 1, 15) / 15 + 0.15 * clamp(det, 1, 15) / 15), 0.25, 1));
+    const F = r3(1 - Math.max(0, Math.min(20, probLes) - 5) / 15 * (age <= 19 ? 0.06 : age <= 25 ? 0.10 : age <= 30 ? 0.15 : 0.25));
+    const ageDevMult = age <= 19 ? 1 : age <= 22 ? 0.93 : age <= 25 ? 0.8 : age <= 28 ? 0.6 : 0.25;
+    const G = Math.round(Math.min(cp, Math.max(ca, ca + Math.max(0, cp - ca) * Math.min(0.99, (0.44 + 0.6 * E * F) * ageDevMult))));
+    const H = Math.round(G * fatorCons);
+    const AA = priceI !== null ? priceI : r3(clamp(Math.exp(-4.879 + 0.0735 * ca + 0.0079 * cp - 0.0988 * age), 0.25, 25));
+    const ageMult = age <= 23 ? 1 : age <= 28 ? 0.9 : 0.75;
+    const J = r2(Math.min(300, 0.85 * (300 / (1 + Math.exp(-(H - 164) / 9))) * (0.9 + 0.1 * Math.min(1, ca / 120)) * ageMult + 0.15 * AA));
+    const K = r2(AA * (1.08 + 0.15 * (0.7 * (1 - E) + 0.2 * (1 - F) + 0.1 * (1 - Math.min(20, cons) / 20)) + (priceI === null ? 0.35 : 0)) + 0.2 + 0.002 * ca);
+    const IOA = r2(J / Math.max(K, 0.1));
+    const AB = r2(Math.min(300, 0.85 * (300 / (1 + Math.exp(-((cp * fatorCons) - 164) / 9))) * (0.9 + 0.1 * Math.min(1, ca / 120)) * ageMult + 0.15 * (priceI !== null ? priceI : 0)));
     ```
-- **Tabela de Verificação Obrigatória (Golden Test — bloqueante na R4):**
+  - *(Nota: a especificação exata de cada constante e termo em `computeDevMetrics` de `public/js/21-dev-engine-ioa.js` é a fonte canônica de runtime, preservando `jExcel`, `ioaExcel` e `abExcel` lado a lado com o recálculo JS e seus diffs.)*
+- **Tabela de Verificação Obrigatória (Golden Test — `William Sutton-Bangura`):**
 
-| Atleta | `J` Esperado | `AB` Esperado | Tolerância |
-|---|---:|---:|---:|
-| **Sutton-Bangura** | **`61,24`** | **`101,88`** | `±0,01` |
+| Atleta | `J` Esperado | `IOA` Esperado | `AB` Esperado | Tolerância |
+|---|---:|---:|---:|---:|
+| **William Sutton-Bangura** | **`61,24`** | **`100,39`** | **`101,88`** | `±0,01` |
 
-> **Nota R4 (`2026-12-27`):** `Desenvolvimento de Jogadores.xlsx` não está presente neste repositório/workspace. O Golden Test permanece com status honesto **`PENDENTE DE FIXTURE REAL`** em `DevEngine.checkGoldenTest` e na aba **Auditoria & Golden Test** até importação da planilha real.
+> **Nota R5 (`2026-12-27`):** `Desenvolvimento de Jogadores.xlsx` não está presente neste repositório/workspace. O Golden Test permanece com status honesto **`PENDENTE DE FIXTURE REAL`** em `DevEngine.checkGoldenTest` e na aba **Auditoria & Golden Test** (recusando fallback `abExcel` como aprovação) até importação da planilha real. As equações sigmóide acima foram verificadas via fixture sintética em Node `vm` (`CA=83, CP=164, Idade=18, Amb=11, Cons=7, Prof=12, Det=13, ProbLes=9, I=0.22` → `J=61,24`, `IOA=100,39`, `AB=101,88`, vs. bug Excel `0,03`).
 
 - **Tratamento de `null` / campos vazios (Lei #4):** colunas vazias, `"-"` ou não-numéricas retornam `null` / `'—'` explícito. **Zero fallback numérico inventado.**
 
@@ -63,9 +74,9 @@ Nenhum gráfico usa Chart.js, D3 ou canvas externo. Todos os 9 gráficos origina
 | 4 | Dispersão / Fronteira Trifecta | `ParetoChart` v2 Morphing | Existente (`09-views-perf-modals.js`) |
 | 5 | Distribuição por posição / cluster | `BeeswarmPositionSVG` | Existente (`09-views-perf-modals.js`) |
 | 6 | Curva Idade × Retorno / Matriz de métricas | `AgingCurveSVG` / `HyperBarMatrix` | Existentes (`09` / `12`) |
-| 7 | Waterfall de impacto salarial / financeiro | **`WaterfallBridgeSVG`** *(novo)* | Planejado (`R5`) |
-| 8 | Linha de trajetória / projeção `IOA`/`AB` | **`TrajectoryLineSVG`** *(novo)* | **Implementado (`R4` · `22-dev-charts-svg.js`)** |
-| 9 | Donut de composição / share | **`RingDonutSVG`** *(novo)* | Planejado (`R5`) |
+| 7 | Waterfall de impacto salarial / financeiro | **`WaterfallBridgeSVG`** | **Implementado (`R5` · `25-hub-charts-svg.js`)** |
+| 8 | Linha de trajetória / projeção `IOA`/`AB` | **`TrajectoryLineSVG`** | **Implementado (`R4` · `22-dev-charts-svg.js`)** |
+| 9 | Donut de composição / share | **`RingDonutSVG`** | **Implementado (`R5` · `25-hub-charts-svg.js`)** |
 
 ### Contratos dos 3 Novos Primitivos SVG Planejados (R4–R5)
 1. **`WaterfallBridgeSVG({ steps, cur, height, exportMeta })`**

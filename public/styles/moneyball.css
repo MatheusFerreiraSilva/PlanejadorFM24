@@ -126,7 +126,7 @@
 .mb-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;background:rgba(0,0,0,0.38);border:1px solid rgba(255,255,255,0.08);border-radius:7px;padding:7px 9px;color:#cbd5e1;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
 
 /* Modal / Dossier Drawer */
-.mb-modal-bg{position:fixed;inset:0;z-index:1200;background:rgba(4,6,12,0.78);display:flex;align-items:center;justify-content:center;padding:14px}
+.mb-modal-bg{position:fixed;inset:0;z-index:55;background:rgba(4,6,12,0.78);display:flex;align-items:center;justify-content:center;padding:14px}
 .mb-modal{width:min(820px,100%);max-height:90vh;overflow-y:auto;background:#101420;border:1px solid rgba(255,255,255,0.14);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 60px rgba(0,0,0,0.55)}
 .mb-modal-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 

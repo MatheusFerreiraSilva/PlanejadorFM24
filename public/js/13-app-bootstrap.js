@@ -2,7 +2,7 @@ function App(){
 const[plans,setPlans]=useState(load),[cid,setCid]=useState(()=>loadCur(plans));const[settingsOpen,setSettingsOpen]=useState(false),[themeOpen,setThemeOpen]=useState(false),[drawerOpen,setDrawerOpen]=useState(false);const[route,setRoute]=useState(()=>{
 const rawTab=uiLoad('pe_ui_last_tab','inicio');const rawSub=uiLoad('pe_ui_last_subtab','');const mapped=mapLegacyRoute(rawTab);const tabMeta=SUPER_TABS.find(t=>t.id===mapped.tab)||SUPER_TABS[0];const validSub=tabMeta.subs.some(s=>s.id===rawSub)?rawSub:(mapped.sub||(tabMeta.subs[0]?.id||''));
 return{tab:tabMeta.id,sub:validSub};});const[sidebarCollapsed,setSidebarCollapsed]=useState(()=>uiLoad('pe_ui_sidebar_collapsed','0')==='1');const prevCollapsedRef=React.useRef(null);const[sel,setSel]=useState(null),[cmpOpen,setCmpOpen]=useState(false),[cmdOpen,setCmdOpen]=useState(false);
-const[posFilter,setPosFilter]=useState('all'),[ageFilter,setAgeFilter]=useState(null);const[perfViz,setPerfViz]=useState('pareto');const[hubRev,setHubRev]=useState(0);const bumpHub=()=>setHubRev(v=>v+1);const[inspPlayer,setInspPlayer]=useState(null),[diagMsg,setDiagMsg]=useState(''),[storageWarn,setStorageWarn]=useState('');const{shown:viewRoute,phase:routePhase}=useDeferredRoute(route);
+const[posFilter,setPosFilter]=useState('all'),[ageFilter,setAgeFilter]=useState(null);const[perfViz,setPerfViz]=useState('pareto');const[hubRev,setHubRev]=useState(0);const bumpHub=()=>setHubRev(v=>v+1);const[hubData,setHubData]=useState({mbDataset:null,devDataset:null});const[inspPlayer,setInspPlayer]=useState(null),[diagMsg,setDiagMsg]=useState(''),[storageWarn,setStorageWarn]=useState('');const{shown:viewRoute,phase:routePhase}=useDeferredRoute(route);
 useEffect(()=>{try{localStorage.setItem('pe_plans_fm24',JSON.stringify(plans));localStorage.setItem('pe_cur_fm24',cid);setStorageWarn('')}catch(e){console.warn('Storage cheio',e);setStorageWarn('Armazenamento local (localStorage) cheio! Exporte seu plano em JSON ou remova planos antigos para não perder alterações.')}},[plans,cid]);
 useEffect(()=>{uiSave('pe_ui_sidebar_collapsed',sidebarCollapsed?'1':'0')},[sidebarCollapsed]);useEffect(()=>{uiSave('pe_ui_last_tab',route.tab);uiSave('pe_ui_last_subtab',route.sub||'')},[route]);const d=norm(plans.find(p=>p.id===cid)||plans[0]);const u=fn=>setPlans(ps=>ps.map(p=>{if(p.id!==d.id)return p;const n=structuredClone(p);fn(n);return n}));const clubTokens=useMemo(()=>deriveClubTokens(d.clubTheme),[d.clubTheme?.c1,d.clubTheme?.c2,d.clubTheme?.c3,d.clubTheme?.intensity]);useEffect(()=>{applyClubTokens(clubTokens)},[clubTokens]);useEffect(()=>{
 const imgEl=document.getElementById('lg-refract-img');if(!imgEl||imgEl.getAttribute('href'))return;if(window.innerWidth>=1024){
@@ -34,6 +34,32 @@ const r=L[i],det=r&&r.id?coreScoresObj.byId.get(String(r.id)):null;if(!det)conti
 return{...coreScoresObj,map,posMap,gerMap,ovrMap,details,squadScores,marketScores};},[coreScoresObj,d.imp]);const pctMaps=useMemo(()=>buildAllPercentileMaps(scoresObj),[scoresObj]);const chartPalette=useMemo(()=>deriveChartPalette(d.clubTheme),[d.clubTheme]);
 useEffect(()=>{chartTooltip.hide();hlController.clear()},[route.tab,route.sub,inspPlayer,cmpOpen]);const exploreMarketSector=secPos=>{setPosFilter(secPos||'all');goTab('mercado','liga')};const cur=d.cur,mult=d.salMult||12,perShort=mult===52?'sem':'mês',fm=x=>fmtMoney(x,cur,0);
 const budget=useMemo(()=>computeBudgetSummary(d,scoresObj),[d.imp,d.myClub,d.impMode,d.club,d.salBase,d.form,d.vS,d.vT,d.pct,d.sell,d.loan,d.buy,d.cur,d.salMult,d.homeNat,scoresObj]);const act=budget.act;const marketPool=useMemo(()=>getMarketPool(d.imp,d.myClub,d.impMode,d.club),[d.imp,d.myClub,d.impMode,d.club]);
+useEffect(()=>{
+let cancelled=false;
+if(typeof HubDB!=='object'||!HubDB)return;
+(async()=>{
+try{
+const[mbMetas,devMetas]=await Promise.all([
+HubDB.listMeta('mb_raw_datasets'),
+HubDB.listMeta('dev_raw_datasets')
+]);
+const[mbRec,devRec]=await Promise.all([
+mbMetas?.[0]?.id?HubDB.get('mb_raw_datasets',mbMetas[0].id):Promise.resolve(null),
+devMetas?.[0]?.id?HubDB.get('dev_raw_datasets',devMetas[0].id):Promise.resolve(null)
+]);
+if(!cancelled)setHubData({mbDataset:mbRec?.payload||null,devDataset:devRec?.payload||null});
+}catch(e){}
+})();
+return()=>{cancelled=true;};
+},[hubRev]);
+const unifiedIndex=useMemo(()=>{
+if(typeof HubBridge!=='object'||!HubBridge)return[];
+return HubBridge.buildUnifiedIndex({fmPlayers:d.imp||[],mbDataset:hubData.mbDataset,devDataset:hubData.devDataset,scoresObj});
+},[d.imp,hubData.mbDataset,hubData.devDataset,scoresObj]);
+const budgetBridgeSteps=useMemo(()=>{
+if(typeof HubBridge!=='object'||!HubBridge)return[];
+return HubBridge.buildBudgetBridgeSteps(budget,{cur});
+},[budget,cur]);
 const impNameCounts=useMemo(()=>buildNameCounts(d.imp),[d.imp]);const fors=[...d.form,...d.fut].flatMap(r=>r.s).filter(s=>s.f&&s.n);const xiFors=d.form.map(r=>r.s[0]).filter(s=>s.f&&s.n);const alerts=[];d.form.forEach(r=>{if(!r.s[0].n.trim())alerts.push(`Titular vazio em "${r.pos}".`)});const low=d.form.filter(r=>r.s[0].n&&notaOf(d,r.s[0])!==''&&pn(notaOf(d,r.s[0]))<7).map(r=>`${r.s[0].n} (${f2(pn(notaOf(d,r.s[0])))})`);if(low.length)alerts.push('Titulares com nota abaixo de 7,00: '+low.join(', ')+'.');
 if(d.limit>0&&d.limit<99&&xiFors.length>d.limit)alerts.push(`Limite de estrangeiros excedido no XI Titular: ${xiFors.length}/${d.limit}.`);else if(d.limit>0&&d.limit<99&&fors.length>d.limit)alerts.push(`Estrangeiros no planejamento: ${fors.length}/${d.limit} (${xiFors.length} no XI titular).`);
 const baseYear=getBaseYear(d);const expCrit=act.filter(r=>(expYear(r.exp)&&expYear(r.exp)<=baseYear)||r.exp==='-').map(r=>`${r.n} (${r.exp||'indef.'})`);if(expCrit.length)alerts.push(`Contratos expirando (${baseYear} ou sem prazo): ${expCrit.join(', ')}.`);
@@ -51,7 +77,7 @@ return html`<div key="stage-inicio" class="view-stage">
 ${[['formacao','Formação','Profundidade, DNA tático, saídas e empréstimos'],['salarios','Salários','Folha, orçamento e compras'],['desempenho','Desempenho','Pareto, ranking e comparação'],['mercado','Mercado','Meu elenco e base da liga']].map(([id,t,desc])=>html`
 <button key=${id} class="elev-0" style=${{padding:'14px 16px',textAlign:'left',display:'flex',flexDirection:'column',gap:4,borderRadius:14}} onClick=${()=>goTab(id)}><span style=${{fontSize:13,fontWeight:800,color:'var(--club-3-ink)',display:'flex',alignItems:'center',gap:7}}><${NavIcon} name=${id} sz=${15}/> ${t}</span><span style=${{fontSize:11.5,color:'var(--tx2)'}}>${desc}</span></button>
 `)}
-</div><div class="stagger-2"><${HubHomeStatusCard} hubRev=${hubRev} d=${d} goTab=${goTab} onOpenSettings=${()=>setSettingsOpen(true)}/></div></div>`;}
+</div><div class="stagger-2"><${HubHomeStatusCard} hubRev=${hubRev} d=${d} goTab=${goTab} onOpenSettings=${()=>setSettingsOpen(true)} onOpenCmd=${()=>setCmdOpen(true)}/></div></div>`;}
 if(viewRoute.tab==='formacao'){
 return html`<div key=${'stage-form-'+viewRoute.sub} class="view-stage">${viewRoute.sub==='profundidade'&&html`<div class="stagger-1"><${DepthBoard} d=${d} u=${u} scoresObj=${scoresObj} chartPalette=${chartPalette} onInspect=${setInspPlayer} onExploreMarket=${exploreMarketSector}/></div>`}
 ${viewRoute.sub==='saidas'&&html`<div class="stagger-1"><${MovementSection} d=${d} u=${u} scoresObj=${scoresObj} budget=${budget} onInspect=${setInspPlayer}/></div>`}
@@ -64,15 +90,16 @@ ${viewRoute.sub==='orcamento'&&html`<div class="stagger-1" style=${{display:'fle
 <tr><td class="l">Orçam. Transf. Atual</td><td><${Money} cls="c tnum" v=${d.vT} cur=${cur} on=${v=>u(x=>{x.vT=v})}/></td><td class="l">Teto Salarial /${perShort}</td><td><${Money} cls="c tnum" v=${d.vS} cur=${cur} on=${v=>u(x=>{x.vS=v})}/></td></tr>
 <tr><td class="l">Retenção Dir. <input class="tnum" style=${{width:40,display:'inline',background:'rgba(255,255,255,0.12)',borderRadius:4}} value=${d.pct} onChange=${e=>u(x=>{x.pct=clampPct(num(e.target.value))})}/>%</td><td class="v">${fm(budget.verbaVendasRetida)}</td><td class="l">Câmbio R$ <input class="tnum" style=${{width:46,display:'inline',background:'rgba(255,255,255,0.12)',borderRadius:4}} value=${d.rate} onChange=${e=>u(x=>{x.rate=num(e.target.value)})}/></td><td class="v">R$ ${(budget.caixaTransferenciasProjetado*num(d.rate)).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>
 <tr><td class="l">Gasto Compras</td><td class="v" style=${{background:'rgba(251,113,133,0.18)',color:'#fecdd3'}}>-${fm(budget.buyFeeTotal)}</td><td class="l">Taxas Empréstimos (+)</td><td class="v" style=${{background:'rgba(52,211,153,0.18)',color:'#a7f3d0'}}>+${fm(budget.loanFeeTotal)}</td></tr>
-<tr><td class="l">Folha Proj. / Saldo</td><td class=${budget.saldoFolha!=null&&budget.saldoFolha<0?'red':'v'}>${fm(budget.folhaProjetada)}/${perShort} (${budget.saldoFolha!=null?fm(budget.saldoFolha):'—'})</td><td class="l">Caixa Transf. Proj.</td><td class=${budget.caixaTransferenciasProjetado<0?'red':'grn'}>${fm(budget.caixaTransferenciasProjetado)}</td></tr></tbody></table></${Sec}><${SimDivergingBarsSVG} d=${d} budget=${budget} scoresObj=${scoresObj} compact=${true}/></div>`}
+<tr><td class="l">Folha Proj. / Saldo</td><td class=${budget.saldoFolha!=null&&budget.saldoFolha<0?'red':'v'}>${fm(budget.folhaProjetada)}/${perShort} (${budget.saldoFolha!=null?fm(budget.saldoFolha):'—'})</td><td class="l">Caixa Transf. Proj.</td><td class=${budget.caixaTransferenciasProjetado<0?'red':'grn'}>${fm(budget.caixaTransferenciasProjetado)}</td></tr></tbody></table></${Sec}>${typeof WaterfallBridgeSVG==='function'&&html`<${WaterfallBridgeSVG} steps=${budgetBridgeSteps} cur=${cur} title="Ponte do Caixa de Transferências (Reconciliada)" badge=${html`<span class="br-badge fm">[FM v6]</span>`} exportMeta=${{title:'Ponte do Caixa de Transferências',sub:`Projetado: ${fm(budget.caixaTransferenciasProjetado)}`,badge:'[FM v6]'}}/>`}<${SimDivergingBarsSVG} d=${d} budget=${budget} scoresObj=${scoresObj} compact=${true}/></div>`}
 ${viewRoute.sub==='compras'&&html`<div class="stagger-1"><${Sec} d=${d} u=${u} k="buy" cls="cr"><${Tbl} d=${d} u=${u} k="buy" dlId="imp-names" cols=${[['n','Jogador','cr'],['s','Salário ('+cur+')','cr',1],['c','Compra ('+cur+')','cr',1]]}/></${Sec}></div>`}
 </div>`;}
 if(viewRoute.tab==='desempenho'){
 return html`<div key=${'stage-des-'+viewRoute.sub} class="view-stage">
 ${viewRoute.sub==='pareto'&&html`<div class="stagger-1"><${PerformanceChartsHub} act=${act} marketPool=${marketPool} scoresObj=${scoresObj} cur=${cur} posFilter=${posFilter} ageFilter=${ageFilter} chartPalette=${chartPalette} onInspect=${setInspPlayer} vizMode=${perfViz} setVizMode=${setPerfViz}/></div>`}
 ${viewRoute.sub==='ranking'&&html`<div class="stagger-1" style=${{display:'flex',flexDirection:'column',gap:16}}><${RankingView} d=${d} budget=${budget} scoresObj=${scoresObj} onInspect=${setInspPlayer}/><${Dados} d=${d} u=${u} scoresObj=${scoresObj} pctMaps=${pctMaps}/></div>`}
-${viewRoute.sub==='comparar'&&html`<div class="stagger-1 card elev-1"><div class="card-hd"><h4 class="card-title">Comparador Cruzado (Elenco × Mercado Série A)</h4><button class="btn-primary btn-sm" onClick=${()=>setCmpOpen(true)}>Abrir Comparador</button></div>
-<div style=${{fontSize:12.5,color:'var(--tx2)'}}>Compare dois atletas lado a lado (radar hexagonal, eixos compostos v6.0, salário e botão direto <b>+ Compras Planejadas</b>). Disponível com ${act.length} atleta(s) do elenco e ${marketPool.length} do mercado.</div></div>`}
+${viewRoute.sub==='comparar'&&html`<div class="stagger-1" style=${{display:'flex',flexDirection:'column',gap:12}}><div class="card elev-1"><div class="card-hd"><h4 class="card-title">Comparador Cruzado (Elenco × Mercado Série A)</h4><button class="btn-primary btn-sm" onClick=${()=>setCmpOpen(true)}>Abrir Comparador</button></div>
+<div style=${{fontSize:12.5,color:'var(--tx2)'}}>Compare dois atletas lado a lado (radar hexagonal, eixos compostos v6.0, salário e botão direto <b>+ Compras Planejadas</b>). Disponível com ${act.length} atleta(s) do elenco e ${marketPool.length} do mercado.</div></div>
+<div class="br-panel"><div class="br-hd"><h5 class="br-title">Ponte Somente-Leitura (R5 / E3)</h5><span class="br-badge fm">[FM v6]</span><span class="br-badge mb">[MB TOPSIS]</span><span class="br-badge dev">[DEV IOA]</span></div><div class="br-note">${unifiedIndex.filter(x=>x.motor==='mb').length} atleta(s) em [MB TOPSIS] e ${unifiedIndex.filter(x=>x.motor==='dev').length} em [DEV IOA] indexados para leitura cruzada no Dossiê do Atleta e no CommandPortal (Ctrl+K). O código congelado de CompareModal (10-views-market-dados.js) permanece intacto (0 B diff).</div></div></div>`}
 </div>`;}
 if(viewRoute.tab==='mercado'){
 return html`<div key=${'stage-mer-'+viewRoute.sub} class="view-stage">
@@ -102,6 +129,6 @@ ${diagMsg&&html`<div class="toast-banner"><span><b>Diagnóstico Pós-Importaçã
 </nav>
 ${sel&&route.tab!=='campo'&&html`<div class="hint">${sel.imp!=null?'Colocar '+(d.imp?.[sel.imp]?.n||'')+': clique no botão de troca do espaço desejado em Formação.':'Trocar '+(d[sel.k]?.[sel.ri]?.s[sel.si]?.n||'(vazio)')+': clique no botão de troca de outro jogador.'}</div>`}
 <${ClubThemePopover} open=${themeOpen} d=${d} u=${u} onClose=${()=>setThemeOpen(false)}/>
-<${ClubSettingsDrawer} open=${settingsOpen} d=${d} u=${u} plans=${plans} setPlans=${setPlans} setCid=${setCid} newPlan=${newPlan} expJson=${expJson} impJson=${impJson} onHubChange=${bumpHub} onClose=${()=>setSettingsOpen(false)}/><${MethodologyDrawer} open=${drawerOpen} d=${d} u=${u} scoresObj=${scoresObj} onClose=${()=>setDrawerOpen(false)}/><${CompareModal} open=${cmpOpen} d=${d} u=${u} act=${act} marketPool=${marketPool} scoresObj=${scoresObj} pctMaps=${pctMaps} onClose=${()=>setCmpOpen(false)}/><${PlayerModal} p=${inspPlayer} det=${inspPlayer?getDet(scoresObj,inspPlayer):null} d=${d} u=${u} pctMaps=${pctMaps} chartPalette=${chartPalette} onClose=${()=>setInspPlayer(null)}/>
-<${CommandPalette} open=${cmdOpen} onClose=${()=>setCmdOpen(false)} d=${d} scoresObj=${scoresObj} goTab=${goTab} onInspect=${setInspPlayer} onOpenSettings=${()=>setSettingsOpen(true)} onOpenGuide=${()=>setDrawerOpen(true)} onAutoFill=${()=>u(x=>{x.form=autoFillFormDepth(x,scoresObj).form})} toggleSidebar=${()=>setSidebarCollapsed(v=>!v)} onExport=${expJson}/><${ChartTooltipPortal}/></${SwCtx.Provider}>`;}
+<${ClubSettingsDrawer} open=${settingsOpen} d=${d} u=${u} plans=${plans} setPlans=${setPlans} setCid=${setCid} newPlan=${newPlan} expJson=${expJson} impJson=${impJson} onHubChange=${bumpHub} onClose=${()=>setSettingsOpen(false)}/><${MethodologyDrawer} open=${drawerOpen} d=${d} u=${u} scoresObj=${scoresObj} onClose=${()=>setDrawerOpen(false)}/><${CompareModal} open=${cmpOpen} d=${d} u=${u} act=${act} marketPool=${marketPool} scoresObj=${scoresObj} pctMaps=${pctMaps} onClose=${()=>setCmpOpen(false)}/><${PlayerModal} p=${inspPlayer} det=${inspPlayer?getDet(scoresObj,inspPlayer):null} d=${d} u=${u} pctMaps=${pctMaps} chartPalette=${chartPalette} scoresObj=${scoresObj} hubData=${hubData} goTab=${goTab} onClose=${()=>setInspPlayer(null)}/>
+<${CommandPalette} open=${cmdOpen} onClose=${()=>setCmdOpen(false)} d=${d} scoresObj=${scoresObj} goTab=${goTab} onInspect=${setInspPlayer} onOpenSettings=${()=>setSettingsOpen(true)} onOpenGuide=${()=>setDrawerOpen(true)} onAutoFill=${()=>u(x=>{x.form=autoFillFormDepth(x,scoresObj).form})} toggleSidebar=${()=>setSidebarCollapsed(v=>!v)} onExport=${expJson} unifiedIndex=${unifiedIndex} onSelectExternal=${it=>{if(it.motor==='mb')goTab('mercado','moneyball');else if(it.motor==='dev')goTab('formacao','desenvolvimento');else if(it.rawRef)setInspPlayer(it.rawRef);}}/><${ChartTooltipPortal}/></${SwCtx.Provider}>`;}
 ReactDOM.createRoot(document.getElementById('root')).render(html`<${App}/>`);

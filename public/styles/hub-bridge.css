@@ -1,0 +1,56 @@
+/* Ponte de 3 Motores — CSS (.br-*) · R5 / E3
+ * Zero-Blur Guard: ZERO backdrop-filter, ZERO filter: blur(...), ZERO will-change.
+ */
+.br-panel{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:12px;background:rgba(12,16,26,0.92);border:1px solid rgba(255,255,255,0.1);color-scheme:dark;min-width:0}
+.br-panel.compact{padding:10px 11px;gap:8px;margin-top:10px}
+.br-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.br-title{margin:0;font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--tx,#f8fafc);display:flex;align-items:center;gap:6px}
+.br-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.br-card{display:flex;flex-direction:column;gap:6px;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);min-width:0}
+.br-card.is-empty{opacity:.82;border-style:dashed}
+.br-card.is-amb{border-color:rgba(251,191,36,0.45);background:rgba(251,191,36,0.06)}
+.br-card-hd{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.br-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:.04em;white-space:nowrap;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.06);color:#e2e8f0}
+.br-badge.fm{background:rgba(56,189,248,0.14);border-color:rgba(56,189,248,0.42);color:#bae6fd}
+.br-badge.mb{background:rgba(192,132,252,0.14);border-color:rgba(192,132,252,0.42);color:#e9d5ff}
+.br-badge.dev{background:rgba(52,211,153,0.14);border-color:rgba(52,211,153,0.42);color:#a7f3d0}
+.br-badge.warn{background:rgba(251,191,36,0.14);border-color:rgba(251,191,36,0.42);color:#fde68a}
+.br-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.br-metric{display:flex;flex-direction:column;gap:1px;min-width:0}
+.br-metric-lbl{font-size:9.5px;color:#94a3b8;font-weight:600;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br-metric-val{font-size:13.5px;font-weight:800;color:#f8fafc;font-variant-numeric:tabular-nums}
+.br-note{font-size:10.5px;color:#94a3b8;line-height:1.38}
+.br-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+/* Charts: WaterfallBridgeSVG & RingDonutSVG */
+.br-svg-wrap{width:100%;overflow-x:auto;color-scheme:dark}
+.br-svg{display:block;width:100%;height:auto;max-width:100%}
+.br-bar-hit{cursor:pointer}
+.br-donut-layout{display:grid;grid-template-columns:minmax(180px,240px) minmax(0,1fr);gap:14px;align-items:center;min-width:0}
+.br-donut-box{display:flex;align-items:center;justify-content:center;min-width:0}
+.br-donut-legend{display:flex;flex-direction:column;gap:6px;min-width:0}
+.br-leg-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:8px;border:1px solid transparent;font-size:11.5px;color:#e2e8f0;font-variant-numeric:tabular-nums;cursor:default}
+.br-leg-row:hover,.br-leg-row.is-hl{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.12)}
+.br-leg-left{display:flex;align-items:center;gap:7px;min-width:0}
+.br-leg-sw{width:9px;height:9px;border-radius:3px;flex:0 0 9px}
+.br-leg-lbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.br-leg-right{display:flex;align-items:center;gap:8px;flex:0 0 auto;font-weight:700}
+.br-leg-pct{font-size:10.5px;color:#94a3b8;min-width:42px;text-align:right}
+.br-empty{padding:12px;border-radius:10px;border:1px dashed rgba(255,255,255,0.14);background:rgba(255,255,255,0.025);font-size:12px;color:#94a3b8;line-height:1.45}
+
+/* CommandPortal motor badges */
+.cmd-item-badges{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+
+/* Responsive mobile 390x844 */
+@media (max-width:760px){
+  .br-grid{grid-template-columns:1fr}
+  .br-donut-layout{grid-template-columns:1fr;justify-items:center}
+  .br-donut-legend{width:100%}
+}
+@media (max-width:560px){
+  .br-panel{padding:10px}
+  .br-leg-row{font-size:11px;padding:5px 6px}
+}
+@media (prefers-reduced-motion:reduce){
+  .br-leg-row,.br-card{transition:none!important}
+}

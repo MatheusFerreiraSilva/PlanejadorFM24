@@ -23,27 +23,27 @@ return html`<div class="dev-modal-bg" onClick=${onClose} role="dialog" aria-moda
     <span class="dev-kicker">[DEV IOA] · Dossiê · FLU SCOUT 7.5.1</span>
     <h3 style=${{margin:0,fontSize:19,fontWeight:800,color:'#f8fafc'}}>${player.name}</h3>
     <div style=${{fontSize:12,color:'#94a3b8'}}>
-     ${player.club||'Sem clube'} · ${player.pos||'—'} · ${player.age??'—'} anos · ${player.nat||'—'} · ${player.mins} min
+     ${player.club||'Sem clube'} · ${player.pos||'—'} · ${player.age??'—'} anos · ${player.nat||'—'} · ${player.mins??'—'} min
     </div>
    </div>
    <button class="btn-ghost btn-sm" onClick=${onClose} aria-label="Fechar dossiê"><${Icon} name="close" sz=${15}/></button>
   </div>
 
   <div class="dev-kpi-grid">
-   <div class="dev-kpi"><span class="dev-kpi-lbl">Índice Base (J)</span><span class="dev-kpi-val" style=${{color:'#38bdf8'}}>${devFmt(player.j,2)}</span><span class="dev-kpi-sub">Preservado intacto</span></div>
-   <div class="dev-kpi"><span class="dev-kpi-lbl">IOA</span><span class="dev-kpi-val" style=${{color:'#fbbf24'}}>${devFmt(player.ioa,2)}</span><span class="dev-kpi-sub">Evolução / aprov.</span></div>
-   <div class="dev-kpi"><span class="dev-kpi-lbl">Potencial (AB)</span><span class="dev-kpi-val" style=${{color:'#34d399'}}>${devFmt(player.ab,2)}</span><span class="dev-kpi-sub">${player.abSource==='formula-js'?'Fórmula JS travada':player.abSource==='excel-cached'?'Célula Excel':'Ausente (null)'}</span></div>
-   <div class="dev-kpi"><span class="dev-kpi-lbl">Indicador (AE)</span><span class="dev-kpi-val">${devFmt(player.ae,2)}</span><span class="dev-kpi-sub">Complementar</span></div>
+   <div class="dev-kpi"><span class="dev-kpi-lbl">Projeção Venda (J)</span><span class="dev-kpi-val" style=${{color:'#38bdf8'}}>${devFmt(player.j,2)}</span><span class="dev-kpi-sub">${player.jSource==='formula-js'?'Sigmoide JS':player.jSource==='excel-cached'?'Célula Excel':'Ausente'}</span></div>
+   <div class="dev-kpi"><span class="dev-kpi-lbl">IOA (J / max(K,0,1))</span><span class="dev-kpi-val" style=${{color:'#fbbf24'}}>${devFmt(player.ioa,2)}</span><span class="dev-kpi-sub">${player.K!==null?`K = ${devFmt(player.K,2)}`:'Oportunidade'}</span></div>
+   <div class="dev-kpi"><span class="dev-kpi-lbl">Valor Favorável (AB)</span><span class="dev-kpi-val" style=${{color:'#34d399'}}>${devFmt(player.ab,2)}</span><span class="dev-kpi-sub">${player.abSource==='formula-js'?'Sigmoide JS (C.P.)':player.abSource==='excel-cached'?'Célula Excel':'Ausente (null)'}</span></div>
+   <div class="dev-kpi"><span class="dev-kpi-lbl">Indicador (AE)</span><span class="dev-kpi-val">${devFmt(player.ae,2)}</span><span class="dev-kpi-sub">Ausente em Planilha1</span></div>
   </div>
 
   <div class="dev-grid-3">
-   <div class="dev-kpi"><span class="dev-kpi-lbl">C.A. / C.P. (col R)</span><span class="dev-kpi-val" style=${{fontSize:16}}>${player.ca??'—'} / ${player.cp??'—'}</span><span class="dev-kpi-sub">Gap CP−CA: ${player.ca!==null&&player.cp!==null?player.cp-player.ca:'—'}</span></div>
-   <div class="dev-kpi"><span class="dev-kpi-lbl">Cons / fatorCons</span><span class="dev-kpi-val" style=${{fontSize:16}}>${player.cons??'—'} / ${player.fatorCons!==null?player.fatorCons.toFixed(4):'—'}</span><span class="dev-kpi-sub">0,97 + 0,03 × min(20,Cons)/20</span></div>
-   <div class="dev-kpi"><span class="dev-kpi-lbl">AA / Gap (AB − J)</span><span class="dev-kpi-val" style=${{fontSize:16}}>${devFmt(player.aa,2)} / ${player.gap!==null?`${player.gap>=0?'+':''}${devFmt(player.gap,2)}`:'—'}</span><span class="dev-kpi-sub">Piso: +0,15 × AA</span></div>
+   <div class="dev-kpi"><span class="dev-kpi-lbl">C.A. / C.P. (col R)</span><span class="dev-kpi-val" style=${{fontSize:16}}>${player.ca??'—'} / ${player.cp??'—'}</span><span class="dev-kpi-sub">G=${player.G??'—'} · H=${player.H??'—'}</span></div>
+   <div class="dev-kpi"><span class="dev-kpi-lbl">Cons / fatorCons</span><span class="dev-kpi-val" style=${{fontSize:16}}>${player.cons??'—'} / ${player.fatorCons!==null?player.fatorCons.toFixed(4):'—'}</span><span class="dev-kpi-sub">E=${player.E??'—'} · F=${player.F??'—'}</span></div>
+   <div class="dev-kpi"><span class="dev-kpi-lbl">AA / Gap (AB − J)</span><span class="dev-kpi-val" style=${{fontSize:16}}>${devFmt(player.aa,2)} / ${player.gap!==null?`${player.gap>=0?'+':''}${devFmt(player.gap,2)}`:'—'}</span><span class="dev-kpi-sub">Preço M: ${player.priceM!==null?devFmt(player.priceM,2):'—'}</span></div>
   </div>
 
   ${player.missingInputs?.length>0&&html`<div class="dev-msg warn"><${Icon} name="alert" sz=${14}/><div><b>Insumos ausentes (mantidos null):</b> ${player.missingInputs.join(', ')}. Nenhum valor padrão foi inventado.</div></div>`}
-  ${player.abDiff!==null&&html`<div class=${'dev-msg '+(Math.abs(player.abDiff)<=0.01?'ok':'bad')}><${Icon} name=${Math.abs(player.abDiff)<=0.01?'check':'alert'} sz=${14}/><div>Auditoria AB (JS vs Excel): <b>${player.abCalc?.toFixed(3)}</b> vs <b>${player.abExcel?.toFixed(3)}</b> (Δ ${player.abDiff>=0?'+':''}${player.abDiff.toFixed(4)}).</div></div>`}
+  ${player.abDiff!==null&&html`<div class=${'dev-msg '+(Math.abs(player.abDiff)<=0.01?'ok':'bad')}><${Icon} name=${Math.abs(player.abDiff)<=0.01?'check':'alert'} sz=${14}/><div>Auditoria AB (JS vs Excel): <b>${player.abCalc?.toFixed(2)}</b> vs <b>${player.abExcel?.toFixed(2)}</b> (Δ ${player.abDiff>=0?'+':''}${player.abDiff.toFixed(2)}). ${player.abExcel===0.03?'Na planilha original, AB2 usa AA2 no lugar de R2 (C.P.).':''}</div></div>`}
 
   ${snapshots?.length>0&&html`<${TrajectoryLineSVG} series=${traj} title=${`Trajetória AB — ${player.name}`} xLabel="Snapshots salvos" height=${240}/>`}
  </div>
@@ -81,10 +81,12 @@ const[delSnapArm,setDelSnapArm]=useState('');
 const[renameDraft,setRenameDraft]=useState('');
 const[delDsArm,setDelDsArm]=useState('');
 
-/* Simulador manual da fórmula travada AB (auditoria transparente) */
-const[calcJcp,setCalcJcp]=useState('');
-const[calcCons,setCalcCons]=useState('');
-const[calcAA,setCalcAA]=useState('');
+/* Simulador manual das fórmulas sigmoides reais [DEV IOA] */
+const[calcCA,setCalcCA]=useState('83');
+const[calcCP,setCalcCP]=useState('164');
+const[calcAge,setCalcAge]=useState('18');
+const[calcCons,setCalcCons]=useState('7');
+const[calcPrice,setCalcPrice]=useState('0,22');
 
 const refreshAll=async(preferredId='')=>{
 setLoading(true);
@@ -288,11 +290,13 @@ return[...prev,sid];
 const dossierPlayer=useMemo(()=>evalRes?.rows?.find(r=>String(r.id)===String(dossierId))||null,[evalRes,dossierId]);
 
 const calcResult=useMemo(()=>{
-const jcp=DevEngine.parseDevNum(calcJcp);
+const ca=DevEngine.parseDevNum(calcCA);
+const cp=DevEngine.parseDevNum(calcCP);
+const age=DevEngine.parseDevNum(calcAge);
 const cons=DevEngine.parseDevNum(calcCons);
-const aa=DevEngine.parseDevNum(calcAA);
-return DevEngine.computeAB({jSobreCp:jcp,cons,aa});
-},[calcJcp,calcCons,calcAA]);
+const priceM=DevEngine.parseDevNum(calcPrice);
+return DevEngine.computeAB({ca,cp,age,cons,priceM});
+},[calcCA,calcCP,calcAge,calcCons,calcPrice]);
 
 const sortMark=k=>sortKey===k?(sortDir==='asc'?'▲':'▼'):'';
 
@@ -313,12 +317,12 @@ return html`<div class="dev-shell">
   ${msg&&html`<div class=${'dev-msg '+msg.kind}>${msg.text}</div>`}
   <div class="dev-empty-grid">
    <div class="dev-empty-box">
-    <b>Fórmula AB Travada</b>
-    <span>AB = J_sobre_CP(col R) × fatorCons + 0,15 × AA, onde fatorCons = 0,97 + 0,03 × (min(20, Cons) / 20). Sem arredondamento prematuro nem valores inventados.</span>
+    <b>Fórmula Sigmoide AB (JS)</b>
+    <span>Recalculada em JS puro sobre <b>C.P. × fatorCons</b> (corrigindo o bug <b>AB2→AA2</b> do Excel) com <b>fatorCons = 0,97 + 0,03 × (min(20, Cons) / 20)</b> e piso <b>+0,15 × I</b>.</span>
    </div>
    <div class="dev-empty-box">
     <b>Golden Test: Sutton-Bangura</b>
-    <span><span class="dev-pill warn">PENDENTE DE FIXTURE REAL</span><br/>A planilha real ainda não está no workspace. Ao importá-la, validamos automaticamente J = 61,24 e AB = 101,88 (±0,01).</span>
+    <span><span class="dev-pill warn">PENDENTE DE FIXTURE REAL</span><br/>A planilha real ainda não está no workspace. Ao importá-la, validamos em JS: <b>J = 61,24</b>, <b>IOA = 100,39</b> e <b>AB = 101,88</b> (±0,01).</span>
    </div>
    <div class="dev-empty-box">
     <b>Persistência Isolada</b>
@@ -417,7 +421,7 @@ return html`<div class="dev-shell">
       <td><div class="dev-player-cell"><span class="dev-player-name">${r.name}</span><span class="dev-player-meta">${r.club||'—'}${r.ca!==null||r.cp!==null?` · CA ${r.ca??'—'}/CP ${r.cp??'—'}`:''}</span></div></td>
       <td>${r.pos||'—'}</td>
       <td class="num">${r.age??'—'}</td>
-      <td class="num">${r.mins}</td>
+      <td class="num">${r.mins??'—'}</td>
       <td class="num" style=${{color:'#7dd3fc',fontWeight:700}}>${devFmt(r.j,2)}</td>
       <td class="num" style=${{color:'#fde68a',fontWeight:700}}>${devFmt(r.ioa,2)}</td>
       <td class="num" style=${{color:'#6ee7b7',fontWeight:800}}>${devFmt(r.ab,2)}</td>
@@ -507,27 +511,33 @@ return html`<div class="dev-shell">
   <div class=${'dev-msg '+(golden.status==='pass'?'ok':golden.status==='fail'?'bad':'warn')}>
    <${Icon} name=${golden.status==='pass'?'check':'alert'} sz=${15}/>
    <div>
-    <b>Golden Test (Sutton-Bangura · J = 61,24 · AB = 101,88 ±0,01):</b> ${golden.message}
+    <b>Golden Test (Sutton-Bangura · J = 61,24 · IOA = 100,39 · AB = 101,88 ±0,01):</b> ${golden.message}
    </div>
   </div>
 
   <div class="dev-grid-2">
    <div class="dev-panel" style=${{padding:12}}>
-    <h4 class="dev-panel-title">Fórmula AB Travada & Conferência Manual</h4>
-    <div class="dev-code">const fatorCons = 0.97 + 0.03 * (Math.min(20, Cons) / 20);\nconst AB = J_sobre_CP_col_R * fatorCons + 0.15 * AA;</div>
+    <h4 class="dev-panel-title">Fórmula Sigmoide AB & Conferência Manual</h4>
+    <div class="dev-code">fatorCons = 0.97 + 0.03 * (Math.min(20, Cons) / 20)\nAB = round2(min(300, 0.85*(300/(1+exp(-((CP*fatorCons)-164)/9)))*(0.9+0.1*min(1,CA/120))*ageMult + 0.15*max(0,I)))</div>
     <div class="dev-grid-3">
-     <label style=${{fontSize:11,color:'#94a3b8',display:'flex',flexDirection:'column',gap:3}}>J sobre C.P. (R)
-      <input class="dev-input" type="text" placeholder="ex.: 98,5" value=${calcJcp} onChange=${e=>setCalcJcp(e.target.value)}/>
+     <label style=${{fontSize:11,color:'#94a3b8',display:'flex',flexDirection:'column',gap:3}}>CA
+      <input class="dev-input" type="text" value=${calcCA} onChange=${e=>setCalcCA(e.target.value)}/>
+     </label>
+     <label style=${{fontSize:11,color:'#94a3b8',display:'flex',flexDirection:'column',gap:3}}>CP (col R)
+      <input class="dev-input" type="text" value=${calcCP} onChange=${e=>setCalcCP(e.target.value)}/>
+     </label>
+     <label style=${{fontSize:11,color:'#94a3b8',display:'flex',flexDirection:'column',gap:3}}>Idade
+      <input class="dev-input" type="text" value=${calcAge} onChange=${e=>setCalcAge(e.target.value)}/>
      </label>
      <label style=${{fontSize:11,color:'#94a3b8',display:'flex',flexDirection:'column',gap:3}}>Cons (0–20)
-      <input class="dev-input" type="text" placeholder="ex.: 14" value=${calcCons} onChange=${e=>setCalcCons(e.target.value)}/>
+      <input class="dev-input" type="text" value=${calcCons} onChange=${e=>setCalcCons(e.target.value)}/>
      </label>
-     <label style=${{fontSize:11,color:'#94a3b8',display:'flex',flexDirection:'column',gap:3}}>AA
-      <input class="dev-input" type="text" placeholder="ex.: 20" value=${calcAA} onChange=${e=>setCalcAA(e.target.value)}/>
+     <label style=${{fontSize:11,color:'#94a3b8',display:'flex',flexDirection:'column',gap:3}}>Preço (M) / I
+      <input class="dev-input" type="text" value=${calcPrice} onChange=${e=>setCalcPrice(e.target.value)}/>
      </label>
     </div>
     <div class="dev-msg info">
-     <div>fatorCons: <b>${calcResult.fatorCons!==null?calcResult.fatorCons.toFixed(6):'null'}</b> · AB: <b>${calcResult.ab!==null?calcResult.ab.toFixed(4):'null'}</b>${calcResult.missingInputs.length?` · Faltando: ${calcResult.missingInputs.join(', ')}`:''}</div>
+     <div>fatorCons: <b>${calcResult.fatorCons!==null?calcResult.fatorCons.toFixed(6):'null'}</b> · ageMult: <b>${calcResult.ageMult??'—'}</b> · AB: <b>${calcResult.ab!==null?calcResult.ab.toFixed(2):'null'}</b>${calcResult.missingInputs.length?` · Faltando: ${calcResult.missingInputs.join(', ')}`:''}</div>
     </div>
    </div>
 

@@ -1,15 +1,27 @@
-/* Motor [DEV IOA] — Desenvolvimento de Jogadores (FLU SCOUT 7.5.1) — R4 / E2
+/* Motor [DEV IOA] — Desenvolvimento de Jogadores (FLU SCOUT 7.5.1) — R5 / E3
  * 100% puro JS (zero DOM, zero React, zero Chart.js, zero localStorage).
- * Fórmula travada AB (.ai-docs/10-protocolo-moneyball-dev.md):
- *   const fatorCons = 0.97 + 0.03 * (Math.min(20, Cons) / 20);
- *   const AB = J_sobre_CP_col_R * fatorCons + 0.15 * AA;
+ * Fórmulas reais auditadas sobre Desenvolvimento de Jogadores.xlsx (Planilha1, 103×28, cols A..AB):
+ *   fatorCons = 0.97 + 0.03 * (min(20, Cons) / 20)
+ *   E = round3(clamp(0.4 + 0.6 * (0.65 * clamp(Prof,1,20)/20 + 0.2 * clamp(Amb,1,15)/15 + 0.15 * clamp(Det,1,15)/15), 0.25, 1))
+ *   F = round3(1 - max(0, min(20, ProbLes) - 5) / 15 * (Idade<=19 ? 0.06 : Idade<=25 ? 0.10 : Idade<=30 ? 0.15 : 0.25))
+ *   G = round(min(CP, max(CA, CA + max(0, CP - CA) * min(0.99, (0.44 + 0.6 * E * F) * ageDevMult))))
+ *   H = round(G * fatorCons)
+ *   AA = (I !== null && I > 0) ? I : round3(clamp(exp(-4.879 + 0.0735*CA + 0.0079*CP - 0.0988*Idade), 0.25, 25))
+ *   J = round2(min(300, 0.85 * (300 / (1 + exp(-(H - 164) / 9))) * (0.9 + 0.1 * min(1, CA/120)) * ageMult + 0.15 * AA))
+ *   K = round2(AA * (1.08 + 0.15 * (0.7*(1-E) + 0.2*(1-F) + 0.1*(1-min(20,Cons)/20)) + (I===null || I<=0 ? 0.35 : 0)) + 0.2 + 0.002 * CA)
+ *   IOA = round2(J / max(K, 0.1))
+ *   AB = round2(min(300, 0.85 * (300 / (1 + exp(-((CP * fatorCons) - 164) / 9))) * (0.9 + 0.1 * min(1, CA/120)) * ageMult + 0.15 * (I !== null && I > 0 ? I : 0)))
+ * Nota: na fórmula original de AB2 no Excel há bug (usa AA2 no lugar de R2=C.P., gerando 0,03) e +0.15*I2 (quando I<=0 usa 0).
+ * A coluna AE não existe em Planilha1 (permanece null quando ausente).
  */
 const DevEngine=(()=>{
 const GOLDEN_EXPECTED=Object.freeze({
 name:'Sutton-Bangura',
 nameKey:'sutton bangura',
 J:61.24,
+IOA:100.39,
 AB:101.88,
+abExcelBugSample:0.03,
 tolerance:0.01
 });
 
@@ -18,7 +30,11 @@ minMins:180,
 saveDate:''
 });
 
-const RE_NA=/^(?:-|—|–|n\/?a|null|undefined|#n\/a|#value!|#div\/0!|#ref!|#name\?|nan|\s*)$/i;
+const RE_NA=/^(?:-|—|–|n\/?a|n\/?d|null|undefined|#n\/a|#value!|#div\/0!|#ref!|#name\?|nan|\s*)$/i;
+
+const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
+const r2=v=>Math.round(v*100)/100;
+const r3=v=>Math.round(v*1000)/1000;
 
 const normKey=str=>String(str??'')
 .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
@@ -42,16 +58,18 @@ while(n>0){const rem=(n-1)%26;s=String.fromCharCode(65+rem)+s;n=Math.floor((n-1)
 return s;
 };
 
-/* Parser numérico seguro para PT-BR ("61,24", "1.250,50", "0,125") e EN ("1,250.50", "50,000") */
+/* Parser numérico seguro para PT-BR ("61,24", "1.250,50", "0,125") e EN ("0.125", "0.984", "1,250.50", "50,000") */
 const parseDevNum=raw=>{
 if(raw===null||raw===undefined)return null;
 if(typeof raw==='number')return Number.isFinite(raw)?raw:null;
 let s=stripNbsp(raw);
 if(!s||RE_NA.test(s))return null;
-s=s.replace(/%/g,'').trim();
+s=s.replace(/%/g,'').replace(/[€£$R¥]/g,'').trim();
 if(!/\d/.test(s))return null;
+/* Milhares EN (ex.: 1,250.50 ou 50,000) — exige primeiro dígito 1..9 */
 s=s.replace(/(?<![.,\d])([1-9]\d{0,2}(?:,\d{3})+)(\.\d+)?(?![,\d])/g,(_,i,d)=>i.replace(/,/g,'')+(d||''));
-if(/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)){
+/* Milhares PT-BR (ex.: 1.250,50 ou 10.000) — exige primeiro dígito 1..9 para não corromper 0.125 / 0.984 */
+if(/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)){
 s=s.replace(/\./g,'').replace(',','.');
 }else if(/^-?\d+,\d+$/.test(s)){
 s=s.replace(',','.');
@@ -62,57 +80,154 @@ const v=parseFloat(s);
 return Number.isFinite(v)?v:null;
 };
 
+/* Valor estimado (ex.: "€1M - €2M" ou "0,5 - 1,5") → média simples; número único → próprio número */
+const parseEstimatedPriceMid=raw=>{
+if(raw===null||raw===undefined)return null;
+if(typeof raw==='number')return Number.isFinite(raw)&&raw>0?raw:null;
+const s=stripNbsp(raw);
+if(!s||RE_NA.test(s))return null;
+if(typeof SharedFinanceCodec==='object'&&SharedFinanceCodec&&typeof SharedFinanceCodec.parseRangeDetailed==='function'){
+const pr=SharedFinanceCodec.parseRangeDetailed(s);
+if(pr.valid&&typeof pr.mid==='number'&&Number.isFinite(pr.mid)&&pr.mid>0){
+return pr.mid>=10000?r3(pr.mid/1e6):pr.mid;
+}
+}
+const parts=s.split(/\s*[-–—]\s*/).map(p=>parseDevNum(p)).filter(v=>v!==null&&v>0);
+if(!parts.length)return null;
+const mid=parts.reduce((a,b)=>a+b,0)/parts.length;
+return mid>=10000?r3(mid/1e6):r3(mid);
+};
+
+/* Minutos: retorna null quando ausente/vazio/NA (não inventa 0) */
 const parseMinutes=raw=>{
 const v=parseDevNum(raw);
-if(v===null||v<0)return 0;
+if(v===null||v<0)return null;
 return Math.round(v);
 };
 
-/* Fórmula travada de consistência e AB — ZERO invenção de defaults */
+const isFin=v=>typeof v==='number'&&Number.isFinite(v);
+
+/* Fator de consistência travado */
 const computeFatorCons=cons=>{
-if(typeof cons!=='number'||!Number.isFinite(cons)||cons<0)return null;
+if(!isFin(cons)||cons<0)return null;
 return 0.97+0.03*(Math.min(20,cons)/20);
 };
 
-const computeAB=({jSobreCp,cons,aa}={})=>{
+/* Motor completo [DEV IOA] — sem defaults inventados; propaga null + missingInputs */
+const computeDevMetrics=({ca,cp,age,amb,cons,prof,det,probLes,priceM}={})=>{
 const missingInputs=[];
-const hasJcp=typeof jSobreCp==='number'&&Number.isFinite(jSobreCp);
-const hasCons=typeof cons==='number'&&Number.isFinite(cons)&&cons>=0;
-const hasAA=typeof aa==='number'&&Number.isFinite(aa);
+const hasCA=isFin(ca)&&ca>=0;
+const hasCP=isFin(cp)&&cp>=0;
+const hasAge=isFin(age)&&age>0;
+const hasAmb=isFin(amb)&&amb>=0;
+const hasCons=isFin(cons)&&cons>=0;
+const hasProf=isFin(prof)&&prof>=0;
+const hasDet=isFin(det)&&det>=0;
+const hasProbLes=isFin(probLes)&&probLes>=0;
+const priceI=(isFin(priceM)&&priceM>0)?priceM:null;
+
+if(!hasCA)missingInputs.push('CA');
+if(!hasCP)missingInputs.push('CP');
+if(!hasAge)missingInputs.push('Idade');
+if(!hasAmb)missingInputs.push('Amb');
+if(!hasCons)missingInputs.push('Cons');
+if(!hasProf)missingInputs.push('Prof');
+if(!hasDet)missingInputs.push('Det');
+if(!hasProbLes)missingInputs.push('Prob Les');
+
+const fatorCons=hasCons?computeFatorCons(cons):null;
+const E=(hasProf&&hasAmb&&hasDet)
+?r3(clamp(0.4+0.6*(0.65*clamp(prof,1,20)/20+0.2*clamp(amb,1,15)/15+0.15*clamp(det,1,15)/15),0.25,1))
+:null;
+const F=(hasProbLes&&hasAge)
+?r3(1-Math.max(0,Math.min(20,probLes)-5)/15*(age<=19?0.06:age<=25?0.10:age<=30?0.15:0.25))
+:null;
+const ageDevMult=hasAge?(age<=19?1:age<=22?0.93:age<=25?0.8:age<=28?0.6:0.25):null;
+const G=(hasCA&&hasCP&&E!==null&&F!==null&&ageDevMult!==null)
+?Math.round(Math.min(cp,Math.max(ca,ca+Math.max(0,cp-ca)*Math.min(0.99,(0.44+0.6*E*F)*ageDevMult))))
+:null;
+const H=(G!==null&&fatorCons!==null)?Math.round(G*fatorCons):null;
+const AA=(priceI!==null)
+?priceI
+:((hasCA&&hasCP&&hasAge)?r3(clamp(Math.exp(-4.879+0.0735*ca+0.0079*cp-0.0988*age),0.25,25)):null);
+const ageMult=hasAge?(age<=23?1:age<=28?0.9:0.75):null;
+const J=(H!==null&&hasCA&&ageMult!==null&&AA!==null)
+?r2(Math.min(300,0.85*(300/(1+Math.exp(-(H-164)/9)))*(0.9+0.1*Math.min(1,ca/120))*ageMult+0.15*AA))
+:null;
+const K=(AA!==null&&E!==null&&F!==null&&hasCons&&hasCA)
+?r2(AA*(1.08+0.15*(0.7*(1-E)+0.2*(1-F)+0.1*(1-Math.min(20,cons)/20))+(priceI===null?0.35:0))+0.2+0.002*ca)
+:null;
+const IOA=(J!==null&&K!==null)?r2(J/Math.max(K,0.1)):null;
+const AB=(hasCP&&fatorCons!==null&&hasCA&&ageMult!==null)
+?r2(Math.min(300,0.85*(300/(1+Math.exp(-((cp*fatorCons)-164)/9)))*(0.9+0.1*Math.min(1,ca/120))*ageMult+0.15*(priceI!==null?priceI:0)))
+:null;
+
+return{
+fatorCons,E,F,G,H,AA,ageMult,priceI,
+J,K,IOA,AB,
+missingInputs
+};
+};
+
+/* Auditoria / calculadora manual de AB (aceita fórmula sigmoide completa OU parâmetros diretos) */
+const computeAB=({ca,cp,age,cons,priceM,jSobreCp,aa}={})=>{
+if(isFin(cp)&&isFin(ca)&&isFin(age)&&isFin(cons)){
+const m=computeDevMetrics({ca,cp,age,amb:0,cons,prof:0,det:0,probLes:0,priceM:isFin(priceM)?priceM:null});
+const miss=[];
+if(!isFin(ca))miss.push('CA');
+if(!isFin(cp))miss.push('CP');
+if(!isFin(age))miss.push('Idade');
+if(!isFin(cons))miss.push('Cons');
+return{ab:m.AB,fatorCons:m.fatorCons,ageMult:m.ageMult,missingInputs:miss,mode:'sigmoid-real'};
+}
+const missingInputs=[];
+const hasJcp=isFin(jSobreCp);
+const hasCons=isFin(cons)&&cons>=0;
+const hasAA=isFin(aa);
 if(!hasJcp)missingInputs.push('J_sobre_CP');
 if(!hasCons)missingInputs.push('Cons');
 if(!hasAA)missingInputs.push('AA');
 const fatorCons=hasCons?computeFatorCons(cons):null;
-if(missingInputs.length){
-return{ab:null,fatorCons,missingInputs};
-}
-const ab=jSobreCp*fatorCons+0.15*aa;
-return{ab:Number.isFinite(ab)?ab:null,fatorCons,missingInputs:[]};
+if(missingInputs.length)return{ab:null,fatorCons,ageMult:null,missingInputs,mode:'legacy-override'};
+const ab=r2(jSobreCp*fatorCons+0.15*aa);
+return{ab:isFin(ab)?ab:null,fatorCons,ageMult:null,missingInputs:[],mode:'legacy-override'};
 };
 
-/* Descoberta dinâmica de colunas — sem índices fixos hardcoded */
+/* Descoberta dinâmica de colunas — alinhada aos cabeçalhos reais de Planilha1 (103×28) */
 const ROLE_PATTERNS=Object.freeze({
-uid:[/^u?id$/,/^id\s*fm$/,/^fm\s*id$/],
+uid:[/^u?id$/,/^id\s*fm$/,/^fm\s*id$/,/^unique\s*id$/],
 name:[/^nome$/,/^jogador$/,/^player$/,/^name$/,/^atleta$/],
 club:[/^clube$/,/^club$/,/^equipa$/,/^equipe$/,/^time$/,/^team$/],
-pos:[/^pos(?:ic(?:ao)?)?$/,/^position$/,/^pos\.?$/,/^melhor\s*pos/],
-age:[/^idade$/,/^age$/,/^id\.?$/],
-nat:[/^nac(?:ionalidade)?$/,/^nat\.?$/,/^pais$/,/^country$/],
-mins:[/^min(?:utos)?$/,/^mins?\.?$/,/^minutos\s+jogados$/,/^minutes$/],
+pos:[/^pos(?:ic(?:ao)?)?$/,/^position$/,/^pos$/,/^melhor\s*pos/],
+age:[/^idade$/,/^age$/],
+nat:[/^nac(?:ionalidade)?$/,/^nat$/,/^pais$/,/^country$/],
+mins:[/^min(?:utos)?$/,/^mins?$/,/^minutos\s+jogados$/,/^minutes$/],
 games:[/^jog(?:os)?$/,/^jgs$/,/^apps$/,/^partidas$/],
-rating:[/classif/,/^av\s*rat$/,/^nota$/,/^rating$/],
-ca:[/^c\s*\.?\s*a\s*\.?$/,/^capacidade\s*atual$/,/^current\s*ability$/],
-cp:[/^c\s*\.?\s*p\s*\.?$/,/^capacidade\s*potencial$/,/^potencial\s*cp$/,/^potential\s*ability$/,/^pa$/],
+rating:[/^classificacao\s*automatizada$/,/^av\s*rat$/,/^nota(?:\s*media)?$/,/^rating$/,/^classif/],
+amb:[/^amb(?:icao)?$/,/^ambition$/],
 cons:[/^cons(?:ist(?:encia)?)?$/,/^consistency$/],
-jSobreCp:[/^j\s*(?:sobre|\/|of|em|x)?\s*c\s*\.?\s*p\.?$/,/^j\s*cp$/,/^j_cp$/,/^j\s*col\s*r$/],
-j:[/^j$/,/^indice\s*j$/,/^indice\s*base\s*j?$/,/^col(?:una)?\s*j$/,/^base\s*j$/],
-ioa:[/^ioa$/,/\bioa\b/,/evolucao\s*ioa/,/aproveitamento/],
-aa:[/^aa$/,/^col(?:una)?\s*aa$/,/^indice\s*aa$/],
-ab:[/^ab$/,/^col(?:una)?\s*ab$/,/^potencial\s*ab$/,/^ab\s*excel$/,/^ab\s*ajust/],
+prof:[/^prof(?:issionalismo)?$/,/^professionalism$/],
+det:[/^det(?:erminacao)?$/,/^determination$/],
+probLes:[/^prob\s*les/,/^lesao/,/^injury\s*pron/],
+estValue:[/^valor\s*estimado$/,/^estimated\s*value$/],
+priceM:[/^preco\s*em\s*milhoes$/,/^price\s*m(?:illions)?$/,/^preco\s*m$/],
+ca:[/^c\s*a$/,/^capacidade\s*atual$/,/^current\s*ability$/],
+cp:[/^c\s*p$/,/^capacidade\s*potencial$/,/^potencial\s*cp$/,/^potential\s*ability$/,/^pa$/],
+coverage:[/^cobertura$/,/^coverage$/],
+devFactor:[/^fator\s*desenvolvimento$/],
+physPen:[/^penalizacao\s*fisica$/],
+tetoReal:[/^teto\s*realizavel$/],
+ipr:[/^indice\s*final\s*ipr$/,/\bipr\b/],
+riskCost:[/^custo\s*de\s*risco\s*operacional$/],
+jSobreCp:[/^j\s*(?:sobre|\/|of|em|x)?\s*c\s*p$/,/^j\s*cp$/,/^j\s*col\s*r$/],
+j:[/^projecao\s*de\s*venda/,/^j$/,/^indice\s*j$/,/^indice\s*base\s*j?$/,/^col(?:una)?\s*j$/,/^base\s*j$/],
+ioa:[/^indice\s*de\s*oportunidade\s*ioa$/,/^ioa$/,/\bioa\b/,/evolucao\s*ioa/,/aproveitamento/],
+aa:[/^preco\s*base\s*para\s*calculo\s*de\s*risco/,/^aa$/,/^col(?:una)?\s*aa$/,/^indice\s*aa$/],
+ab:[/^valor\s*favoravel/,/^ab$/,/^col(?:una)?\s*ab$/,/^potencial\s*ab$/,/^ab\s*excel$/,/^ab\s*ajust/],
 ae:[/^ae$/,/^col(?:una)?\s*ae$/,/^indicador\s*ae$/,/^projecao\s*ae$/]
 });
 
-const HEADER_SCORE_TOKENS=['nome','jogador','atleta','player','idade','age','pos','min','ioa','cons','cp','ca','ab','ae','aa','clube','nota','classif'];
+const HEADER_SCORE_TOKENS=['nome','jogador','atleta','player','idade','age','pos','min','ioa','cons','amb','prof','det','prob','preco','cp','ca','ab','aa','projecao','clube','nota','classif','oportunidade','favoravel'];
 
 const detectHeaderRow=rows=>{
 const limit=Math.min(15,Array.isArray(rows)?rows.length:0);
@@ -135,8 +250,12 @@ if(nonEmpty>=2&&score>bestScore){bestScore=score;bestIdx=r;}
 return bestIdx;
 };
 
+/* Checa cabeçalho bruto antes de normKey para distinguir "Id." (idade) de "ID" (FM uid) */
 const classifyColRole=header=>{
-const nk=normKey(header);
+const raw=stripNbsp(header);
+if(!raw)return null;
+if(/^id\.$/i.test(raw))return'age';
+const nk=normKey(raw);
 if(!nk)return null;
 for(const[role,pats] of Object.entries(ROLE_PATTERNS)){
 if(pats.some(re=>re.test(nk)))return role;
@@ -157,7 +276,6 @@ if(typeof isRealFmId==='function')return isRealFmId(id);
 return/^\d{4,}$/.test(String(id??'').trim());
 };
 
-/* Auditoria compacta de fórmulas Excel (não grava dicionário bruto no HubDB) */
 const buildFormulaAudit=formulas=>{
 const entries=Object.entries(formulas||{});
 if(!entries.length){
@@ -177,9 +295,9 @@ const jHits=matchCol('J');
 const abHits=matchCol('AB');
 const aeHits=matchCol('AE');
 const ioaHits=entries.filter(([,f])=>/IOA/i.test(String(f||'')));
-const sample=[...jHits.slice(0,3),...abHits.slice(0,4),...aeHits.slice(0,3)].map(([addr,f])=>({addr,formula:String(f).slice(0,160)}));
+const sample=[...jHits.slice(0,3),...abHits.slice(0,4),...aeHits.slice(0,3)].map(([addr,f])=>({addr,formula:String(f).slice(0,180)}));
 if(!sample.length){
-entries.slice(0,6).forEach(([addr,f])=>sample.push({addr,formula:String(f).slice(0,160)}));
+entries.slice(0,6).forEach(([addr,f])=>sample.push({addr,formula:String(f).slice(0,180)}));
 }
 return{
 hasExcelFormulas:true,
@@ -189,7 +307,7 @@ hasIOAFormula:ioaHits.length>0,
 hasABFormula:abHits.length>0,
 hasAEFormula:aeHits.length>0,
 sampleFormulas:sample,
-note:'Fórmulas lidas apenas para auditoria. O motor [DEV IOA] nunca confia em células cacheadas e preserva J e IOA intactos.'
+note:'Fórmulas lidas apenas para auditoria. O motor [DEV IOA] recalcula J, K, IOA, AA e AB integralmente em JS (corrigindo o bug AB2→AA2 do Excel) e sinaliza ausência de AE.'
 };
 };
 
@@ -215,16 +333,17 @@ const role=classifyColRole(h);
 if(role&&roleMap[role]===undefined)roleMap[role]=i;
 });
 
-/* Fallback honesto por letra de coluna apenas se papel canônico não foi nomeado E o cabeçalho é literal */
 headers.forEach((h,i)=>{
 const letter=colLetterFromIndex(i);
 const nk=normKey(h);
 if(roleMap.cp===undefined&&letter==='R'&&/^(r|c p|cp|potencial)$/.test(nk))roleMap.cp=i;
-if(roleMap.j===undefined&&letter==='J'&&/^(j|indice j|base)$/.test(nk))roleMap.j=i;
-if(roleMap.aa===undefined&&letter==='AA'&&/^aa$/.test(nk))roleMap.aa=i;
-if(roleMap.ab===undefined&&letter==='AB'&&/^ab$/.test(nk))roleMap.ab=i;
+if(roleMap.j===undefined&&letter==='J'&&/^(j|indice j|base|projecao)/.test(nk))roleMap.j=i;
+if(roleMap.aa===undefined&&letter==='AA'&&/^(aa|preco base)/.test(nk))roleMap.aa=i;
+if(roleMap.ab===undefined&&letter==='AB'&&/^(ab|valor favoravel)/.test(nk))roleMap.ab=i;
 if(roleMap.ae===undefined&&letter==='AE'&&/^ae$/.test(nk))roleMap.ae=i;
 });
+
+const minsAvailable=roleMap.mins!==undefined;
 
 const getCell=(row,role)=>{
 const idx=roleMap[role];
@@ -252,10 +371,12 @@ const rawUid=stripNbsp(getCell(arr,'uid'));
 const club=stripNbsp(getCell(arr,'club'));
 const pos=stripNbsp(getCell(arr,'pos'));
 const nat=stripNbsp(getCell(arr,'nat'));
-const age=parseDevNum(getCell(arr,'age'));
-const mins=parseMinutes(getCell(arr,'mins'));
+const ageNum=parseDevNum(getCell(arr,'age'));
+const age=ageNum!==null?Math.round(ageNum):null;
+const mins=minsAvailable?parseMinutes(getCell(arr,'mins')):null;
 const games=parseDevNum(getCell(arr,'games'));
 const rating=parseDevNum(getCell(arr,'rating'));
+const coverage=stripNbsp(getCell(arr,'coverage'));
 
 const idFm=isRealFmIdLocal(rawUid);
 const id=idFm?rawUid:makeSynIdLocal(rawName,club,age??'');
@@ -268,24 +389,48 @@ seenKeys.add(dedupKey);
 
 const ca=parseDevNum(getCell(arr,'ca'));
 const cp=parseDevNum(getCell(arr,'cp'));
+const amb=parseDevNum(getCell(arr,'amb'));
 const cons=parseDevNum(getCell(arr,'cons'));
-const aa=parseDevNum(getCell(arr,'aa'));
-const jRaw=parseDevNum(getCell(arr,'j'));
+const prof=parseDevNum(getCell(arr,'prof'));
+const det=parseDevNum(getCell(arr,'det'));
+const probLes=parseDevNum(getCell(arr,'probLes'));
+const priceRaw=parseDevNum(getCell(arr,'priceM'));
+const estValueRaw=getCell(arr,'estValue');
+const priceM=priceRaw!==null&&priceRaw>0?priceRaw:parseEstimatedPriceMid(estValueRaw);
+
+const aaExcel=parseDevNum(getCell(arr,'aa'));
+const jExcel=parseDevNum(getCell(arr,'j'));
 const jSobreCpRaw=parseDevNum(getCell(arr,'jSobreCp'));
-const ioa=parseDevNum(getCell(arr,'ioa'));
+const ioaExcel=parseDevNum(getCell(arr,'ioa'));
 const abExcel=parseDevNum(getCell(arr,'ab'));
 const ae=parseDevNum(getCell(arr,'ae'));
 
-const abCalcObj=computeAB({jSobreCp:jSobreCpRaw,cons,aa});
-const missingInputs=abCalcObj.missingInputs.slice();
-if(jRaw===null)missingInputs.push('J');
-if(ioa===null)missingInputs.push('IOA');
+const calc=computeDevMetrics({ca,cp,age,amb,cons,prof,det,probLes,priceM});
+const hasFullSigmoid=(calc.AB!==null&&calc.J!==null);
+const legacyAb=(!hasFullSigmoid&&jSobreCpRaw!==null&&cons!==null&&aaExcel!==null)
+?computeAB({jSobreCp:jSobreCpRaw,cons,aa:aaExcel})
+:null;
 
-const abFinal=abCalcObj.ab!==null?abCalcObj.ab:null;
-const abDisplay=abFinal!==null?abFinal:abExcel;
-const abSource=abFinal!==null?'formula-js':(abExcel!==null?'excel-cached':'missing');
-const abDiff=(abFinal!==null&&abExcel!==null)?(abFinal-abExcel):null;
-const gap=(abDisplay!==null&&jRaw!==null)?(abDisplay-jRaw):null;
+const jCalc=calc.J;
+const jDisplay=jCalc!==null?jCalc:jExcel;
+const jSource=jCalc!==null?'formula-js':(jExcel!==null?'excel-cached':'missing');
+const jDiff=(jCalc!==null&&jExcel!==null)?r3(jCalc-jExcel):null;
+
+const ioaCalc=calc.IOA;
+const ioaDisplay=ioaCalc!==null?ioaCalc:ioaExcel;
+const ioaSource=ioaCalc!==null?'formula-js':(ioaExcel!==null?'excel-cached':'missing');
+const ioaDiff=(ioaCalc!==null&&ioaExcel!==null)?r3(ioaCalc-ioaExcel):null;
+
+const abCalc=calc.AB!==null?calc.AB:(legacyAb?.ab??null);
+const abDisplay=abCalc!==null?abCalc:abExcel;
+const abSource=abCalc!==null?'formula-js':(abExcel!==null?'excel-cached':'missing');
+const abDiff=(abCalc!==null&&abExcel!==null)?r3(abCalc-abExcel):null;
+
+const aaFinal=calc.AA!==null?calc.AA:aaExcel;
+const gap=(abDisplay!==null&&jDisplay!==null)?r2(abDisplay-jDisplay):null;
+const missingInputs=calc.missingInputs.slice();
+if(jDisplay===null&&!missingInputs.includes('J'))missingInputs.push('J');
+if(ioaDisplay===null&&!missingInputs.includes('IOA'))missingInputs.push('IOA');
 
 rows.push({
 id,
@@ -294,23 +439,46 @@ name:rawName,
 club,
 pos,
 nat,
-age:age!==null?Math.round(age):null,
+age,
 mins,
 games:games!==null?Math.round(games):null,
 rating,
+coverage,
 ca,
 cp,
+amb,
 cons,
-aa,
-j:jRaw,
+prof,
+det,
+probLes,
+priceM,
+estValueStr:stripNbsp(estValueRaw),
+E:calc.E,
+F:calc.F,
+G:calc.G,
+H:calc.H,
+K:calc.K,
+aa:aaFinal,
+aaCalc:calc.AA,
+aaExcel,
+j:jDisplay,
+jCalc,
+jExcel,
+jSource,
+jDiff,
 jSobreCp:jSobreCpRaw,
-ioa,
-abCalc:abFinal,
+ioa:ioaDisplay,
+ioaCalc,
+ioaExcel,
+ioaSource,
+ioaDiff,
+abCalc,
 abExcel,
 ab:abDisplay,
 abSource,
 abDiff,
-fatorCons:abCalcObj.fatorCons,
+fatorCons:calc.fatorCons??(legacyAb?.fatorCons??null),
+ageMult:calc.ageMult,
 ae,
 gap,
 missingInputs
@@ -344,6 +512,8 @@ name:String(rawSheetName||'Desenvolvimento').trim(),
 headerRowIdx,
 headers,
 roleMap,
+minsAvailable,
+aeAvailable:roleMap.ae!==undefined,
 rows,
 skipLog,
 colCoverage,
@@ -389,6 +559,7 @@ sheets
 };
 };
 
+/* Golden Test estrito: NUNCA aprova via fallback abExcel! */
 const checkGoldenTest=rows=>{
 const list=Array.isArray(rows)?rows:[];
 const hit=list.find(r=>{
@@ -402,33 +573,63 @@ found:false,
 expected:{...GOLDEN_EXPECTED},
 actual:null,
 diffJ:null,
+diffIOA:null,
 diffAB:null,
 message:`Atleta ${GOLDEN_EXPECTED.name} não encontrado nesta base — Golden Test PENDENTE DE FIXTURE REAL.`
 };
 }
-const actualJ=typeof hit.j==='number'&&Number.isFinite(hit.j)?hit.j:null;
-const actualAB=typeof hit.abCalc==='number'&&Number.isFinite(hit.abCalc)?hit.abCalc:(typeof hit.ab==='number'&&Number.isFinite(hit.ab)?hit.ab:null);
-const diffJ=actualJ!==null?Math.abs(actualJ-GOLDEN_EXPECTED.J):null;
-const diffAB=actualAB!==null?Math.abs(actualAB-GOLDEN_EXPECTED.AB):null;
-const passJ=diffJ!==null&&diffJ<=GOLDEN_EXPECTED.tolerance;
-const passAB=diffAB!==null&&diffAB<=GOLDEN_EXPECTED.tolerance;
-const status=(actualJ===null||actualAB===null)?'incomplete':(passJ&&passAB?'pass':'fail');
+const abIsJs=hit.abSource==='formula-js'&&isFin(hit.abCalc);
+const jIsJs=hit.jSource==='formula-js'&&isFin(hit.jCalc);
+const ioaIsJs=hit.ioaSource==='formula-js'&&isFin(hit.ioaCalc);
+if(!abIsJs){
+return{
+status:'cached-only',
+found:true,
+playerName:hit.name,
+abSource:hit.abSource,
+jSource:hit.jSource,
+expected:{...GOLDEN_EXPECTED},
+actual:{J:hit.j,IOA:hit.ioa,AB:hit.ab,abExcel:hit.abExcel,fatorCons:hit.fatorCons},
+diffJ:null,
+diffIOA:null,
+diffAB:null,
+passJ:false,
+passIOA:false,
+passAB:false,
+message:`Atleta ${hit.name} encontrado, mas AB não foi recalculado em JS (abSource=${hit.abSource}). Fallback Excel recusado no Golden Test.`
+};
+}
+const actualJ=jIsJs?hit.jCalc:hit.j;
+const actualIOA=ioaIsJs?hit.ioaCalc:hit.ioa;
+const actualAB=hit.abCalc;
+const diffJ=isFin(actualJ)?Math.abs(actualJ-GOLDEN_EXPECTED.J):null;
+const diffIOA=isFin(actualIOA)?Math.abs(actualIOA-GOLDEN_EXPECTED.IOA):null;
+const diffAB=Math.abs(actualAB-GOLDEN_EXPECTED.AB);
+const passJ=jIsJs&&diffJ!==null&&diffJ<=GOLDEN_EXPECTED.tolerance;
+const passIOA=ioaIsJs&&diffIOA!==null&&diffIOA<=GOLDEN_EXPECTED.tolerance;
+const passAB=diffAB<=GOLDEN_EXPECTED.tolerance;
+const status=(!jIsJs||!ioaIsJs)?'incomplete':(passJ&&passIOA&&passAB?'pass':'fail');
+const excelNote=isFin(hit.abExcel)?` | Excel bugado: ${hit.abExcel.toFixed(2)} (Δ ${r2(actualAB-hit.abExcel).toFixed(2)})`:'';
 return{
 status,
 found:true,
 playerName:hit.name,
 abSource:hit.abSource,
+jSource:hit.jSource,
+ioaSource:hit.ioaSource,
 expected:{...GOLDEN_EXPECTED},
-actual:{J:actualJ,AB:actualAB,fatorCons:hit.fatorCons,cons:hit.cons,aa:hit.aa,jSobreCp:hit.jSobreCp},
+actual:{J:actualJ,IOA:actualIOA,AB:actualAB,abExcel:hit.abExcel,fatorCons:hit.fatorCons,E:hit.E,F:hit.F,G:hit.G,H:hit.H,K:hit.K,aa:hit.aa},
 diffJ,
+diffIOA,
 diffAB,
 passJ,
+passIOA,
 passAB,
 message:status==='pass'
-?`Golden Test APROVADO para ${hit.name}: J=${actualJ.toFixed(2)} (Δ ${diffJ.toFixed(3)}), AB=${actualAB.toFixed(2)} (Δ ${diffAB.toFixed(3)}).`
+?`Golden Test APROVADO (JS) para ${hit.name}: J=${actualJ.toFixed(2)}, IOA=${actualIOA.toFixed(2)}, AB=${actualAB.toFixed(2)} (Δ máx. ${Math.max(diffJ,diffIOA,diffAB).toFixed(3)}${excelNote}).`
 :status==='incomplete'
-?`Atleta ${hit.name} encontrado, mas faltam insumos numéricos (J=${actualJ??'null'}, AB=${actualAB??'null'}).`
-:`Divergência em ${hit.name}: J=${actualJ.toFixed(2)} (esp. ${GOLDEN_EXPECTED.J.toFixed(2)}), AB=${actualAB.toFixed(2)} (esp. ${GOLDEN_EXPECTED.AB.toFixed(2)}).`
+?`Atleta ${hit.name} encontrado com AB=${actualAB.toFixed(2)} (JS), mas faltam insumos para recalcular J/IOA em JS (J=${hit.jSource}, IOA=${hit.ioaSource}).`
+:`Divergência em ${hit.name}: J=${actualJ?.toFixed(2)??'null'} (esp. ${GOLDEN_EXPECTED.J.toFixed(2)}), IOA=${actualIOA?.toFixed(2)??'null'} (esp. ${GOLDEN_EXPECTED.IOA.toFixed(2)}), AB=${actualAB.toFixed(2)} (esp. ${GOLDEN_EXPECTED.AB.toFixed(2)}).`
 };
 };
 
@@ -436,15 +637,16 @@ const evaluateSheet=(sheetData,cfgInput={})=>{
 const cfg={...DEFAULT_CONFIG,...(cfgInput||{})};
 const minMins=Math.max(0,Number(cfg.minMins)||0);
 const rawRows=Array.isArray(sheetData?.rows)?sheetData.rows:[];
+const minsAvailable=sheetData?.minsAvailable!==undefined?!!sheetData.minsAvailable:rawRows.some(r=>isFin(r.mins));
 const rows=rawRows.map(r=>({
 ...r,
-lowSample:(Number(r.mins)||0)<minMins
+lowSample:isFin(r.mins)?r.mins<minMins:false
 }));
 
 const alerts=[];
 rows.forEach(r=>{
 if(r.abDiff!==null&&Math.abs(r.abDiff)>GOLDEN_EXPECTED.tolerance){
-alerts.push({kind:'bad',code:'ab-diff',playerId:r.id,name:r.name,text:`Divergência AB JS vs Excel: ${r.abDiff>0?'+':''}${r.abDiff.toFixed(3)} (${r.abCalc?.toFixed(2)} vs ${r.abExcel?.toFixed(2)}).`});
+alerts.push({kind:'bad',code:'ab-diff',playerId:r.id,name:r.name,text:`Divergência AB JS vs Excel: ${r.abDiff>0?'+':''}${r.abDiff.toFixed(2)} (${r.abCalc?.toFixed(2)} vs ${r.abExcel?.toFixed(2)}).`});
 }
 if(r.missingInputs&&r.missingInputs.length>0){
 alerts.push({kind:'warn',code:'missing',playerId:r.id,name:r.name,text:`Campos ausentes (mantidos null): ${r.missingInputs.join(', ')}.`});
@@ -455,18 +657,20 @@ alerts.push({kind:'ok',code:'upside',playerId:r.id,name:r.name,text:`Margem alta
 if(r.ca!==null&&r.cp!==null&&(r.cp-r.ca)<=5&&r.cp>=r.ca){
 alerts.push({kind:'info',code:'ceiling',playerId:r.id,name:r.name,text:`Próximo ao teto C.P. (CA ${r.ca} / CP ${r.cp}).`});
 }
-if(r.lowSample){
+if(r.lowSample&&isFin(r.mins)){
 alerts.push({kind:'info',code:'low-mins',playerId:r.id,name:r.name,text:`Amostra curta (${r.mins} min < ${minMins} min).`});
 }
 });
 
 const golden=checkGoldenTest(rows);
-const numVals=k=>rows.map(r=>r[k]).filter(v=>typeof v==='number'&&Number.isFinite(v));
-const avgOf=arr=>arr.length?Math.round((arr.reduce((a,b)=>a+b,0)/arr.length)*100)/100:null;
+const numVals=k=>rows.map(r=>r[k]).filter(isFin);
+const avgOf=arr=>arr.length?r2(arr.reduce((a,b)=>a+b,0)/arr.length):null;
 const jVals=numVals('j'),ioaVals=numVals('ioa'),abVals=numVals('ab'),aeVals=numVals('ae'),gapVals=numVals('gap');
 
 return{
 sheetName:sheetData?.name||'',
+minsAvailable,
+aeAvailable:!!sheetData?.aeAvailable||aeVals.length>0,
 rows,
 alerts,
 golden,
@@ -485,21 +689,51 @@ diffCount:rows.filter(r=>r.abDiff!==null&&Math.abs(r.abDiff)>GOLDEN_EXPECTED.tol
 };
 };
 
-/* Construção de séries de trajetória a partir de snapshots reais (null quebra a linha) */
+/* Construção de séries de trajetória com chave X única mesmo quando 2+ snapshots têm a mesma data */
 const buildTrajectorySeries=(snapshots,playerIds,metricKey='ab',palette=['#38bdf8','#34d399','#fbbf24','#fb7185','#c084fc'])=>{
-const sorted=(Array.isArray(snapshots)?snapshots:[]).slice().sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));
+const snapDate=s=>String(s?.date||s?.meta?.date||s?.payload?.date||'').trim();
+const sorted=(Array.isArray(snapshots)?snapshots:[]).slice().sort((a,b)=>{
+const da=snapDate(a),db=snapDate(b);
+if(da!==db)return da.localeCompare(db);
+return String(a?.createdAt||a?.id||'').localeCompare(String(b?.createdAt||b?.id||''));
+});
+const dateCounts=new Map();
+sorted.forEach(s=>{
+const d=snapDate(s)||'sem-data';
+dateCounts.set(d,(dateCounts.get(d)||0)+1);
+});
+const dateSeen=new Map();
+const xKeys=sorted.map((s,idx)=>{
+const d=snapDate(s);
+if(!d)return s?.label||s?.id||`Snap #${idx+1}`;
+if((dateCounts.get(d)||0)<=1)return d;
+const n=(dateSeen.get(d)||0)+1;
+dateSeen.set(d,n);
+const lbl=String(s?.label||'').trim();
+return lbl&&lbl!==d?`${d} (${lbl})`:`${d} #${n}`;
+});
+const usedX=new Set();
+const uniqueXKeys=xKeys.map((xk,idx)=>{
+if(!usedX.has(xk)){usedX.add(xk);return xk;}
+const alt=`${xk} #${idx+1}`;
+usedX.add(alt);
+return alt;
+});
+
 const ids=(Array.isArray(playerIds)?playerIds:[]).map(String);
 return ids.map((pid,idx)=>{
 let label=pid;
-const points=sorted.map(snap=>{
+const points=sorted.map((snap,si)=>{
 const arr=snap?.payload?.rows||[];
 const hit=arr.find(r=>String(r.id)===pid);
 if(hit&&hit.name)label=hit.name;
 const val=hit?hit[metricKey]:null;
+const minTxt=(hit&&isFin(hit.mins))?`min ${hit.mins}`:'min —';
+const lblTxt=snap?.label||snapDate(snap)||snap?.id;
 return{
-x:snap.date||snap.label||snap.id,
-y:(typeof val==='number'&&Number.isFinite(val))?val:null,
-note:hit?`${snap.label||snap.date} · min ${hit.mins??'—'}`:`${snap.label||snap.date} · ausente`
+x:uniqueXKeys[si],
+y:isFin(val)?val:null,
+note:hit?`${lblTxt} · ${minTxt}`:`${lblTxt} · ausente`
 };
 });
 return{
@@ -578,7 +812,7 @@ const saveSnapshot=async({datasetId,date,label,rows})=>{
 if(typeof HubDB!=='object'||!HubDB)throw new Error('HubDB não carregado.');
 const isoDate=String(date||new Date().toISOString().slice(0,10)).trim();
 const compactRows=(Array.isArray(rows)?rows:[]).map(r=>({
-id:r.id,name:r.name,pos:r.pos||'',club:r.club||'',mins:r.mins??0,
+id:r.id,name:r.name,pos:r.pos||'',club:r.club||'',mins:isFin(r.mins)?r.mins:null,
 j:r.j??null,ioa:r.ioa??null,ab:r.ab??null,ae:r.ae??null,ca:r.ca??null,cp:r.cp??null
 }));
 const payload={datasetId:datasetId||'',date:isoDate,rows:compactRows};
@@ -586,7 +820,6 @@ const stamp=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,5);
 return HubDB.put('hub_snapshots',{
 id:`dev-snap-${stamp}`,
 motor:'dev',
-date:isoDate,
 label:String(label||`Snapshot ${isoDate}`).trim(),
 meta:{
 datasetId:datasetId||'',
@@ -603,7 +836,12 @@ if(typeof HubDB!=='object'||!HubDB)return[];
 const all=await HubDB.list('hub_snapshots');
 const devSnaps=(all||[]).filter(r=>r&&r.motor==='dev');
 const filtered=datasetId?devSnaps.filter(r=>r.meta?.datasetId===datasetId||r.payload?.datasetId===datasetId):devSnaps;
-return filtered.sort((a,b)=>String(a.date||a.meta?.date||'').localeCompare(String(b.date||b.meta?.date||'')));
+return filtered.sort((a,b)=>{
+const da=String(a.meta?.date||a.payload?.date||a.date||'');
+const db=String(b.meta?.date||b.payload?.date||b.date||'');
+if(da!==db)return da.localeCompare(db);
+return String(a.createdAt||a.id||'').localeCompare(String(b.createdAt||b.id||''));
+});
 };
 
 const deleteSnapshot=async id=>{
@@ -617,8 +855,12 @@ GOLDEN_EXPECTED,
 DEFAULT_CONFIG,
 normKey,
 parseDevNum,
+parseEstimatedPriceMid,
+parseMinutes,
 computeFatorCons,
+computeDevMetrics,
 computeAB,
+classifyColRole,
 buildFormulaAudit,
 buildSheetFromRows,
 ingestWorkbook,

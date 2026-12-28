@@ -101,7 +101,7 @@
 .dev-leg-sw{width:10px;height:10px;border-radius:999px;display:inline-block}
 
 /* Modal */
-.dev-modal-bg{position:fixed;inset:0;z-index:1200;background:rgba(4,6,12,0.82);display:flex;align-items:center;justify-content:center;padding:14px}
+.dev-modal-bg{position:fixed;inset:0;z-index:55;background:rgba(4,6,12,0.82);display:flex;align-items:center;justify-content:center;padding:14px}
 .dev-modal{width:min(940px,100%);max-height:92vh;overflow-y:auto;border-radius:16px;background:#101420;border:1px solid rgba(255,255,255,0.14);padding:18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 64px rgba(0,0,0,0.6)}
 .dev-modal-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 
