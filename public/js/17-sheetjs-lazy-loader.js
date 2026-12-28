@@ -154,17 +154,31 @@ return m?m[1]:'';
 };
 
 const extractSheetMatrixAndFormulas=(XLSX,ws)=>{
-const range=ws&&ws['!ref']?XLSX.utils.decode_range(ws['!ref']):null;
-if(!range)return{rows:[],formulas:{},ref:''};
-const rowCount=range.e.r-range.s.r+1;
-const colCount=range.e.c-range.s.c+1;
+if(!ws||typeof ws!=='object')return{rows:[],formulas:{},ref:''};
+let minR=Infinity,maxR=-1,minC=Infinity,maxC=-1;
+const keys=Object.keys(ws);
+for(let i=0;i<keys.length;i++){
+const k=keys[i];
+if(!k||k[0]==='!')continue;
+const cell=ws[k];
+if(!cell||(cell.f===undefined&&cell.v===undefined&&cell.w===undefined))continue;
+const pos=XLSX.utils.decode_cell(k);
+if(!pos||pos.r<0||pos.c<0)continue;
+if(pos.r<minR)minR=pos.r;
+if(pos.r>maxR)maxR=pos.r;
+if(pos.c<minC)minC=pos.c;
+if(pos.c>maxC)maxC=pos.c;
+}
+if(maxR<minR||maxC<minC)return{rows:[],formulas:{},ref:''};
+const rowCount=maxR-minR+1;
+const colCount=maxC-minC+1;
 const rows=[];
 const formulas={};
 for(let r=0;r<rowCount;r++){
 const row=[];
-const absR=range.s.r+r;
+const absR=minR+r;
 for(let c=0;c<colCount;c++){
-const absC=range.s.c+c;
+const absC=minC+c;
 const addr=XLSX.utils.encode_cell({r:absR,c:absC});
 const cell=ws[addr];
 if(!cell){row.push(null);continue;}
@@ -181,7 +195,24 @@ row.push(null);
 }
 rows.push(row);
 }
-return{rows,formulas,ref:ws['!ref']||''};
+const realRef=XLSX.utils.encode_range({s:{r:minR,c:minC},e:{r:maxR,c:maxC}});
+return{rows,formulas,ref:realRef};
+};
+
+const decodeDelimitedBuffer=buf=>{
+if(typeof TextDecoder==='function'){
+const u8=buf instanceof Uint8Array?buf:new Uint8Array(buf);
+let text=new TextDecoder('utf-8',{fatal:false}).decode(u8);
+let encoding='utf-8';
+if(text.includes('\uFFFD')){
+try{
+text=new TextDecoder('windows-1252').decode(u8);
+encoding='windows-1252';
+}catch(e){}
+}
+return{text,encoding};
+}
+return{text:'',encoding:'utf-8'};
 };
 
 const readWorkbook=async(file,opts={})=>{
@@ -190,7 +221,16 @@ const fileName=String(file.name||'planilha');
 const fileSize=typeof file.size==='number'?file.size:0;
 const ext=getExt(fileName);
 if(ext==='csv'||ext==='tsv'||ext==='txt'){
-const text=await file.text();
+let text='';
+let encoding='utf-8';
+if(typeof file.arrayBuffer==='function'&&typeof TextDecoder==='function'){
+const buf=await file.arrayBuffer();
+const dec=decodeDelimitedBuffer(buf);
+text=dec.text;
+encoding=dec.encoding;
+}else{
+text=await file.text();
+}
 const forced=ext==='tsv'?'\t':null;
 const parsed=parseDelimitedText(text,forced);
 const baseName=fileName.replace(/\.[^.]+$/,'').trim()||'Importação CSV';
@@ -198,6 +238,7 @@ return{
 fileName,
 fileSize,
 ext,
+encoding,
 sourceType:'delimited',
 delimiter:parsed.delimiter,
 sheetNames:[baseName],

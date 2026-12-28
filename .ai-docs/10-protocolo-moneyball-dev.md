@@ -46,6 +46,8 @@
 |---|---:|---:|---:|
 | **Sutton-Bangura** | **`61,24`** | **`101,88`** | `±0,01` |
 
+> **Nota R4 (`2026-12-27`):** `Desenvolvimento de Jogadores.xlsx` não está presente neste repositório/workspace. O Golden Test permanece com status honesto **`PENDENTE DE FIXTURE REAL`** em `DevEngine.checkGoldenTest` e na aba **Auditoria & Golden Test** até importação da planilha real.
+
 - **Tratamento de `null` / campos vazios (Lei #4):** colunas vazias, `"-"` ou não-numéricas retornam `null` / `'—'` explícito. **Zero fallback numérico inventado.**
 
 ---
@@ -62,7 +64,7 @@ Nenhum gráfico usa Chart.js, D3 ou canvas externo. Todos os 9 gráficos origina
 | 5 | Distribuição por posição / cluster | `BeeswarmPositionSVG` | Existente (`09-views-perf-modals.js`) |
 | 6 | Curva Idade × Retorno / Matriz de métricas | `AgingCurveSVG` / `HyperBarMatrix` | Existentes (`09` / `12`) |
 | 7 | Waterfall de impacto salarial / financeiro | **`WaterfallBridgeSVG`** *(novo)* | Planejado (`R5`) |
-| 8 | Linha de trajetória / projeção `IOA`/`AB` | **`TrajectoryLineSVG`** *(novo)* | Planejado (`R4`) |
+| 8 | Linha de trajetória / projeção `IOA`/`AB` | **`TrajectoryLineSVG`** *(novo)* | **Implementado (`R4` · `22-dev-charts-svg.js`)** |
 | 9 | Donut de composição / share | **`RingDonutSVG`** *(novo)* | Planejado (`R5`) |
 
 ### Contratos dos 3 Novos Primitivos SVG Planejados (R4–R5)

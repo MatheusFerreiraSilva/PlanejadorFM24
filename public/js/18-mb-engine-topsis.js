@@ -166,9 +166,9 @@ if(/\b(time|equipe|clubes?\s+estat|team\s+stat)/i.test(k))return'Time Estatísti
 return null;
 };
 
-/* Corrige armadilha EN vírgula-milhares ("£ 50,000" -> 50000) sem alterar 01-core-utils-parsers.js */
+/* Corrige armadilha EN vírgula-milhares ("£ 50,000" -> 50000) preservando decimais PT-BR ("0,125", "0,350") */
 const preprocessEnThousands=str=>{
-return str.replace(/\b(\d{1,3}(?:,\d{3})+)(\.\d+)?\b/g,(_,intPart,decPart)=>{
+return str.replace(/(?<![.,\d])([1-9]\d{0,2}(?:,\d{3})+)(\.\d+)?(?![,\d])/g,(_,intPart,decPart)=>{
 return intPart.replace(/,/g,'')+(decPart||'');
 });
 };
@@ -182,6 +182,14 @@ return{value:raw,valid:true,reason:null,currency:null,period:null};
 const s=stripNbsp(raw);
 if(!s)return{value:null,valid:false,reason:'empty',currency:null,period:null};
 if(RE_NA_MB.test(s))return{value:null,valid:false,reason:'na',currency:null,period:null};
+const enDec=s.match(/(?<![.,\d])(-?\s*)([1-9]\d{0,2}(?:,\d{3})+\.\d+)(?![,\d])/);
+if(enDec&&!/(?:[mM]ilh|[mM]illion|[mM][iI]\b|[mM]il\b|[mMkK]\b)/.test(s)){
+const currency=typeof SharedFinanceCodec==='object'&&SharedFinanceCodec?.detectCurrency?SharedFinanceCodec.detectCurrency(s):null;
+const period=typeof SharedFinanceCodec==='object'&&SharedFinanceCodec?.detectPeriod?SharedFinanceCodec.detectPeriod(s):null;
+const neg=/^\s*(?:-\s*[R$€£¥\s]*\d|[R$€£¥\s]*-\s*\d)/.test(s)?-1:1;
+const v=parseFloat(enDec[2].replace(/,/g,''));
+if(Number.isFinite(v))return{value:neg*v,valid:true,reason:null,currency,period};
+}
 const pre=preprocessEnThousands(s);
 if(typeof SharedFinanceCodec==='object'&&SharedFinanceCodec?.parseMoneyDetailed){
 const res=SharedFinanceCodec.parseMoneyDetailed(pre);
@@ -296,12 +304,12 @@ mins:[/^min(?:utos)?$/,/^mins?\.?$/,/^minutos\s+jogados$/,/^minutes$/],
 games:[/^jog(?:os)?$/,/^jgs$/,/^apps$/,/^partidas$/],
 wage:[/sal[aá]r/,/^wage/,/^ordenad/],
 value:[/valor\s*(?:de\s*transf|est|merc)?/,/^value/,/^pre[cç]o/,/^price/],
-exp:[/expir/,/contrat/,/contrato/,/^exp$/,/^fim\s+cont/,/^vence/,/^t[eé]rmino/],
+exp:[/expir/,/fim\s*cont/,/t[eé]rmino/,/vence/,/data\s*final/,/^exp$/,/^fim$/,/\bcontrat/],
 height:[/altur/,/^height/],
 foot:[/^p[eé]\s*pref/,/^foot/,/^preferred\s*foot/],
 ga:[/^g\s*\+\s*a$/,/^g\/a$/,/^part.*gols/,/^contrib.*gol/],
 goals:[/^gols?$/,/^gls$/,/^goals?$/],
-assists:[/^ass?(?:ist)?s?\.?$/,/^ast$/],
+assists:[/^ass?(?:ist)?s?\.?$/,/^ast$/,/\bassistenc/],
 rating:[/classif/,/^av\s*rat$/,/^nota$/,/^clm$/,/^rating$/],
 topsis_excel:[/topsis/,/score\s*excel/,/pontua[cç][aã]o\s*final/]
 });
@@ -339,6 +347,7 @@ const nk=normKey(header);
 if(!nk)return null;
 for(const[role,pats] of Object.entries(ROLE_PATTERNS)){
 if(isTeamSheet&&role==='club')continue;
+if(role==='exp'&&/\b(tipo|situac|status)\b/.test(nk)&&!/\b(expir|fim|termin|venc|data\s*final)\b/.test(nk))continue;
 if(pats.some(re=>re.test(nk)))return role;
 }
 return null;
@@ -533,6 +542,10 @@ const role=Object.entries(roleMap).find(([,idx])=>idx===i)?.[0]||null;
 return{idx:i,letter:colLetterFromIndex(i),header:h,key:headerKeys[i],role,nonNull,total:dataRows.length,pct,allNull:dataRows.length>0&&nonNull===0};
 });
 
+const localSheetRef={
+headers,
+formulas:formulas||{}
+};
 const sheetObj={
 name:canonical,
 sourceName:String(rawSheetName||canonical),
@@ -544,11 +557,10 @@ rows:dataRows,
 skipLog,
 colCoverage,
 detectedCurrency,
-detectedPeriod,
-formulas:formulas||{}
+detectedPeriod
 };
-sheetObj.topsisModel=readTopsisModel(sheetObj);
-sheetObj.minColsAudit=auditMinColumns(sheetObj);
+sheetObj.topsisModel=readTopsisModel(localSheetRef);
+sheetObj.minColsAudit=auditMinColumns(localSheetRef);
 return sheetObj;
 };
 
@@ -671,6 +683,14 @@ const winsorZ=Number.isFinite(Number(cfg.winsorZ))&&Number(cfg.winsorZ)>0?Number
 const colStats={};
 const winsorLog=[];
 
+/* Pool estatístico elegível (!lowSample quando >= 2, senão fallback transparente para toda a aba) */
+const minMinsCfg=Number(cfg.minMins)||0;
+const eligibleMask=rows.map(r=>!!sheetData?.isTeam||(r.mins>=minMinsCfg));
+const eligibleCount=eligibleMask.filter(Boolean).length;
+const useEligiblePool=eligibleCount>=2;
+const statsPool=useEligiblePool?'eligible':'all-fallback';
+const inPool=ri=>useEligiblePool?eligibleMask[ri]:true;
+
 /* Winsorização ±3σ + normalização vetorial por coluna */
 const colDir={};
 for(const pil of pillars){
@@ -678,9 +698,18 @@ for(const c of (assignments[pil.id]||[])){if(!colDir[c])colDir[c]=pil.dir==='cos
 }
 
 for(const col of usedCols){
-const rawVals=rows.map(r=>r.metrics?.[col]).filter(v=>typeof v==='number'&&Number.isFinite(v));
-if(!rawVals.length){colStats[col]={skipped:true,reason:'all-null'};continue;}
-const{mean,std}=calcMeanStd(rawVals);
+const poolVals=[];
+const allRawVals=[];
+rows.forEach((r,ri)=>{
+const v=r.metrics?.[col];
+if(typeof v==='number'&&Number.isFinite(v)){
+allRawVals.push(v);
+if(inPool(ri))poolVals.push(v);
+}
+});
+const statVals=poolVals.length>=2?poolVals:allRawVals;
+if(!allRawVals.length){colStats[col]={skipped:true,reason:'all-null'};continue;}
+const{mean,std}=calcMeanStd(statVals);
 const isCost=colDir[col]==='cost';
 const loBound=cfg.winsorEnabled&&std>0?mean-winsorZ*std:-Infinity;
 const hiBound=cfg.winsorEnabled&&std>0?mean+winsorZ*std:Infinity;
@@ -692,13 +721,13 @@ let wv=v;
 if(cfg.winsorEnabled&&std>0){
 if(v>hiBound){
 wv=hiBound;
-winsorLog.push({name:r.name,col,raw:v,capped:wv,bound:'+'+winsorZ+'σ',dir:colDir[col]});
+winsorLog.push({id:r.id,name:r.name,col,raw:v,capped:wv,bound:'+'+winsorZ+'σ',dir:colDir[col]});
 }else if(isCost&&v<loBound){
 wv=loBound;
-winsorLog.push({name:r.name,col,raw:v,capped:wv,bound:'-'+winsorZ+'σ',dir:colDir[col]});
+winsorLog.push({id:r.id,name:r.name,col,raw:v,capped:wv,bound:'-'+winsorZ+'σ',dir:colDir[col]});
 }else if(!isCost&&v<loBound){
 wv=loBound;
-winsorLog.push({name:r.name,col,raw:v,capped:wv,bound:'-'+winsorZ+'σ',dir:colDir[col]});
+winsorLog.push({id:r.id,name:r.name,col,raw:v,capped:wv,bound:'-'+winsorZ+'σ',dir:colDir[col]});
 }
 }
 return wv;
@@ -708,7 +737,9 @@ const validW=wVals.filter(v=>v!==null);
 const minW=Math.min(...validW);
 const shift=minW<0?-minW:0;
 const shifted=wVals.map(v=>v===null?null:v+shift);
-const sumSq=shifted.reduce((acc,v)=>v===null?acc:acc+v*v,0);
+let sumSq=0;
+shifted.forEach((v,ri)=>{if(v!==null&&inPool(ri))sumSq+=v*v;});
+if(sumSq<1e-12){sumSq=shifted.reduce((acc,v)=>v===null?acc:acc+v*v,0);}
 const denom=Math.sqrt(sumSq);
 const normVals=shifted.map(v=>{
 if(v===null)return null;
@@ -717,7 +748,7 @@ return v/denom;
 });
 colStats[col]={
 skipped:false,
-mean,std,min:Math.min(...rawVals),max:Math.max(...rawVals),
+mean,std,min:Math.min(...statVals),max:Math.max(...statVals),
 loBound:Number.isFinite(loBound)?loBound:null,
 hiBound:Number.isFinite(hiBound)?hiBound:null,
 dir:colDir[col],
@@ -740,12 +771,14 @@ for(const c of cols)colWeight[c]=(colWeight[c]||0)+cw;
 }
 
 const activeCols=Object.keys(colWeight).filter(c=>colWeight[c]>0);
-/* Ideais positivo (A+) e negativo (A-) para TOPSIS & Euclidiana */
+/* Ideais positivo (A+) e negativo (A-) para TOPSIS & Euclidiana sobre pool elegível */
 const idealPos={},idealNeg={};
 for(const c of activeCols){
 const w=colWeight[c];
 const st=colStats[c];
-const wArr=st.normVals.map(v=>v===null?null:v*w).filter(v=>v!==null);
+const poolArr=[];
+st.normVals.forEach((v,ri)=>{if(v!==null&&inPool(ri))poolArr.push(v*w);});
+const wArr=poolArr.length?poolArr:st.normVals.map(v=>v===null?null:v*w).filter(v=>v!==null);
 if(!wArr.length)continue;
 const mx=Math.max(...wArr),mn=Math.min(...wArr);
 if(st.dir==='cost'){idealPos[c]=mn;idealNeg[c]=mx;}
@@ -826,33 +859,41 @@ costPerGA
 };
 });
 
-/* Percentis posicionais por pilar (alerta honesto se N < 8) */
-const smallSample=scored.length<8;
+/* Percentis posicionais por pilar via pool elegível (alerta honesto se N < 8) */
+const poolRows=useEligiblePool?scored.filter(r=>!r.lowSample):scored;
+const smallSample=poolRows.length<8;
 const pillarPctMaps={};
 for(const pil of pillars){
-const vals=scored.map(r=>r.pillarScores[pil.id]).filter(v=>typeof v==='number'&&Number.isFinite(v)).sort((a,b)=>a-b);
-pillarPctMaps[pil.id]=vals;
+const vals=poolRows.map(r=>r.pillarScores[pil.id]).filter(v=>typeof v==='number'&&Number.isFinite(v)).sort((a,b)=>a-b);
+const allFallback=vals.length?vals:scored.map(r=>r.pillarScores[pil.id]).filter(v=>typeof v==='number'&&Number.isFinite(v)).sort((a,b)=>a-b);
+pillarPctMaps[pil.id]=allFallback;
 }
+const midRankPctMB=(sorted,x)=>{
+if(x===null||x===undefined||!Number.isFinite(x)||!sorted.length)return null;
+let lo=0,hi=sorted.length;
+while(lo<hi){const mid=(lo+hi)>>1;if(sorted[mid]<x-1e-9)lo=mid+1;else hi=mid;}
+const firstGe=lo;
+lo=firstGe;hi=sorted.length;
+while(lo<hi){const mid=(lo+hi)>>1;if(sorted[mid]<=x+1e-9)lo=mid+1;else hi=mid;}
+const eqCount=lo-firstGe;
+return Math.round(((firstGe+0.5*eqCount)/sorted.length)*100);
+};
 scored.forEach(r=>{
 r.pillarPct={};
 for(const pil of pillars){
-const v=r.pillarScores[pil.id];
-const sorted=pillarPctMaps[pil.id];
-if(v===null||!sorted.length){r.pillarPct[pil.id]=null;continue;}
-let le=0;
-for(const x of sorted){if(x<=v)le++;}
-r.pillarPct[pil.id]=Math.round((le/sorted.length)*100);
+r.pillarPct[pil.id]=midRankPctMB(pillarPctMaps[pil.id],r.pillarScores[pil.id]);
 }
 });
 
 scored.sort((a,b)=>(b.score??-1)-(a.score??-1)||(b.mins-a.mins));
+const validScoresAll=scored.map(r=>r.score).filter(v=>typeof v==='number'&&Number.isFinite(v)).sort((a,b)=>a-b);
+const validScoresPool=poolRows.map(r=>r.score).filter(v=>typeof v==='number'&&Number.isFinite(v)).sort((a,b)=>a-b);
+const validScoreRef=validScoresPool.length>=2?validScoresPool:validScoresAll;
 scored.forEach((r,i)=>{
 r.rank=i+1;
-const validScores=scored.filter(x=>x.score!==null);
-r.scorePct=r.score===null||!validScores.length?null:Math.round(((validScores.length-i)/validScores.length)*100);
+r.scorePct=midRankPctMB(validScoreRef,r.score);
 });
 
-const validScores=scored.map(r=>r.score).filter(v=>typeof v==='number'&&Number.isFinite(v)).sort((a,b)=>a-b);
 return{
 sheetName:sheetData?.name||'',
 profile:prof,
@@ -864,14 +905,17 @@ usedCols,
 allNullCols,
 winsorLog,
 smallSample,
+statsPool,
+eligibleCount,
 rows:scored,
 stats:{
 count:scored.length,
-validCount:validScores.length,
+validCount:validScoresAll.length,
+eligibleCount,
 lowSampleCount:scored.filter(r=>r.lowSample).length,
-meanScore:validScores.length?Math.round((validScores.reduce((a,b)=>a+b,0)/validScores.length)*10)/10:null,
-medianScore:validScores.length?Math.round(quantile(validScores,0.5)*10)/10:null,
-topScore:validScores.length?validScores[validScores.length-1]:null
+meanScore:validScoresAll.length?Math.round((validScoresAll.reduce((a,b)=>a+b,0)/validScoresAll.length)*10)/10:null,
+medianScore:validScoresAll.length?Math.round(quantile(validScoresAll,0.5)*10)/10:null,
+topScore:validScoresAll.length?validScoresAll[validScoresAll.length-1]:null
 },
 topsisModel:sheetData?.topsisModel||null,
 minColsAudit:sheetData?.minColsAudit||null,
@@ -990,8 +1034,17 @@ return{refIso,buckets,rows,missingSaveDate:!refIso};
 };
 
 /* Helpers de persistência — 100% em HubDB (pe_hub_db_v1), ZERO localStorage */
+const computeUtf8Bytes=val=>{
+try{
+const str=typeof val==='string'?val:JSON.stringify(val??null);
+if(typeof TextEncoder==='function')return new TextEncoder().encode(str).length;
+return str.length;
+}catch(e){return 0;}
+};
+
 const saveDatasetToHub=async dataset=>{
 if(typeof HubDB!=='object'||!HubDB)throw new Error('HubDB não carregado.');
+const byteSize=computeUtf8Bytes(dataset);
 const rec={
 id:dataset.id,
 motor:'mb',
@@ -1003,7 +1056,8 @@ sheetCount:dataset.sheetNames?.length||0,
 totalRows:dataset.totalRows||0,
 detectedCurrency:dataset.detectedCurrency||null,
 detectedPeriod:dataset.detectedPeriod||'monthly',
-sourceType:dataset.sourceType||'spreadsheet'
+sourceType:dataset.sourceType||'spreadsheet',
+byteSize
 },
 payload:dataset
 };

@@ -56,7 +56,7 @@ if(viewRoute.tab==='formacao'){
 return html`<div key=${'stage-form-'+viewRoute.sub} class="view-stage">${viewRoute.sub==='profundidade'&&html`<div class="stagger-1"><${DepthBoard} d=${d} u=${u} scoresObj=${scoresObj} chartPalette=${chartPalette} onInspect=${setInspPlayer} onExploreMarket=${exploreMarketSector}/></div>`}
 ${viewRoute.sub==='saidas'&&html`<div class="stagger-1"><${MovementSection} d=${d} u=${u} scoresObj=${scoresObj} budget=${budget} onInspect=${setInspPlayer}/></div>`}
 ${viewRoute.sub==='observados'&&html`<div class="stagger-1" style=${{display:'flex',flexDirection:'column',gap:16}}><${Squad} d=${d} u=${u} k="fut" heads=${d.fheads} rate=${false}/><${Dicas} d=${d} u=${u} alerts=${alerts}/></div>`}
-${viewRoute.sub==='desenvolvimento'&&html`<div class="stagger-1"><${HubPlaceholderStage} kind="desenvolvimento" hubRev=${hubRev} d=${d} onOpenSettings=${()=>setSettingsOpen(true)}/></div>`}
+${viewRoute.sub==='desenvolvimento'&&html`<div class="stagger-1"><${DevWorkspace} d=${d} u=${u} hubRev=${hubRev} bumpHub=${bumpHub} onOpenSettings=${()=>setSettingsOpen(true)}/></div>`}
 </div>`;}
 if(viewRoute.tab==='salarios'){
 return html`<div key=${'stage-sal-'+viewRoute.sub} class="view-stage">${viewRoute.sub==='visao'&&html`<div class="stagger-1"><${SalariosVisao} d=${d} u=${u} budget=${budget} onInspect=${setInspPlayer} goSub=${s=>goTab('salarios',s)}/></div>`}

@@ -66,7 +66,7 @@ return html`<section class="hub-card elev-1" aria-label="Status do Hub Unificado
    </div>
   </div>
   <div class="hub-badges">
-   <span class="hub-badge strat">R3 · E1 Ativo</span>
+   <span class="hub-badge strat">R4 · E2 Ativo</span>
    <span class="hub-badge info">${total} registro${total===1?'':'s'}</span>
   </div>
  </div>
@@ -171,8 +171,8 @@ return html`<section class="hub-stage elev-1" aria-label=${isMb?'Moneyball V4.9'
    </div>
    <div class="hub-info-box">
     <h4><${Icon} name="chart" sz=${14}/> Fórmula AB Travada</h4>
-    <p>Cálculo composto sobre <b>C.P.</b> (coluna <b>R</b>) ponderado pelo fator de consistência (<b>Cons</b>) somado à contribuição de <b>AA</b>, sem arredondamentos prematuros.</p>
-    <div class="hub-code">AB = (J / C.P.) × fatorCons + 0.15 × AA · fatorCons = 0.97 + 0.03 × (min(20, Cons) / 20)</div>
+    <p><b>AB</b> é a irmã-gêmea de <b>J</b> aplicada sobre <b>C.P.</b> (coluna <b>R</b>), ponderada pelo fator de consistência (<b>Cons</b>) e somada a <b>0,15 × AA</b>, sem arredondamentos prematuros.</p>
+    <div class="hub-code">AB = J_sobre_CP(col R) × fatorCons + 0.15 × AA · fatorCons = 0.97 + 0.03 × (min(20, Cons) / 20)</div>
    </div>
    <div class="hub-info-box">
     <h4><${Icon} name="check" sz=${14}/> Indicador AE & Golden Test</h4>

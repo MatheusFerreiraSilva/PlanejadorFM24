@@ -1,9 +1,9 @@
 # 05 — Roadmap e Changelog (`v5 → v6+`)
 
 ## Status Atual
-- **Versão em execução:** **`v7.0` Telemetry Studio + Hub Unificado Moneyball V4.9 (Etapa E1)** em `/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball}.css` + `public/js/01..20` (React `18.3.1` + `htm 3.1.1`, zero bundler).
-- **Rodada concluída:** **Rodada 3 / E1 (`2026-12-27`) — Loader *lazy* `SheetJS` + Motor **`[MB TOPSIS]`** + Moneyball V4.9 (9 sub-abas canônicas + SVG puro offline)** (zero `xlsx` no boot, zero dados fictícios, `0 B` nos motores `v6.0`/`v6.6`).
-- **PRÓXIMA ETAPA:** **R4 (`E2`) — `[DEV IOA]` Desenvolvimento (Golden Test `Sutton-Bangura · J = 61,24 · AB = 101,88`)**. *(Não iniciada.)*
+- **Versão em execução:** **`v7.0` Telemetry Studio + Hub Unificado Moneyball V4.9 (`E1`) + Desenvolvimento `[DEV IOA]` (`E2`)** em `/index.html` + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa}.css` + `public/js/01..23` (React `18.3.1` + `htm 3.1.1`, zero bundler).
+- **Rodada concluída:** **Rodada 4 / E2 (`2026-12-27`) — Saneamento R3 + Motor **`[DEV IOA]`** + **`TrajectoryLineSVG`** + `DevWorkspace` (5 seções)** *(Golden Test `Sutton-Bangura` reportado honestamente como **`PENDENTE DE FIXTURE REAL`** — `Desenvolvimento de Jogadores.xlsx` ausente no workspace)*.
+- **PRÓXIMA ETAPA:** **R5 (`E3`) — Ponte de 3 Motores + `CommandPortal` (`Ctrl+K`) + `WaterfallBridgeSVG` / `RingDonutSVG`**. *(Não iniciada.)*
 
 ---
 
@@ -160,4 +160,16 @@
 - **Wiring:** `/index.html` (`3.422 B → 3.799 B`, ordem `01..12, 14..20, 13` + `pe_boot_retry`), `public/js/13-app-bootstrap.js` (`21.904 B → 21.912 B`, monta `MoneyballWorkspace` em `mercado/moneyball`).
 - **Verificações:** `node --check 20/20 OK` · suíte unitária Node `vm` **`9/9 PASS`** · `0 B` diff em `obsidian-v2.css`, `01..12`, `.ai-docs/01, 03, 04, 06, 07, 08, 11`.
 - **Nota de fixture:** nenhuma planilha `.xlsx`/`.xlsm` real estava presente no repositório; testes usaram fixtures sintéticas multi-aba/CSV.
-- **PRÓXIMA ETAPA:** **R4 (`E2`) — `[DEV IOA]` Desenvolvimento (Golden Test `Sutton-Bangura`)**. *(Não iniciada.)*
+- **PRÓXIMA ETAPA:** **R4 (`E2`) — `[DEV IOA]` Desenvolvimento (Golden Test `Sutton-Bangura`)**. *(Concluída abaixo.)*
+
+### Rodada 4 / Etapa E2 (`2026-12-27`) — Saneamento R3 + Motor `[DEV IOA]` + `TrajectoryLineSVG`
+- **Passo 0 — Saneamento R3:** `16-hub-shell-views.js` (`17.459 B → 17.489 B`, redação `AB` + badge `R4 · E2 Ativo`), `17-sheetjs-lazy-loader.js` (`6.376 B → 7.493 B`, bounding box real + fallback `UTF-8 → windows-1252`), `18-mb-engine-topsis.js` (`42.313 B → 44.929 B`, fix `0,125`/`0,350`, `£ 1,250.50`, `assists`/`exp`, `statsPool` elegível, *mid-rank* `scorePct`, `winsorLog.id`, omissão de `formulas`, `byteSize` UTF-8), `19-mb-charts-svg.js` (`16.897 B → 17.665 B`, radar null-safe), `20-mb-views.js` (`55.004 B → 56.261 B`, filtro winsor por `id`, rename sem stale, duplicata `d.buy`, setas `▲/▼`, delta `'—'`, aviso shortlist, moeda por linha no financeiro).
+- **Arquivos criados:**
+  - `public/styles/dev-ioa.css` (`11.361 B`) — CSS `.dev-*` Obsidian com **Zero-Blur Guard**, `color-scheme: dark`, polimento visual R4 e mobile `390×844`.
+  - `public/js/21-dev-engine-ioa.js` (`20.988 B`) — `DevEngine` puro JS (`AB = J_sobre_CP_col_R * fatorCons + 0.15 * AA`, `null` estrito + `missingInputs`, Golden Test honesto `Sutton-Bangura`, alertas, CRUD `HubDB` em `dev_raw_datasets` e `hub_snapshots` usando `HubDB.list`).
+  - `public/js/22-dev-charts-svg.js` (`14.015 B`) — `TrajectoryLineSVG` (contrato canônico, quebra em `null`, aviso de 1 snapshot), `DevGapBarSVG` e `DevScatterSVG`.
+  - `public/js/23-dev-views.js` (`30.649 B`) — `DevWorkspace` (5 sub-seções, dossiê modal, empty state honesto, confirmação em 2 cliques inline).
+- **Wiring:** `/index.html` (`3.799 B → 4.118 B`, `dev-ioa.css`, scripts `21..23`, `pe_boot_retry`), `public/js/13-app-bootstrap.js` (`21.912 B → 21.908 B`, monta `DevWorkspace` em `formacao/desenvolvimento`).
+- **Verificações:** `node --check 23/23 OK` · Node `vm` **`12/12 PASS`** · `0 B` diff em `obsidian-v2.css`, `hub-shell.css`, `01..12`, `.ai-docs/01, 03, 04, 06, 07, 08, 11`.
+- **Golden Test (`Sutton-Bangura`):** **`PENDENTE DE FIXTURE REAL`** — `Desenvolvimento de Jogadores.xlsx` não está presente no workspace; nenhum resultado foi forjado.
+- **PRÓXIMA ETAPA:** **R5 (`E3`) — Ponte de 3 Motores + `CommandPortal` (`Ctrl+K`) + `WaterfallBridgeSVG` / `RingDonutSVG`**. *(Não iniciada.)*

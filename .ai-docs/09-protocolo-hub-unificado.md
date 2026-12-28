@@ -9,7 +9,7 @@
 ## 1. Objetivo & Pergunta Central
 > **Como integrar a inteligência de scouting (`Moneyball V4.9`) e evolução de plantel (`Desenvolvimento IOA/AB`) dentro do Obsidian Club OS sem quebrar o Planejador FM 2024, sua matemática `v6.0`, seu design ou seu `localStorage`?**
 
-- **Runtime imutável:** `React 18.3.1` + `ReactDOM 18.3.1` + `htm 3.1.1` com **16 scripts clássicos síncronos** (`public/js/01..12, 14, 15, 16, 13`) + `public/styles/{obsidian-v2,hub-shell}.css`. Zero bundler na app real, zero transpilação, zero `type="module"`, zero TSX/Tailwind/Bootstrap/Chart.js/D3/Lucide React.
+- **Runtime imutável:** `React 18.3.1` + `ReactDOM 18.3.1` + `htm 3.1.1` com **23 scripts clássicos síncronos** (`public/js/01..12, 14..23, 13`) + `public/styles/{obsidian-v2,hub-shell,moneyball,dev-ioa}.css`. Zero bundler na app real, zero transpilação, zero `type="module"`, zero TSX/Tailwind/Bootstrap/Chart.js/D3/Lucide React.
 - **Localização & Segurança:** `pt-BR` (vírgula decimal, ponto de milhar, `cur` dinâmico — nunca hardcoded `€` ou `R$`), zero `innerHTML` com dados do usuário (tudo via `htm`) e `safeSvgId` via `React.useId()` em `<defs>` de SVG.
 
 ---
@@ -85,8 +85,8 @@ A única ligação entre `[FM v6]`, `[MB TOPSIS]` e `[DEV IOA]` é a **Ponte de 
 |---:|---|---|
 | **R1** | `E0.1` | Split modular estático (`public/styles/` + `public/js/01..13`), governança `.ai-docs/09–11` e correção de derivas documentais *(concluída)* |
 | **R2** | `E0.2` | Camada `IndexedDB` (`pe_hub_db_v1`), `SharedFinanceCodec` e shell de integração do Hub *(concluída)* |
-| **R3** | `E1` | Loader *lazy* `SheetJS` + importação e motor `[MB TOPSIS]` (Moneyball V4.9 — 9 sub-abas + SVG) |
-| **R4** | `E2` | Motor `[DEV IOA]` (`J`, `IOA`, `AB`, `AE`, Golden Test Sutton-Bangura `61,24 / 101,88`) + `TrajectoryLineSVG` |
+| **R3** | `E1` | Loader *lazy* `SheetJS` + importação e motor `[MB TOPSIS]` (Moneyball V4.9 — 9 sub-abas + SVG) *(concluída + saneada na R4)* |
+| **R4** | `E2` | Motor `[DEV IOA]` (`J`, `IOA`, `AB`, `AE`, Golden Test Sutton-Bangura `61,24 / 101,88`) + `TrajectoryLineSVG` *(implementada; Golden Test **PENDENTE DE FIXTURE REAL**)* |
 | **R5** | `E3` | Ponte de 3 Motores (leitura cruzada + `CommandPortal` `Ctrl+K` unificado + `WaterfallBridgeSVG`/`RingDonutSVG`) |
 | **R6** | `E4` | Exportação `.xlsx` offline (`FluScoutOfflineXlsx`) + Motion Flagship (`.ai-docs/11`) |
 | **R7** | `E5` | Auditoria final ponta a ponta, regressão zero, performance 60 fps e trava de versão |

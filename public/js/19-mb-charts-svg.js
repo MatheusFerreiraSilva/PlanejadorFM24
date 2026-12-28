@@ -225,22 +225,33 @@ return html`<${ChartCard}
     const[lx,ly]=polarToCart(cx,cy,R+24,angleAt(i));
     const anchor=lx<cx-12?'end':lx>cx+12?'start':'middle';
     const shortLbl=pil.label.length>18?pil.label.slice(0,17)+'…':pil.label;
+    const allNull=list.every(p=>typeof p.pillarPct?.[pil.id]!=='number'||!Number.isFinite(p.pillarPct?.[pil.id]));
     return html`<g key=${pil.id}>
-     <line x1=${cx} y1=${cy} x2=${ax.toFixed(1)} y2=${ay.toFixed(1)} stroke="rgba(255,255,255,0.1)"/>
-     <text x=${lx.toFixed(1)} y=${(ly+3).toFixed(1)} text-anchor=${anchor} fill="#cbd5e1" font-size="10.5" font-weight="600">${shortLbl}</text>
+     <line x1=${cx} y1=${cy} x2=${ax.toFixed(1)} y2=${ay.toFixed(1)} stroke="rgba(255,255,255,0.1)" stroke-dasharray=${allNull?'2,3':undefined}/>
+     <text x=${lx.toFixed(1)} y=${(ly+3).toFixed(1)} text-anchor=${anchor} fill=${allNull?'#64748b':'#cbd5e1'} font-size="10.5" font-weight="600">${allNull?`${shortLbl} (—)`:shortLbl}</text>
     </g>`;
    })}
    ${list.map((p,idx)=>{
     const col=MB_RADAR_COLORS[idx%MB_RADAR_COLORS.length];
-    const coords=pillars.map((pil,i)=>{
+    const pts=pillars.map((pil,i)=>{
      const pct=p.pillarPct?.[pil.id];
-     const frac=typeof pct==='number'?Math.max(0.06,Math.min(1,pct/100)):0.06;
-     return polarToCart(cx,cy,R*frac,angleAt(i));
+     if(typeof pct!=='number'||!Number.isFinite(pct))return null;
+     const frac=Math.max(0.04,Math.min(1,pct/100));
+     const[x,y]=polarToCart(cx,cy,R*frac,angleAt(i));
+     return{x,y,i};
     });
-    const path=coords.map(([x,y],i)=>`${i===0?'M':'L'} ${x.toFixed(1)} ${y.toFixed(1)}`).join(' ')+' Z';
+    const validCount=pts.filter(Boolean).length;
+    const allValid=validCount===n&&n>=3;
+    const strokeParts=[];
+    for(let i=0;i<n;i++){
+     const a=pts[i],b=pts[(i+1)%n];
+     if(a&&b)strokeParts.push(`M ${a.x.toFixed(1)} ${a.y.toFixed(1)} L ${b.x.toFixed(1)} ${b.y.toFixed(1)}`);
+    }
+    const closedPath=allValid?pts.map((pt,i)=>`${i===0?'M':'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(' ')+' Z':'';
     return html`<g key=${p.id}>
-     <path d=${path} fill=${`url(#${svgId}-g${idx})`} stroke=${col} stroke-width="2" stroke-linejoin="round"/>
-     ${coords.map(([x,y],i)=>html`<circle key=${i} cx=${x.toFixed(1)} cy=${y.toFixed(1)} r="3.2" fill=${col} stroke="#0f172a" stroke-width="1"/>`)}
+     ${allValid&&html`<path d=${closedPath} fill=${`url(#${svgId}-g${idx})`} stroke=${col} stroke-width="2" stroke-linejoin="round"/>`}
+     ${!allValid&&strokeParts.length>0&&html`<path d=${strokeParts.join(' ')} fill="none" stroke=${col} stroke-width="2" stroke-linecap="round"/>`}
+     ${pts.filter(Boolean).map(pt=>html`<circle key=${pt.i} cx=${pt.x.toFixed(1)} cy=${pt.y.toFixed(1)} r="3.2" fill=${col} stroke="#0f172a" stroke-width="1"/>`)}
     </g>`;
    })}
   </svg>

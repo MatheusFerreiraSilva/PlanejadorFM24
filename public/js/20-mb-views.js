@@ -46,7 +46,7 @@ return SharedFinanceCodec.formatCompact(origVal,{cur:sc,period:targetPer})+' *';
 function MBDossierModal({player,sheetResult,cur,targetPer,manualRate,inShortlist,shortlistFull,onToggleShortlist,onSetCompare,onAddBuy,onClose}){
 if(!player||!sheetResult)return null;
 const pillars=sheetResult.pillars||[];
-const winsorHits=(sheetResult.winsorLog||[]).filter(w=>w.name===player.name);
+const winsorHits=(sheetResult.winsorLog||[]).filter(w=>w.id!=null?String(w.id)===String(player.id):w.name===player.name);
 const wageTxt=mbFormatMoneySafe(player.salAnnual,player.sourceCur,cur,targetPer,manualRate);
 const valTxt=player.valMid!==null
 ?(()=>{
@@ -169,11 +169,12 @@ if(!activeDsId){setDataset(null);return;}
 let cancelled=false;
 (async()=>{
 try{
-const[ds,ov,sl,savedCfg]=await Promise.all([
+const[ds,ov,sl,savedCfg,dsRec]=await Promise.all([
 MBEngine.loadDataset(activeDsId),
 MBEngine.loadProfileOverrides(activeDsId),
 MBEngine.loadShortlist(activeDsId),
-MBEngine.loadConfig(activeDsId)
+MBEngine.loadConfig(activeDsId),
+typeof HubDB==='object'&&HubDB?HubDB.get('mb_raw_datasets',activeDsId):Promise.resolve(null)
 ]);
 if(cancelled)return;
 setDataset(ds);
@@ -183,7 +184,7 @@ setProfileOverrides(ov||{});
 setShortlistBySheet(sl||{});
 const baseCur=ds?.detectedCurrency||'';
 setCfg({...MBEngine.DEFAULT_CONFIG,sourceCur:baseCur,sourcePeriod:ds?.detectedPeriod||'monthly',...(savedCfg||{})});
-setRenameDraft(datasetsMeta.find(m=>m.id===activeDsId)?.label||ds?.sourceFile||'');
+setRenameDraft(dsRec?.label||ds?.sourceFile||'');
 setPage(1);
 setCmpAId('');
 setCmpBId('');
@@ -271,6 +272,11 @@ if(!u||!player)return;
 const conv=SharedFinanceCodec.convertCurrency(player.salAnnual,player.sourceCur||cur,cur,cfg.manualRate);
 const salVal=conv.valid?Math.round(SharedFinanceCodec.fromAnnual(conv.value,targetPer)):'';
 const salLabel=salVal!==''?String(salVal):'';
+const alreadyInBuy=Array.isArray(d?.buy)&&d.buy.some(r=>(r.id&&String(r.id)===String(player.id))||(r.n&&nz(r.n)===nz(player.name)));
+if(alreadyInBuy){
+setMsg({kind:'warn',text:`"${player.name}" já está na lista de Compras Planejadas.`});
+return;
+}
 u(x=>{
 if(!Array.isArray(x.buy))x.buy=[];
 const exists=x.buy.some(r=>(r.id&&String(r.id)===String(player.id))||(r.n&&nz(r.n)===nz(player.name)));
@@ -511,12 +517,12 @@ const renderRanking=()=>html`<div class="mb-panel">
     <tr>
      <th class="num">#</th>
      <th class="sortable" onClick=${()=>toggleSort('name')}>Atleta ${sortKey==='name'?(sortDir==='asc'?'▲':'▼'):''}</th>
-     <th class="sortable" onClick=${()=>toggleSort('club')}>Clube</th>
-     <th class="num sortable" onClick=${()=>toggleSort('age')}>Id.</th>
-     <th class="num sortable" onClick=${()=>toggleSort('mins')}>Min</th>
-     <th class="num sortable" onClick=${()=>toggleSort('score')}>${cfg.method==='euclidean'?'Euclidiana':'TOPSIS'}</th>
-     <th class="num sortable" onClick=${()=>toggleSort('salAnnual')}>Salário (${SharedFinanceCodec.periodLabel(targetPer,'slash')})</th>
-     <th class="num sortable" onClick=${()=>toggleSort('valMid')}>Valor</th>
+     <th class="sortable" onClick=${()=>toggleSort('club')}>Clube ${sortKey==='club'?(sortDir==='asc'?'▲':'▼'):''}</th>
+     <th class="num sortable" onClick=${()=>toggleSort('age')}>Id. ${sortKey==='age'?(sortDir==='asc'?'▲':'▼'):''}</th>
+     <th class="num sortable" onClick=${()=>toggleSort('mins')}>Min ${sortKey==='mins'?(sortDir==='asc'?'▲':'▼'):''}</th>
+     <th class="num sortable" onClick=${()=>toggleSort('score')}>${cfg.method==='euclidean'?'Euclidiana':'TOPSIS'} ${sortKey==='score'?(sortDir==='asc'?'▲':'▼'):''}</th>
+     <th class="num sortable" onClick=${()=>toggleSort('salAnnual')}>Salário (${SharedFinanceCodec.periodLabel(targetPer,'slash')}) ${sortKey==='salAnnual'?(sortDir==='asc'?'▲':'▼'):''}</th>
+     <th class="num sortable" onClick=${()=>toggleSort('valMid')}>Valor ${sortKey==='valMid'?(sortDir==='asc'?'▲':'▼'):''}</th>
      <th>Status</th>
      <th>Ações</th>
     </tr>
@@ -719,7 +725,7 @@ return html`<div class="mb-panel">
   <table class="mb-tbl">
    <thead><tr><th>Pilar / Métrica</th><th class="num" style=${{color:'#38bdf8'}}>${cmpA.name}</th><th class="num" style=${{color:'#fbbf24'}}>${cmpB.name}</th><th class="num">Δ (A − B)</th></tr></thead>
    <tbody>
-    <tr><td><b>Score Final (${cfg.method==='euclidean'?'Euc.':'TOPSIS'})</b></td><td class="num"><b>${mbFmtVal(cmpA.score,1)}</b></td><td class="num"><b>${mbFmtVal(cmpB.score,1)}</b></td><td class="num">${fmtChartDelta((cmpA.score??0)-(cmpB.score??0),1)}</td></tr>
+    <tr><td><b>Score Final (${cfg.method==='euclidean'?'Euc.':'TOPSIS'})</b></td><td class="num"><b>${mbFmtVal(cmpA.score,1)}</b></td><td class="num"><b>${mbFmtVal(cmpB.score,1)}</b></td><td class="num">${cmpA.score===null||cmpB.score===null?'—':fmtChartDelta(cmpA.score-cmpB.score,1)}</td></tr>
     ${sheetResult.pillars.map(pil=>{
      const va=cmpA.pillarScores[pil.id],vb=cmpB.pillarScores[pil.id];
      const ok=typeof va==='number'&&typeof vb==='number';
@@ -733,9 +739,12 @@ return html`<div class="mb-panel">
 
 /* Sub-aba 5: Shortlist de Posição (máx. 5) */
 const renderShortlist=()=>{
+let omittedCount=0;
 const totalSalAnnual=shortlistPlayers.reduce((acc,p)=>{
+if(p.salAnnual===null||p.salAnnual===undefined)return acc;
 const c=SharedFinanceCodec.convertCurrency(p.salAnnual,p.sourceCur||cur,cur,cfg.manualRate);
-return acc+(c.valid?c.value:0);
+if(!c.valid){omittedCount++;return acc;}
+return acc+c.value;
 },0);
 return html`<div class="mb-panel">
  <div class="mb-panel-hd">
@@ -743,8 +752,9 @@ return html`<div class="mb-panel">
    <h3 class="mb-panel-title">Shortlist de ${activeSheet} (${shortlistPlayers.length}/5)</h3>
    <div style=${{fontSize:11.5,color:'#94a3b8'}}>Persistida automaticamente no HubDB para esta base e aba. Máximo de 5 atletas sobrepostos no radar.</div>
   </div>
-  <span class="mb-pill info">Folha somada: ${SharedFinanceCodec.formatCompact(SharedFinanceCodec.fromAnnual(totalSalAnnual,targetPer),{cur,period:targetPer})}</span>
+  <span class="mb-pill info">Folha somada: ${SharedFinanceCodec.formatCompact(SharedFinanceCodec.fromAnnual(totalSalAnnual,targetPer),{cur,period:targetPer})}${omittedCount>0?' *':''}</span>
  </div>
+ ${omittedCount>0&&html`<div class="mb-msg warn"><${Icon} name="alert" sz=${14}/><div><b>${omittedCount} salário(s) omitido(s)</b> da soma por moeda incompatível sem câmbio manual em Configurações / Pesos.</div></div>`}
 
  ${!shortlistPlayers.length
   ?html`<div class="mb-msg info">Nenhum atleta na shortlist desta aba. Use o botão <b>☆</b> no Ranking ou dentro do Dossiê para adicionar até 5 atletas.</div>`
@@ -845,12 +855,15 @@ return html`<div class="mb-panel">
   <table class="mb-tbl">
    <thead><tr><th>Atleta</th><th class="num">Score</th><th class="num">${label}</th><th class="num">Moeda</th></tr></thead>
    <tbody>
-    ${items.slice(0,50).map(it=>html`<tr key=${it.id}>
-     <td><b>${it.name}</b></td>
-     <td class="num">${mbFmtVal(it.score,1)}</td>
-     <td class="num">${fmtFin(it.val)}</td>
-     <td class="num">${it.converted?cur:`${it.origCur} *`}</td>
-    </tr>`)}
+    ${items.slice(0,50).map(it=>{
+     const rowFmt=SharedFinanceCodec.formatCompact(it.val,{cur:it.converted?cur:it.origCur,period:finMetric==='salAnnual'?targetPer:null});
+     return html`<tr key=${it.id}>
+      <td><b>${it.name}</b></td>
+      <td class="num">${mbFmtVal(it.score,1)}</td>
+      <td class="num">${rowFmt}${it.converted?'':' *'}</td>
+      <td class="num">${it.converted?cur:`${it.origCur} *`}</td>
+     </tr>`;
+    })}
    </tbody>
   </table>
  </div>
